@@ -167,6 +167,7 @@ async function showApp(){
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("appWrapper").style.display = "block";
   await loadCurrentUserProfile();
+  setTimeout(function(){ try{ window.hwkmLoadHeavyLibs && window.hwkmLoadHeavyLibs(); }catch(e){} }, 1200);   // مكتبات التصدير والتوقيع بعد ظهور المنصة
   logActivity("دخول", "تسجيل دخول", currentUserProfile ? (currentUserProfile.full_name || currentUserProfile.email) : "", "دخول للمنصة");
 }
 
