@@ -726,7 +726,11 @@ async function applyDashboardEntityAdaptation(){
 async function loadDashboard(){
   window.__hwkmBundleUntil = Date.now() + 2500;   // تُجاب قراءات اللوحة المتكررة من حزمة واحدة (انظر js/78)
   try{ updateDashHero(); }catch(e){}
-  renderGovAlertsPanel(); // fire independently — a slow/failed alert check must never block the rest of the dashboard
+  /* الأرقام والبطاقات تُخفى حتى تكتمل كلها ثم تظهر معًا (بدل أن تظهر رقمًا بعد رقم)؛ ولا تُخفى أكثر من 3.5 ثانية مهما حدث */
+  const __dashPg = document.getElementById("p-dashboard");
+  const __dashReveal = function(){ if(__dashPg) __dashPg.classList.remove("dash-loading"); };
+  if(__dashPg){ __dashPg.classList.add("dash-loading"); clearTimeout(window.__dashRevealT); window.__dashRevealT = setTimeout(__dashReveal, 3500); }
+  const __alertsP = Promise.resolve(renderGovAlertsPanel()).catch(function(){}); // التنبيهات مستقلة: فشلها أو بطؤها لا يعطّل بقية اللوحة (يُكشف عنها بعد 3.5 ثانية كحد أقصى)
   const [meetingsRes, risksRes, complianceRes, membersRes, committeesRes, signingRes, policiesRes, auditRes, govAssessRes] = await Promise.all([
     sb.from("meetings").select("*").eq("company_id", currentCompanyId),
     fetchCompanyRisks().then(d => ({ data: d })),
@@ -902,6 +906,8 @@ async function loadDashboard(){
   enhanceDashboardKpis({ nextMeeting: upcoming[0] || null, quarterMeetings: quarterMeetings.length, completedQ, upcomingQ, pendingSigns: signingDocs.filter(d => d.status !== "مكتمل").length, approvedThisMonth, cmpSum, risksTotal: risks.length, openRisks: openRisks.length, highOpenRisks, highNoPlan: openRisks.filter(r => r.impact === "عالٍ" && !(r.treatment_plan||"").trim()).length });
   applyDashboardEntityAdaptation();
   if(typeof renderGovNetworkCard === "function") renderGovNetworkCard();
+  await __alertsP;
+  __dashReveal();
 }
 
 /* Dashboard KPI interpretation: every figure gets a plain status, the reason behind it and the next step,

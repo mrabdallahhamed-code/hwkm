@@ -118,7 +118,7 @@ function ok(name, cond, extra) {
 
   console.log("7) حالة القرارات والمواعيد");
   const dec = await pg.evaluate(() => {
-    const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };   // تاريخ محلي، لا عالمي
     return {
       done: computeDecisionStatus({ status: "منجز", target_date: d(-30) }),
       late: computeDecisionStatus({ status: "قيد التنفيذ", target_date: d(-1) }),

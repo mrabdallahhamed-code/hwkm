@@ -931,7 +931,7 @@ function ok(name, cond, extra) {
     let msg = ""; const oa = window.alert; window.alert = m => { msg = String(m); };
     const mk = (id, val) => { let e = document.getElementById(id); if(e) e.value = val; };
     mk("mt-title","جمعية"); mk("mt-type","الجمعية العامة");
-    const d = new Date(); d.setDate(d.getDate() + 10); mk("mt-date", d.toISOString().slice(0,10));
+    const d = new Date(); d.setDate(d.getDate() + 10); mk("mt-date", d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
     try { await saveMeeting(); } catch(e){}
     window.alert = oa;
     res.noticeBlocked = /21/.test(msg);
@@ -995,7 +995,7 @@ function ok(name, cond, extra) {
   console.log("مسار 29) إخطار التنازل عن حصة وحق الاسترداد");
   const f29 = await pg.evaluate(async () => {
     const res = {};
-    const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+    const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };   // تاريخ محلي
     res.open = assignNoticeState({ transfer_type: ASSIGN_NOTICE_OPEN, transfer_date: d(5) }).open === true;
     res.expired = assignNoticeState({ transfer_type: ASSIGN_NOTICE_OPEN, transfer_date: d(31) }).open === false;
     res.closed = /أُغلق/.test(assignNoticeState({ transfer_type: ASSIGN_NOTICE_CLOSED, transfer_date: d(1) }).text);
