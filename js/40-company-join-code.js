@@ -83,6 +83,9 @@ async function requestJoinByCode(code){
    visit. A failure is retried next visit; it is only marked done once the database has answered. */
 async function processPendingJoinIntent(){
   try {
+    // لا رمز انضمام في الجلسة المحفوظة ← لا شيء يُنفَّذ، فنتجنب رحلة شبكة كاملة عند كل دخول
+    { const { data: sd } = await sb.auth.getSession(); const smd = sd && sd.session && sd.session.user && sd.session.user.user_metadata ? sd.session.user.user_metadata : {};
+      if(!String(smd.join_code || "").trim() || smd.join_intent_done) return null; }
     const { data: { user } } = await sb.auth.getUser();
     const md = user && user.user_metadata ? user.user_metadata : {};
     const code = String(md.join_code || "").trim();

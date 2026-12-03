@@ -459,19 +459,17 @@ async function loadCurrentUserProfile(){
   if(nameEl){ nameEl.value = ""; nameEl.disabled = false; nameEl.style.background = ""; }
   if(sharesEl){ sharesEl.value = ""; sharesEl.disabled = false; sharesEl.style.background = ""; }
 
-  // البريد يُقرأ من الجلسة المحفوظة محليًا (بلا رحلة شبكة)، وسؤال خادم المصادقة يجري بالتوازي مع جلب الملف الشخصي بدل أن يسبقه
-  let email = null;
+  // البريد يُقرأ من الجلسة المحفوظة محليًا بلا رحلة شبكة (سؤال خادم المصادقة يُحجز عليه القفل فيؤخّر الطلبات التالية)؛ ويُسأل الخادم فقط إن لزم
+  let email = null, userData = null;
   { const { data: sd } = await sb.auth.getSession(); email = sd && sd.session && sd.session.user ? sd.session.user.email : null; }
-  const userP = sb.auth.getUser();
-  userP.catch(function(){});
-  if(!email){ const { data: ud } = await userP; email = ud && ud.user ? ud.user.email : null; }
+  if(!email){ const r = await sb.auth.getUser(); userData = r.data; email = userData && userData.user ? userData.user.email : null; }
   if(!email) return;
   let [{ data }, { data: memberships }] = await Promise.all([
     sb.from("user_profiles").select("*").eq("email", email).maybeSingle(),
     sb.from("user_company_memberships").select("*").eq("email", email)
   ]);
   if(!data){
-    const { data: userData } = await userP;
+    if(!userData){ const r = await sb.auth.getUser(); userData = r.data; }
     const made = await ensureProfileFromSignup(userData && userData.user);
     if(made){ const r = await sb.from("user_profiles").select("*").eq("email", email).maybeSingle(); data = r.data || null; }
   }
