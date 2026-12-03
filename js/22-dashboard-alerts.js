@@ -15,7 +15,7 @@ function toggleNotifPanel(){
   if(!panel) return;
   const opening = panel.style.display === "none";
   panel.style.display = opening ? "block" : "none";
-  if(opening) loadNotifications();
+  if(opening) loadNotifications(true);
 }
 document.addEventListener('click', function(e){
   const panel = document.getElementById("notifPanel");
@@ -23,7 +23,16 @@ document.addEventListener('click', function(e){
   if(!panel.contains(e.target) && !e.target.closest('.notif-btn')) panel.style.display = "none";
 });
 
-async function loadNotifications(){
+async function loadNotifications(force){
+  /* الإشعارات تحمّل عشرات الطلبات في الخلفية؛ لا تزاحم صفحةً يفتحها المستخدم الآن، ولا تعمل والتبويب مخفي */
+  if(force !== true){
+    if(window.__notifLoadedOnce && document.hidden) return;
+    if(window.__hwkmLastGo && Date.now() - window.__hwkmLastGo < 3500){
+      if(!window.__notifDeferred){ window.__notifDeferred = true; setTimeout(function(){ window.__notifDeferred = false; loadNotifications(); }, 3700); }
+      return;
+    }
+  }
+  window.__notifLoadedOnce = true;
   const list = document.getElementById("notifList");
   const dot = document.getElementById("notifDot");
   if(!list || !currentUserProfile) return;

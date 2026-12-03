@@ -153,6 +153,7 @@ async function loadCompliance(){
   cmpFillAuthorityList();
   cmpShowList();
 
+  const histP = loadCmpHistory();   // مستقل عن المزامنة، فيجري معها
   const sync = await cmpSyncFromLibrary();
   const note = document.getElementById("complianceSyncNote");
   if(note){
@@ -169,7 +170,7 @@ async function loadCompliance(){
 
   await gaLoadAll();
   renderCmpTracker();
-  await loadCmpHistory();
+  await histP;
 }
 
 async function loadCmpHistory(){

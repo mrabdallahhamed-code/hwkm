@@ -153,6 +153,9 @@ async function loadUsers(){
     grid.innerHTML = '<div style="text-align:center;color:var(--red);font-size:12px;padding:20px;grid-column:1/-1">هذه الصفحة متاحة لمدير النظام فقط</div>';
     return;
   }
+  /* العضويات وصلاحيات التعديل وبريد المستخدم تُجلب معًا؛ ثم الملفات الشخصية (تحتاج بريد الأعضاء) */
+  const editP = sb.from("user_permission_overrides").select("user_email").eq("company_id", currentCompanyId).eq("page_id","*").eq("access_level","edit").then(function(r){ return r; }, function(){ return { data: null }; });
+  const userP = sb.auth.getUser();
   const { data: memberships, error } = await sb.from("user_company_memberships").select("*").eq("company_id", currentCompanyId).order("id",{ascending:true});
   if(error){ grid.innerHTML = `<div style="color:var(--red);font-size:12px;padding:20px;grid-column:1/-1">تعذّر التحميل: ${orgEsc(error.message)}</div>`; return; }
   if(!memberships || memberships.length===0){ grid.innerHTML = '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:20px;grid-column:1/-1">لا يوجد أعضاء بالفريق بعد — استخدم "🔗 دعوة عضو جديد" لإضافة أول عضو.</div>'; return; }
@@ -164,12 +167,12 @@ async function loadUsers(){
 
   const isSoleProp = currentCompanyType === "مؤسسة فردية";
   const roles = isSoleProp ? ['مدير النظام','مالك','ممثل المالك','عضو مجلس','موظف'] : ['مدير النظام','مالك','ممثل المالك','رئيس مجلس','سكرتير المجلس','رئيس لجنة الترشيحات','عضو لجنة الترشيحات','رئيس لجنة مراجعة','عضو لجنة مراجعة','عضو مجلس','عضو مجلس وعضو مساهم','مساهم','موظف'];
-  const { data: userData } = await sb.auth.getUser();
+  const { data: userData } = await userP;
   const myEmail = userData && userData.user ? userData.user.email : null;
 
   let editSet = {};
   try {
-    const { data: eds } = await sb.from("user_permission_overrides").select("user_email").eq("company_id", currentCompanyId).eq("page_id","*").eq("access_level","edit");
+    const { data: eds } = await editP;
     (eds||[]).forEach(r => { editSet[(r.user_email||"").toLowerCase()] = true; });
   } catch(e){}
   usersPageCache = { memberships, profileByEmail, roles, isSoleProp, myEmail, editSet };
