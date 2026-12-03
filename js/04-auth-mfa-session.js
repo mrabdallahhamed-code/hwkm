@@ -161,11 +161,9 @@ async function logout(){
 }
 
 async function showApp(){
-  // الصفحة تحمّل ملفات كثيرة بالتتابع؛ إن وصلت الجلسة قبل اكتمال التحميل (اتصال سريع/ملفات مخزّنة)
-  // فبعض الدوال لم تُعرَّف بعد (مثل claimPhoneProofIfAny) ويقع خطأ. ننتظر اكتمال التحميل أولًا.
-  if(document.readyState !== "complete"){
-    await new Promise(function(r){ window.addEventListener("load", r, { once: true }); });
-  }
+  // ملفات المنصة تُحمَّل بالتتابع؛ إن وصلت الجلسة قبل تحميل آخرها لم تُعرَّف بعض الدوال بعد (مثل claimPhoneProofIfAny).
+  // ننتظر علامة آخر ملف محلي فقط (لا مكتبات PDF/Excel الثقيلة)، بحد أقصى 15 ثانية.
+  for(let i = 0; !window.__hwkmScriptsReady && i < 750; i++){ await new Promise(function(r){ setTimeout(r, 20); }); }
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("appWrapper").style.display = "block";
   await loadCurrentUserProfile();
