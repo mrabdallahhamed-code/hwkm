@@ -206,3 +206,23 @@ function openRptView(id){
   document.getElementById("rptv-body").innerHTML = html;
   openM("m-rpt-view");
 }
+
+/* جدول بند «الأعمال والعقود مع أطراف ذات علاقة» في التقرير السنوي: يُبنى من السجل وحده (لا إدخال يدوي) لسنة التقرير */
+function rptYearOf(r){ const d = r.tx_date || r.created_at; return d ? new Date(d).getFullYear() : null; }
+function rptDecisionText(r){
+  return r.status === "معتمد" ? "اعتمده المجلس" + (r.related_abstained ? " مع امتناع ذي العلاقة عن التصويت" : "")
+    : r.status === "مرفوض" ? "رفضه المجلس" + (r.board_note ? ": " + r.board_note : "")
+    : r.status === "بانتظار المجلس" ? "أوصت لجنة المراجعة (" + (r.audit_recommendation || "—") + ") وبانتظار قرار المجلس"
+    : r.status === "بانتظار لجنة المراجعة" ? "بانتظار رأي لجنة المراجعة" : "مسجّل ولم يُحَل بعد";
+}
+function rptReportTableHTML(rows, year){
+  const list = (rows || []).filter(r => rptYearOf(r) === year);
+  if(!list.length) return '<p>لا توجد تعاملات مسجّلة مع أطراف ذات علاقة خلال هذه السنة.</p>';
+  return `<table><thead><tr><th>الطرف الآخر</th><th>الشخص ذو العلاقة</th><th>نوع التعامل</th><th>القيمة</th><th>التاريخ</th><th>الحالة والقرار</th></tr></thead><tbody>${list.map(r => `<tr><td>${orgEsc(r.counterparty)}</td><td>${orgEsc(r.related_person)}${r.relationship ? " (" + orgEsc(r.relationship) + ")" : ""}</td><td>${orgEsc(r.tx_type || "—")}</td><td>${orgEsc(rptMoney(r.amount, r.currency))}</td><td>${orgEsc(String(r.tx_date || r.created_at || "").slice(0, 10) || "—")}</td><td>${orgEsc(rptDecisionText(r))}</td></tr>`).join("")}</tbody></table>`;
+}
+async function loadRptReportAuto(year){
+  const box = document.getElementById("rptReportAuto");
+  if(!box) return;
+  const { data, error } = await sb.from("related_party_transactions").select("*").eq("company_id", currentCompanyId).order("id", { ascending: true });
+  box.innerHTML = error ? '<p style="color:var(--red)">تعذّر تحميل السجل.</p>' : rptReportTableHTML(data, year);
+}

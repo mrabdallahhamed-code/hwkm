@@ -1214,6 +1214,40 @@ function ok(name, cond, extra) {
   ok("بند الأطراف ذات العلاقة في التقرير يعرض تعاملات السنة من السجل مع الامتناع", f34.hasCp && f34.abst, f34);
   ok("التعامل المرفوض وسببه يظهران، وتعاملات السنوات الأخرى لا تظهر", f34.rejected && !f34.oldYear, f34);
 
+  /* ───────── مسار 35) طلب تعيين مرشح: لا رفض بلا سبب موثّق، وبند التقرير على الشاشة تلقائي ───────── */
+  console.log("مسار 35) رفض ترشيح التعيين بسبب موثّق");
+  const f35 = await pg.evaluate(async () => {
+    const res = {}; const msgs = []; window.alert = (m) => msgs.push(String(m));
+    window.__fakeUser = { email: "m1@test.sa" }; currentCompanyId = 1;
+    currentUserProfile = Object.assign({}, currentUserProfile || {}, { full_name: "عضو مجلس", email: "m1@test.sa" });
+    __db.appoint_requests = [{ id: 9001, company_id: 1, candidate_name: "مرشح تعيين", status: "محال إلى مجلس الإدارة", request_type: "عضو مجلس" }, { id: 9002, company_id: 1, candidate_name: "مرشح ثانٍ", status: "جديد", request_type: "عضو مجلس" }];
+    __db.appoint_request_reviews = [];
+    const mkNote = (id, v) => { let el = document.getElementById("review-notes-" + id); if(!el){ document.body.insertAdjacentHTML("beforeend", '<textarea id="review-notes-' + id + '"></textarea>'); el = document.getElementById("review-notes-" + id); } el.value = v; };
+    mkNote(9001, ""); await submitReview(9001, "معارض");
+    res.blockedNoReason = __db.appoint_request_reviews.length === 0 && __db.appoint_requests[0].status === "محال إلى مجلس الإدارة";
+    mkNote(9001, "لا يستوفي شرط الخبرة"); await submitReview(9001, "معارض");
+    const r1 = __db.appoint_requests[0];
+    res.autoReject = r1.status === "مرفوض" && (r1.rejection_reason || "").includes("لا يستوفي شرط الخبرة") && !!r1.rejected_at;
+    // تغيير الحالة يدويًا إلى مرفوض يطلب سببًا
+    window.uiPrompt = async () => ""; await updateRequestStatus(9002, "مرفوض");
+    res.manualNeedsReason = __db.appoint_requests[1].status === "جديد";
+    window.uiPrompt = async () => "ملف غير مكتمل"; await updateRequestStatus(9002, "مرفوض");
+    res.manualReject = __db.appoint_requests[1].status === "مرفوض" && __db.appoint_requests[1].rejection_reason === "ملف غير مكتمل";
+    await updateRequestStatus(9002, "جديد"); res.clearsReason = __db.appoint_requests[1].rejection_reason == null;
+    // بند التقرير على الشاشة: جدول تلقائي من السجل بلا خانة كتابة
+    const yr = new Date().getFullYear();
+    __db.related_party_transactions = [{ id: 1, company_id: 1, counterparty: "شركة الأفق", related_person: "عضو س", tx_type: "توريد", amount: 100, tx_date: yr + "-02-02", status: "معتمد", related_abstained: true }];
+    document.body.insertAdjacentHTML("beforeend", '<div id="field-related_party_contracts"></div>');
+    renderReportManualFields(yr, {}); await new Promise(r => setTimeout(r, 300));
+    const box = document.getElementById("field-related_party_contracts");
+    res.screenAuto = box.innerText.includes("شركة الأفق") && box.innerText.includes("امتناع ذي العلاقة") && !box.querySelector("textarea:not([style*='display:none'])");
+    return res;
+  });
+  ok("اعتراض العضو على مرشح التعيين بلا سبب يُمنع", f35.blockedNoReason, f35);
+  ok("الاعتراض بسبب يرفض الطلب ويوثّق السبب تلقائيًا", f35.autoReject, f35);
+  ok("الرفض اليدوي يتطلب سببًا ويُحفظ، وتغيير الحالة يمسحه", f35.manualNeedsReason && f35.manualReject && f35.clearsReason, f35);
+  ok("بند الأطراف ذات العلاقة على شاشة التقرير يُبنى من السجل بلا خانة يدوية", f35.screenAuto, f35);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

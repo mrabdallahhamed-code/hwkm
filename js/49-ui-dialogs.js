@@ -371,6 +371,7 @@ async function loadAppointRequests(){
             <option ${r.status==="معتمد"?"selected":""}>معتمد</option>
             <option ${r.status==="مرفوض"?"selected":""}>مرفوض</option>
           </select>
+          ${r.status==="مرفوض" ? `<div style="font-size:10.5px;color:var(--red);margin-top:5px;max-width:260px;white-space:pre-wrap">سبب الرفض: ${orgEsc(r.rejection_reason || "لم يُوثَّق")}</div>` : ""}
         </td>
       </tr>`;
     });
@@ -379,7 +380,15 @@ async function loadAppointRequests(){
 }
 
 async function updateRequestStatus(id, status){
-  const { error } = await sb.from("appoint_requests").update({ status }).eq("id", id);
+  const patch = { status };
+  if(status === "مرفوض"){
+    const reason = await uiPrompt("اكتب سبب رفض هذا الطلب (إلزامي ويُوثَّق):", "");
+    if(reason == null || !String(reason).trim()){ alert("لا يُرفض الطلب بلا سبب موثّق."); loadAppointRequests(); return; }
+    patch.rejection_reason = String(reason).trim();
+    patch.rejected_by = currentUserProfile ? (currentUserProfile.full_name || currentUserProfile.email) : "";
+    patch.rejected_at = new Date().toISOString();
+  } else { patch.rejection_reason = null; patch.rejected_by = null; patch.rejected_at = null; }
+  const { error } = await sb.from("appoint_requests").update(patch).eq("id", id);
   if(error){ alert("تعذّر التحديث: " + error.message); return; }
   loadAppointRequests();
 }

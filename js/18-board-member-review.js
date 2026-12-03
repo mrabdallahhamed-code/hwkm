@@ -51,6 +51,7 @@ async function submitReview(requestId, decision){
   const reviewer_name = currentUserProfile ? (currentUserProfile.full_name || myEmail) : myEmail;
   const notesEl = document.getElementById("review-notes-"+requestId);
   const notes = notesEl ? notesEl.value.trim() : "";
+  if(decision === "معارض" && !notes){ alert("اكتب سبب اعتراضك في خانة الملاحظات؛ رفض المرشح لا يُسجَّل بلا سبب موثّق."); return; }
 
   // Replace any previous review by this reviewer on this request
   await sb.from("appoint_request_reviews").delete().eq("request_id", requestId).eq("reviewer_email", myEmail);
@@ -74,7 +75,14 @@ async function recomputeRequestStatus(requestId){
   if(hasReject) newStatus = "مرفوض";
   else if(allApprove) newStatus = "معتمد";
   else newStatus = "محال إلى مجلس الإدارة";
-  await sb.from("appoint_requests").update({ status: newStatus }).eq("id", requestId);
+  const patch = { status: newStatus };
+  if(newStatus === "مرفوض"){
+    const objectors = revs.filter(v => v.decision === "معارض");
+    patch.rejection_reason = objectors.map(v => (v.notes || "اعتراض بلا ملاحظة") + " (" + (v.reviewer_name || v.reviewer_email) + ")").join("\n");
+    patch.rejected_by = objectors.map(v => v.reviewer_name || v.reviewer_email).join("، ");
+    patch.rejected_at = new Date().toISOString();
+  } else { patch.rejection_reason = null; patch.rejected_by = null; patch.rejected_at = null; }
+  await sb.from("appoint_requests").update(patch).eq("id", requestId);
 }
 /* قفل التصويت: بعد أن يوقّع المساهم بطاقته ويُحفظ ملفها، لا يستطيع التصويت ولا التعديل */
 async function isVoteLockedFor(shareholderName){

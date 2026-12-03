@@ -46,6 +46,13 @@ function renderReportManualFields(year, savedValues){
     const box = document.getElementById("field-"+f.key);
     if(!box) return;
     const val = savedValues[f.key] != null ? savedValues[f.key] : (f.default || "");
+    if(f.key === "related_party_contracts"){
+      /* لا إدخال يدوي: الجدول يُبنى من سجل الأطراف ذات العلاقة؛ والنص القديم (إن وُجد) يبقى للقراءة ويدخل في ملف PDF */
+      box.innerHTML = `<div class="modal-section-hint" style="margin:0 0 8px">يُبنى هذا البند تلقائيًا من <a href="#" onclick="go('relatedparty',null);return false">سجل الأطراف ذات العلاقة</a> ويتحدّث بمجرد تسجيل تعامل أو صدور رأي أو قرار.</div><div id="rptReportAuto" class="rep-auto-table">جارِ التحميل...</div>`
+        + (val ? `<div style="margin-top:8px;font-size:12px"><b>ملاحظات مدخلة سابقًا:</b> ${orgEsc(val)}</div><textarea id="repfield-${f.key}" style="display:none">${orgEsc(val)}</textarea>` : "");
+      loadRptReportAuto(year);
+      return;
+    }
     box.innerHTML = `
       <textarea class="rep-field-textarea" id="repfield-${f.key}" rows="2" placeholder="${f.placeholder}">${val}</textarea>
       <button class="btn-xs primary" onclick="saveReportField('${f.key}',${year})"><span class="ico-i ico-save"></span>حفظ</button>
@@ -332,19 +339,9 @@ async function generateAnnualReportPDF(){
     ? '<ul>' + decisionsThisYear.map(d => `<li>${orgEsc(d.document_name)}</li>`).join("") + '</ul>'
     : '<p>لا توجد قرارات موقّعة مكتملة هذا العام بعد.</p>';
 
-  /* البند 13: يُبنى من سجل الأطراف ذات العلاقة لسنة التقرير (تاريخ التعامل، وإن لم يُحدَّد فتاريخ التسجيل)، ويُلحق به ما كُتب يدويًا */
-  const rptYear = r => { const d = r.tx_date || r.created_at; return d ? new Date(d).getFullYear() : null; };
-  const rptRows = (rptRes && rptRes.data || []).filter(r => rptYear(r) === currentYear);
-  const rptMoneyTxt = r => (r.amount == null || r.amount === "") ? "—" : Number(r.amount).toLocaleString("ar-SA-u-nu-latn") + " " + (r.currency || "ريال");
-  const rptDecisionTxt = r => r.status === "معتمد" ? "اعتمده المجلس" + (r.related_abstained ? " مع امتناع ذي العلاقة عن التصويت" : "")
-    : r.status === "مرفوض" ? "رفضه المجلس" + (r.board_note ? ": " + r.board_note : "")
-    : r.status === "بانتظار المجلس" ? "أوصت لجنة المراجعة (" + (r.audit_recommendation || "—") + ") وبانتظار قرار المجلس"
-    : r.status === "بانتظار لجنة المراجعة" ? "بانتظار رأي لجنة المراجعة" : "مسجّل ولم يُحَل بعد";
-  const relatedPartiesBody = (rptRows.length
-    ? `<table><thead><tr><th>الطرف الآخر</th><th>الشخص ذو العلاقة</th><th>نوع التعامل</th><th>القيمة</th><th>التاريخ</th><th>الحالة والقرار</th></tr></thead><tbody>${rptRows.map(r => `<tr><td>${orgEsc(r.counterparty)}</td><td>${orgEsc(r.related_person)}${r.relationship ? " (" + orgEsc(r.relationship) + ")" : ""}</td><td>${orgEsc(r.tx_type || "—")}</td><td>${orgEsc(rptMoneyTxt(r))}</td><td>${orgEsc(String(r.tx_date || r.created_at || "").slice(0, 10) || "—")}</td><td>${orgEsc(rptDecisionTxt(r))}</td></tr>`).join("")}</tbody></table>`
-    : "")
-    + (manualValues.related_party_contracts ? `<p>${orgEsc(manualValues.related_party_contracts)}</p>` : "")
-    || "<p>—</p>";
+  /* البند 13: يُبنى من سجل الأطراف ذات العلاقة لسنة التقرير تلقائيًا؛ ويبقى أي نص أُدخل يدويًا قبل الربط ظاهرًا تحته */
+  const relatedPartiesBody = rptReportTableHTML(rptRes && rptRes.data, currentYear)
+    + (manualValues.related_party_contracts ? `<p><b>ملاحظات مدخلة سابقًا:</b> ${orgEsc(manualValues.related_party_contracts)}</p>` : "");
 
   const repIsSoleProp = currentCompanyType === "مؤسسة فردية";
   const repIsLLC = currentCompanyType === "ذات مسؤولية محدودة";
