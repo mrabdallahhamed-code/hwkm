@@ -1,4 +1,33 @@
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+/* ── تسريع: عند فتح لوحة أي شركة تنطلق عشرات الطلبات المتطابقة معًا (قياس حي: 106 طلبات منها risk_requests 9 مرات وpolicies 8 وboard_members 7)،
+   فتزدحم قاعدة البيانات ويستغرق التحميل ~7 ثوانٍ. هنا نجمع طلبات القراءة (GET) المتطابقة تمامًا والجارية في اللحظة نفسها في طلب واحد
+   يُعطى جوابه لكل من طلبه. الأمان: لا يُدمج أي طلب كتابة أبدًا، وأي كتابة تُفرغ القائمة فلا تحصل قراءة بعدها على جواب سابق لها،
+   ولا يُدمج طلب له إلغاء (signal). الجواب نفسه والبيانات نفسها، بلا تغيير في سلوك أي صفحة. ── */
+const __hwkmInflight = new Map();
+function hwkmDedupFetch(input, init){
+  try{
+    const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+    if(method !== "GET"){
+      __hwkmInflight.clear();
+      const w = fetch(input, init);
+      const done = function(){ __hwkmInflight.clear(); };
+      w.then(done, done);
+      return w;
+    }
+    if(init && init.signal) return fetch(input, init);
+    const url = typeof input === "string" ? input : (input && input.url) || String(input);
+    const hs = new Headers((init && init.headers) || (input && typeof input !== "string" && input.headers) || {});
+    const key = url + "|" + Array.from(hs.entries()).sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }).map(function(e){ return e[0] + "=" + e[1]; }).join("&");
+    let pending = __hwkmInflight.get(key);
+    if(!pending){
+      pending = fetch(input, init);
+      __hwkmInflight.set(key, pending);
+      const rm = function(){ if(__hwkmInflight.get(key) === pending) __hwkmInflight.delete(key); };
+      pending.then(rm, rm);
+    }
+    return pending.then(function(res){ return res.clone(); });
+  }catch(e){ return fetch(input, init); }
+}
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: hwkmDedupFetch } });
 
 /* ── تسريع: سؤال "من هو المستخدم؟" (auth.getUser) رحلة كاملة لخادم المصادقة في كل مرة، والمنصة تسأله عشرات المرات
    (أكثر من مرة أثناء الدخول وحده). ندمج الطلبات المتزامنة في طلب واحد ونحفظ الجواب 4 ثوانٍ فقط،

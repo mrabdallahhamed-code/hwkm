@@ -1053,6 +1053,43 @@ function ok(name, cond, extra) {
   ok("محضر المجلس: رقم المحضر بالتسلسل، الإنابة تظهر بالاسم، الحضور المرئي، المسؤول والموعد، الاعتراض والامتناع بأسبابهما، وهروب الرموز",
      f30.no && f30.proxy && f30.remote && f30.quorum && f30.resp && f30.dissent && f30.escaped && f30.no1, f30);
 
+  /* ───────── مسار 31) دمج طلبات القراءة المتطابقة (تسريع تحميل لوحة الشركة) ───────── */
+  console.log("مسار 31) دمج طلبات القراءة المتطابقة");
+  const f31 = await pg.evaluate(async () => {
+    const realFetch = window.fetch; const calls = [];
+    window.fetch = (u, i) => { calls.push(((i && i.method) || "GET") + " " + u); return new Promise(r => setTimeout(() => r(new Response(JSON.stringify([{ a: 1 }]), { status: 200, headers: { "Content-Type": "application/json" } })), 30)); };
+    const H = { apikey: "k", authorization: "Bearer t" };
+    try {
+      // 5 قراءات متطابقة معًا ← طلب واحد، وكلٌّ يقرأ الجواب كاملًا
+      const rs = await Promise.all([1,2,3,4,5].map(() => hwkmDedupFetch("https://x.test/rest/v1/policies?select=*&company_id=eq.1", { headers: H })));
+      const bodies = await Promise.all(rs.map(r => r.json()));
+      const sameOk = bodies.every(b => b.length === 1 && b[0].a === 1);
+      const afterRead = calls.length;
+      // قراءتان مختلفتان (شركة أخرى / مفتاح آخر) ← لا تُدمجان
+      calls.length = 0;
+      await Promise.all([hwkmDedupFetch("https://x.test/rest/v1/policies?company_id=eq.1", { headers: H }), hwkmDedupFetch("https://x.test/rest/v1/policies?company_id=eq.2", { headers: H }), hwkmDedupFetch("https://x.test/rest/v1/policies?company_id=eq.1", { headers: { ...H, authorization: "Bearer other" } })]);
+      const diff = calls.length;
+      // كتابة بين قراءتين: لا تُدمج القراءة التالية مع ما قبل الكتابة، ولا تُدمج الكتابة نفسها أبدًا
+      calls.length = 0;
+      const p1 = hwkmDedupFetch("https://x.test/rest/v1/t?select=*", { headers: H });
+      const w1 = hwkmDedupFetch("https://x.test/rest/v1/t", { method: "POST", headers: H, body: "{}" });
+      const w2 = hwkmDedupFetch("https://x.test/rest/v1/t", { method: "POST", headers: H, body: "{}" });
+      const p2 = hwkmDedupFetch("https://x.test/rest/v1/t?select=*", { headers: H });
+      await Promise.all([p1, w1, w2, p2]);
+      const writes = calls.filter(c => c.startsWith("POST")).length, reads = calls.filter(c => c.startsWith("GET")).length;
+      // طلب فيه signal لا يُدمج
+      calls.length = 0;
+      const ac = new AbortController();
+      await Promise.all([hwkmDedupFetch("https://x.test/rest/v1/s", { headers: H, signal: ac.signal }), hwkmDedupFetch("https://x.test/rest/v1/s", { headers: H, signal: ac.signal })]);
+      const sig = calls.length;
+      return { afterRead, sameOk, diff, writes, reads, sig };
+    } finally { window.fetch = realFetch; }
+  });
+  ok("خمس قراءات متطابقة ومتزامنة ← طلب واحد، وكل مستدعٍ يقرأ الجواب كاملًا", f31.afterRead === 1 && f31.sameOk, f31);
+  ok("قراءات مختلفة (شركة أو رمز دخول) لا تُدمج", f31.diff === 3, f31);
+  ok("الكتابة لا تُدمج أبدًا، والقراءة بعدها لا تأخذ جواب ما قبلها", f31.writes === 2 && f31.reads === 2, f31);
+  ok("طلب له signal لا يُدمج", f31.sig === 2, f31);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

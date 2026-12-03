@@ -5,7 +5,15 @@ async function loadPlatformDashboard(){
   const trialsList = document.getElementById("platformTrialsList");
   if(!grid) return;
 
-  const { data: companies, error } = await sb.from("companies").select("*");
+  // طلبات المخاطر والمراجعة مستقلة عن الشركات: تنطلق معًا الآن بدل أن تنتظر انتهاء جلب الشركات
+  const reqsP = Promise.all([
+    sb.from("risk_requests").select("status,assigned_consultant_email,pending_final_approval"),
+    sb.from("audit_requests").select("status,assigned_reviewer_email,pending_final_approval")
+  ]);
+  reqsP.catch(function(){});
+  // الشركات جُلبت قبل لحظات عند تحميل قائمة الشركات (للمالك/الفريق نفسه)؟ نستعملها مرة واحدة فقط، وما بعدها يُجلب طازجًا
+  const pre = window.__hwkmCompaniesAll; window.__hwkmCompaniesAll = null;
+  const { data: companies, error } = (pre && Date.now() - pre.at < 15000) ? { data: pre.data, error: null } : await sb.from("companies").select("*");
   if(error){ grid.innerHTML = `<div style="color:var(--red);font-size:12px">${orgEsc(error.message)}</div>`; return; }
   const all = companies || [];
   const upd = document.getElementById("pdUpdated"); if(upd) upd.textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-SA-u-ca-gregory",{hour:"2-digit",minute:"2-digit"});
@@ -52,10 +60,7 @@ async function loadPlatformDashboard(){
   if(actions){
     let pendingAssign = 0, pendingApprove = 0;
     try{
-      const [rr, ar] = await Promise.all([
-        sb.from("risk_requests").select("status,assigned_consultant_email,pending_final_approval"),
-        sb.from("audit_requests").select("status,assigned_reviewer_email,pending_final_approval")
-      ]);
+      const [rr, ar] = await reqsP;
       (rr.data||[]).forEach(x => { if(x.pending_final_approval) pendingApprove++; if(x.status === "تم الاستلام" && !x.assigned_consultant_email) pendingAssign++; });
       (ar.data||[]).forEach(x => { if(x.pending_final_approval) pendingApprove++; if(x.status === "تم الاستلام" && !x.assigned_reviewer_email) pendingAssign++; });
     }catch(e){}

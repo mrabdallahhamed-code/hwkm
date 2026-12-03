@@ -12,6 +12,7 @@ async function loadCompanies(preferredCompanyId){
     ? sb.from("companies").select("*").order("id",{ascending:true})
     : (memberCompanyIds.length ? sb.from("companies").select("*").in("id", memberCompanyIds).order("id",{ascending:true}) : sb.from("companies").select("*").eq("id", -1));
   const { data, error } = await query;
+  if(seesAllCompanies && !error && data) window.__hwkmCompaniesAll = { data, at: Date.now() };   // تستعملها لوحة المنصة فورًا بدل جلبها ثانية
 
   if(error || !data || data.length===0){
     if(sel) sel.innerHTML = seesAllCompanies ? '<option value="__platform__"><span class="ico-i ico-home"></span>نظرة عامة على المنصة</option>' : '<option>لا توجد شركة مرتبطة بحسابك</option>';

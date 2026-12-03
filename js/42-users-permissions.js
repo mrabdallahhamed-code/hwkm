@@ -10,17 +10,23 @@ const ALL_PAGE_IDS_FOR_OVERRIDES = ['procedures',
 ];
 let myPermissionOverrides = {}; // page_id -> 'view' | 'edit' | 'none', for the CURRENTLY LOGGED-IN person
 
-async function loadMyPermissionOverrides(){
-  myPermissionOverrides = {};
-  if(!currentUserProfile) return;
+async function fetchMyPermissionOverrides(companyId){
+  const out = {};
+  if(!currentUserProfile) return out;
   // A person's full override set always applies, whether they're currently inside a specific
   // company or on a platform-level page — load both scopes together rather than picking one.
   const queries = [ sb.from("user_permission_overrides").select("page_id,access_level").ilike("user_email", currentUserProfile.email).is("company_id", null) ];
-  if(currentCompanyId){
-    queries.push(sb.from("user_permission_overrides").select("page_id,access_level").ilike("user_email", currentUserProfile.email).eq("company_id", currentCompanyId));
+  if(companyId){
+    queries.push(sb.from("user_permission_overrides").select("page_id,access_level").ilike("user_email", currentUserProfile.email).eq("company_id", companyId));
   }
   const results = await Promise.all(queries);
-  results.forEach(({ data }) => (data||[]).forEach(r => { myPermissionOverrides[r.page_id] = r.access_level; }));
+  results.forEach(({ data }) => (data||[]).forEach(r => { out[r.page_id] = r.access_level; }));
+  return out;
+}
+async function loadMyPermissionOverrides(){
+  myPermissionOverrides = {};
+  if(!currentUserProfile) return;
+  myPermissionOverrides = await fetchMyPermissionOverrides(currentCompanyId);
 }
 
 const PLATFORM_LEVEL_PAGE_IDS = ['platformdashboard','platformcompanies','platformusers','platformactivity','adminrequests','companyrequests','managecompanies','auditadmin','riskadmin'];

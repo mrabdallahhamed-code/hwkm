@@ -459,15 +459,20 @@ async function loadCurrentUserProfile(){
   if(nameEl){ nameEl.value = ""; nameEl.disabled = false; nameEl.style.background = ""; }
   if(sharesEl){ sharesEl.value = ""; sharesEl.disabled = false; sharesEl.style.background = ""; }
 
-  const { data: userData } = await sb.auth.getUser();
-  const email = userData && userData.user ? userData.user.email : null;
+  // البريد يُقرأ من الجلسة المحفوظة محليًا (بلا رحلة شبكة)، وسؤال خادم المصادقة يجري بالتوازي مع جلب الملف الشخصي بدل أن يسبقه
+  let email = null;
+  { const { data: sd } = await sb.auth.getSession(); email = sd && sd.session && sd.session.user ? sd.session.user.email : null; }
+  const userP = sb.auth.getUser();
+  userP.catch(function(){});
+  if(!email){ const { data: ud } = await userP; email = ud && ud.user ? ud.user.email : null; }
   if(!email) return;
   let [{ data }, { data: memberships }] = await Promise.all([
     sb.from("user_profiles").select("*").eq("email", email).maybeSingle(),
     sb.from("user_company_memberships").select("*").eq("email", email)
   ]);
   if(!data){
-    const made = await ensureProfileFromSignup(userData.user);
+    const { data: userData } = await userP;
+    const made = await ensureProfileFromSignup(userData && userData.user);
     if(made){ const r = await sb.from("user_profiles").select("*").eq("email", email).maybeSingle(); data = r.data || null; }
   }
   currentUserProfile = data || null;
@@ -490,8 +495,12 @@ async function loadCurrentUserProfile(){
   if(isPlatformAdminAccount || isTeamMemberAccount) viewingPlatformOverview = true;
   const joinBtn = document.getElementById("btnJoinByCode");
   if(joinBtn) joinBtn.style.display = (isPlatformAdminAccount || isTeamMemberAccount) ? "none" : "inline-flex";
+  // صلاحيات المنصة الخاصة بالشخص لا تعتمد على الشركة المختارة، فتُجلب بالتوازي مع الشركات؛ وصلاحيات الشركة نفسها بعد معرفتها كما كان
+  const ovPlatformP = currentUserProfile ? fetchMyPermissionOverrides(null) : null;
+  if(ovPlatformP) ovPlatformP.catch(function(){});
   await loadCompanies(preferred);
-  await loadMyPermissionOverrides();
+  if(currentCompanyId){ await loadMyPermissionOverrides(); }
+  else { myPermissionOverrides = ovPlatformP ? await ovPlatformP : {}; }
   await applyRolePermissions();
   checkPendingApprovalBadges();
   resetIdleTimer();
