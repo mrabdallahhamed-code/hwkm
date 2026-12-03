@@ -161,6 +161,11 @@ async function logout(){
 }
 
 async function showApp(){
+  // الصفحة تحمّل ملفات كثيرة بالتتابع؛ إن وصلت الجلسة قبل اكتمال التحميل (اتصال سريع/ملفات مخزّنة)
+  // فبعض الدوال لم تُعرَّف بعد (مثل claimPhoneProofIfAny) ويقع خطأ. ننتظر اكتمال التحميل أولًا.
+  if(document.readyState !== "complete"){
+    await new Promise(function(r){ window.addEventListener("load", r, { once: true }); });
+  }
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("appWrapper").style.display = "block";
   await loadCurrentUserProfile();
