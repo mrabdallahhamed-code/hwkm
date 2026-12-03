@@ -4,7 +4,7 @@ const QUORUM_LAW = { agm_ordinary_quorum_1: 25, agm_ordinary_quorum_2: 0, agm_ex
 const QUORUM_FIELDS = { "qs-o1":"agm_ordinary_quorum_1", "qs-o2":"agm_ordinary_quorum_2", "qs-e1":"agm_extraordinary_quorum_1", "qs-e2":"agm_extraordinary_quorum_2", "qs-e3":"agm_extraordinary_quorum_3", "qs-b":"board_quorum_percentage" };
 async function loadQuorumSettings(){
   const row = document.getElementById("quorumSettingsRow"); if(!row || !currentCompanyId) return;
-  const { data, error } = await sb.from("companies").select("agm_ordinary_quorum_1,agm_ordinary_quorum_2,agm_extraordinary_quorum_1,agm_extraordinary_quorum_2,agm_extraordinary_quorum_3,board_quorum_percentage").eq("id", currentCompanyId).maybeSingle();
+  const { data, error } = await votingCompanyRow();
   if(error || !data){ row.style.display = "none"; return; }
   let custom = false;
   Object.entries(QUORUM_FIELDS).forEach(([id, col]) => {

@@ -114,12 +114,16 @@ async function perfMaybeAutoClose(evaluationId){
 }
 
 async function loadPerf(){
-  const isAdmin = await canSeePerfResults();
-  const canManage = await canManagePerfCycles();
-  await loadPerfCriteriaCache();
+  /* كل ما لا يعتمد بعضه على بعض يُجلب معًا بدل التتابع */
+  const [isAdmin, , boardResult, execResult] = await Promise.all([
+    canSeePerfResults(),
+    loadPerfCriteriaCache(),
+    getEvaluableBoardMembers().then(v => ({ status: "fulfilled", value: v }), e => ({ status: "rejected", reason: e })),
+    getEvaluableExecutives().then(v => ({ status: "fulfilled", value: v }), e => ({ status: "rejected", reason: e }))
+  ]);
+  const canManage = (currentUserProfile && currentUserProfile.is_platform_admin === true) || getCurrentRole() === "مدير النظام" || isAdmin;
   const manageCriteriaBtn = document.getElementById("btnManagePerfCriteria");
   if(manageCriteriaBtn) manageCriteriaBtn.style.display = canManage ? "inline-block" : "none";
-  const [boardResult, execResult] = await Promise.allSettled([getEvaluableBoardMembers(), getEvaluableExecutives()]);
   const boardPeople = boardResult.status === "fulfilled" ? boardResult.value : [];
   const execPeople = execResult.status === "fulfilled" ? execResult.value : [];
   if(boardResult.status === "rejected") console.error("board list failed", boardResult.reason);

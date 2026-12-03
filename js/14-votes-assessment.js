@@ -38,17 +38,26 @@ async function autofillShareholderVoteFields(){
   note.textContent = sh ? "الاسم وعدد الأسهم مأخوذان من سجل المساهمين المعتمد." : "لا يوجد سجل مساهم مرتبط بحسابك. تواصل مع مدير الشركة لاعتماد انضمامك وربطك بسجلك قبل التصويت.";
 }
 
+/* إعدادات الشركة الثلاثة في صفحة التصويت (تصويت صارم، تقارير المساهمين، النصاب) بطلب واحد بدل ثلاثة */
+let __vcr = { cid: null, ver: -1, at: 0, p: null };
+function votingCompanyRow(){
+  const v = (typeof __hwkmVer !== "undefined") ? __hwkmVer : 0;
+  if(!__vcr.p || __vcr.cid !== currentCompanyId || __vcr.ver !== v || Date.now() - __vcr.at > 3000){
+    __vcr = { cid: currentCompanyId, ver: v, at: Date.now(), p: sb.from("companies").select("agm_strict_voting,shareholders_see_reports,agm_ordinary_quorum_1,agm_ordinary_quorum_2,agm_extraordinary_quorum_1,agm_extraordinary_quorum_2,agm_extraordinary_quorum_3,board_quorum_percentage").eq("id", currentCompanyId).maybeSingle() };
+  }
+  return __vcr.p;
+}
 async function loadAgmStrictToggle(){
   const row = document.getElementById("agmStrictRow"), chk = document.getElementById("agmStrictToggle");
   if(!row || !chk || !currentCompanyId) return;
-  const { data, error } = await sb.from("companies").select("agm_strict_voting").eq("id", currentCompanyId).maybeSingle();
+  const { data, error } = await votingCompanyRow();
   if(error || !data || !("agm_strict_voting" in data)){ row.style.display = "none"; return; }
   chk.checked = data.agm_strict_voting === true; row.style.display = "block";
 }
 async function loadShReportsToggle(){
   const row = document.getElementById("shReportsRow"), chk = document.getElementById("shReportsToggle");
   if(!row || !chk || !currentCompanyId) return;
-  const { data, error } = await sb.from("companies").select("shareholders_see_reports").eq("id", currentCompanyId).maybeSingle();
+  const { data, error } = await votingCompanyRow();
   if(error || !data || !("shareholders_see_reports" in data)){ row.style.display = "none"; return; }
   chk.checked = data.shareholders_see_reports === true; row.style.display = "block";
 }
