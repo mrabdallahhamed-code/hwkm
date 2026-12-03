@@ -1,28 +1,60 @@
-/* ── تسريع: عند فتح لوحة أي شركة تنطلق عشرات الطلبات المتطابقة معًا (قياس حي: 106 طلبات منها risk_requests 9 مرات وpolicies 8 وboard_members 7)،
-   فتزدحم قاعدة البيانات ويستغرق التحميل ~7 ثوانٍ. هنا نجمع طلبات القراءة (GET) المتطابقة تمامًا والجارية في اللحظة نفسها في طلب واحد
-   يُعطى جوابه لكل من طلبه. الأمان: لا يُدمج أي طلب كتابة أبدًا، وأي كتابة تُفرغ القائمة فلا تحصل قراءة بعدها على جواب سابق لها،
-   ولا يُدمج طلب له إلغاء (signal). الجواب نفسه والبيانات نفسها، بلا تغيير في سلوك أي صفحة. ── */
-const __hwkmInflight = new Map();
+/* ── تسريع: عند فتح لوحة أي شركة تنطلق عشرات الطلبات المتطابقة (قياس حي: 106 طلبات منها risk_requests 9 مرات وpolicies 8 وboard_members 7)،
+   فتزدحم قاعدة البيانات ويطول التحميل. هنا: (1) طلبات القراءة (GET) المتطابقة تمامًا والجارية معًا تُدمج في طلب واحد يأخذ جوابه كل من طلبه،
+   (2) وجواب القراءة يُعاد لنفس الطلب خلال ثلاث ثوانٍ فقط. الأمان: لا يُدمج ولا يُخزَّن أي طلب كتابة أبدًا، وأي كتابة (من الصفحة أو دالة سيرفر)
+   تُفرغ الكل عند بدئها وعند انتهائها، ولا يُخزَّن جواب قراءة بدأت قبل كتابة انتهت بعدها، ولا يُدمج طلب له إلغاء (signal). ── */
+const __hwkmInflight = new Map(), __hwkmRecent = new Map();
+let __hwkmVer = 0;
+const HWKM_READ_TTL = 3000;
+function hwkmFetchReset(){ __hwkmVer++; __hwkmInflight.clear(); __hwkmRecent.clear(); }
+(function(){
+  try{
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      try{
+        const method = String((init && init.method) || (input && typeof input !== "string" && input.method) || "GET").toUpperCase();
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if(method !== "GET" && method !== "HEAD" && url.indexOf(SUPABASE_URL) === 0){
+          hwkmFetchReset();
+          const w = origFetch(input, init);
+          w.then(hwkmFetchReset, hwkmFetchReset);
+          return w;
+        }
+      }catch(e){}
+      return origFetch(input, init);
+    };
+  }catch(e){}
+})();
 function hwkmDedupFetch(input, init){
   try{
-    const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
-    if(method !== "GET"){
-      __hwkmInflight.clear();
+    const method = String((init && init.method) || (input && typeof input !== "string" && input.method) || "GET").toUpperCase();
+    if(method !== "GET" && method !== "HEAD"){
+      hwkmFetchReset();
       const w = fetch(input, init);
-      const done = function(){ __hwkmInflight.clear(); };
-      w.then(done, done);
+      w.then(hwkmFetchReset, hwkmFetchReset);
       return w;
     }
-    if(init && init.signal) return fetch(input, init);
+    if(method !== "GET" || (init && init.signal)) return fetch(input, init);
     const url = typeof input === "string" ? input : (input && input.url) || String(input);
     const hs = new Headers((init && init.headers) || (input && typeof input !== "string" && input.headers) || {});
     const key = url + "|" + Array.from(hs.entries()).sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }).map(function(e){ return e[0] + "=" + e[1]; }).join("&");
+    const now = Date.now();
+    const rec = __hwkmRecent.get(key);
+    if(rec){
+      if(now - rec.at < HWKM_READ_TTL) return Promise.resolve(rec.res.clone());
+      __hwkmRecent.delete(key);
+    }
     let pending = __hwkmInflight.get(key);
     if(!pending){
+      const ver = __hwkmVer;
       pending = fetch(input, init);
       __hwkmInflight.set(key, pending);
-      const rm = function(){ if(__hwkmInflight.get(key) === pending) __hwkmInflight.delete(key); };
-      pending.then(rm, rm);
+      pending.then(function(res){
+        if(__hwkmInflight.get(key) === pending) __hwkmInflight.delete(key);
+        if(ver === __hwkmVer && res && res.ok){
+          if(__hwkmRecent.size > 150) __hwkmRecent.clear();
+          __hwkmRecent.set(key, { res: res.clone(), at: Date.now() });
+        }
+      }, function(){ if(__hwkmInflight.get(key) === pending) __hwkmInflight.delete(key); });
     }
     return pending.then(function(res){ return res.clone(); });
   }catch(e){ return fetch(input, init); }

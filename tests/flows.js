@@ -1082,13 +1082,23 @@ function ok(name, cond, extra) {
       const ac = new AbortController();
       await Promise.all([hwkmDedupFetch("https://x.test/rest/v1/s", { headers: H, signal: ac.signal }), hwkmDedupFetch("https://x.test/rest/v1/s", { headers: H, signal: ac.signal })]);
       const sig = calls.length;
-      return { afterRead, sameOk, diff, writes, reads, sig };
+      // تخزين قصير: قراءة متكررة بعد انتهاء الأولى ← طلب واحد؛ وبعد أي كتابة ← جلب جديد
+      calls.length = 0;
+      const U = "https://x.test/rest/v1/cachetest?select=*";
+      await hwkmDedupFetch(U, { headers: H }); await hwkmDedupFetch(U, { headers: H });
+      const cached = calls.length;
+      await hwkmDedupFetch("https://x.test/rest/v1/cachetest", { method: "POST", headers: H, body: "{}" });
+      calls.length = 0;
+      const r3 = await hwkmDedupFetch(U, { headers: H }); const b3 = await r3.json();
+      const afterWrite = calls.length;
+      return { afterRead, sameOk, diff, writes, reads, sig, cached, afterWrite, b3ok: b3.length === 1 };
     } finally { window.fetch = realFetch; }
   });
   ok("خمس قراءات متطابقة ومتزامنة ← طلب واحد، وكل مستدعٍ يقرأ الجواب كاملًا", f31.afterRead === 1 && f31.sameOk, f31);
   ok("قراءات مختلفة (شركة أو رمز دخول) لا تُدمج", f31.diff === 3, f31);
   ok("الكتابة لا تُدمج أبدًا، والقراءة بعدها لا تأخذ جواب ما قبلها", f31.writes === 2 && f31.reads === 2, f31);
   ok("طلب له signal لا يُدمج", f31.sig === 2, f31);
+  ok("القراءة المتكررة خلال ثوانٍ تُخدم من التخزين القصير، وأي كتابة تفرّغه", f31.cached === 1 && f31.afterWrite === 1 && f31.b3ok, f31);
 
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
