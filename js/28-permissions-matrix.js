@@ -31,10 +31,18 @@ async function loadPermissionsMatrix(){
   const tbody = document.getElementById("permMatrixTbody");
   if(!tbody) return;
 
-  const [{ data: holders, error: hErr }, { data: items, error: iErr }] = await Promise.all([
+  /* مرحلة واحدة: البنود تأتي ومعها خلاياها (علاقة item_id)، وإن لم تنجح نرجع للطريقة المعتادة بمرحلتين */
+  let [{ data: holders, error: hErr }, { data: items, error: iErr }] = await Promise.all([
     sb.from("permission_holders").select("*").eq("company_id", currentCompanyId).order("sort_order",{ascending:true}).order("id",{ascending:true}),
-    sb.from("permission_items").select("*").eq("company_id", currentCompanyId).order("sort_order",{ascending:true}).order("id",{ascending:true})
+    sb.from("permission_items").select("*, permission_cells(item_id,holder_id,code)").eq("company_id", currentCompanyId).order("sort_order",{ascending:true}).order("id",{ascending:true})
   ]);
+  let embeddedCells = null;
+  if(iErr){
+    ({ data: items, error: iErr } = await sb.from("permission_items").select("*").eq("company_id", currentCompanyId).order("sort_order",{ascending:true}).order("id",{ascending:true}));
+  } else {
+    embeddedCells = [];
+    (items||[]).forEach(it => { (it.permission_cells || []).forEach(c => embeddedCells.push(c)); delete it.permission_cells; });
+  }
   if(hErr || iErr){ tbody.innerHTML = errorRowHTML(2, (hErr||iErr).message); return; }
   permHoldersCache = holders || [];
   permItemsCache = items || [];
@@ -46,7 +54,7 @@ async function loadPermissionsMatrix(){
   }
 
   const itemIds = permItemsCache.map(i=>i.id);
-  const { data: cells, error: cErr } = await sb.from("permission_cells").select("*").in("item_id", itemIds);
+  const { data: cells, error: cErr } = embeddedCells ? { data: embeddedCells, error: null } : await sb.from("permission_cells").select("*").in("item_id", itemIds);
   if(cErr){ tbody.innerHTML = errorRowHTML(2, cErr.message); return; }
   permCellsCache = {};
   (cells||[]).forEach(c => { permCellsCache[c.item_id+'-'+c.holder_id] = c.code; });
