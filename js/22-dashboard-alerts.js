@@ -724,6 +724,7 @@ async function applyDashboardEntityAdaptation(){
 }
 
 async function loadDashboard(){
+  window.__hwkmBundleUntil = Date.now() + 2500;   // تُجاب قراءات اللوحة المتكررة من حزمة واحدة (انظر js/78)
   try{ updateDashHero(); }catch(e){}
   renderGovAlertsPanel(); // fire independently — a slow/failed alert check must never block the rest of the dashboard
   const [meetingsRes, risksRes, complianceRes, membersRes, committeesRes, signingRes, policiesRes, auditRes, govAssessRes] = await Promise.all([

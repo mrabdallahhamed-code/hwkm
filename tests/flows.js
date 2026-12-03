@@ -1091,13 +1091,31 @@ function ok(name, cond, extra) {
       calls.length = 0;
       const r3 = await hwkmDedupFetch(U, { headers: H }); const b3 = await r3.json();
       const afterWrite = calls.length;
-      return { afterRead, sameOk, diff, writes, reads, sig, cached, afterWrite, b3ok: b3.length === 1 };
+      // حزمة اللوحة: قراءات select=* لشركة المستخدم تُجاب من طلب واحد، ومن غيرها تُجلب كالمعتاد، وعند فشل الحزمة يعود الجلب المعتاد
+      const realRaw = window.__hwkmRawFetch, realGS = sb.auth.getSession, realCid = currentCompanyId;
+      let bundleCalls = 0, mode = "ok";
+      window.__hwkmRawFetch = () => { bundleCalls++; return Promise.resolve(mode === "ok" ? new Response(JSON.stringify({ policies: [{ id: 7 }], meetings: [] }), { status: 200 }) : new Response("x", { status: 500 })); };
+      try{ sb.auth.getSession = async () => ({ data: { session: { access_token: "t" } } }); }catch(e){}
+      currentCompanyId = 1; hwkmFetchReset(); window.__hwkmBundleUntil = Date.now() + 2000; calls.length = 0;
+      const BH = { headers: { apikey: "k", accept: "application/json" } };
+      const bp = await hwkmDedupFetch("https://x.test/rest/v1/policies?select=*&company_id=eq.1", BH);
+      const bm = await hwkmDedupFetch("https://x.test/rest/v1/meetings?select=*&company_id=eq.1", BH);
+      const bpj = await bp.json(), bmj = await bm.json();
+      const other = await hwkmDedupFetch("https://x.test/rest/v1/policies?select=*&company_id=eq.2", BH);   // شركة أخرى ← لا تُجاب من الحزمة
+      const bundleOk = bundleCalls === 1 && bpj.length === 1 && bpj[0].id === 7 && bmj.length === 0 && calls.length === 1;
+      mode = "fail"; hwkmFetchReset(); calls.length = 0; bundleCalls = 0;
+      await hwkmDedupFetch("https://x.test/rest/v1/policies?select=*&company_id=eq.1", BH);
+      const bundleFallback = bundleCalls === 1 && calls.length === 1;
+      window.__hwkmBundleUntil = 0; window.__hwkmRawFetch = realRaw; try{ sb.auth.getSession = realGS; }catch(e){} currentCompanyId = realCid; hwkmFetchReset();
+      return { afterRead, sameOk, diff, writes, reads, sig, cached, afterWrite, b3ok: b3.length === 1, bundleOk, bundleFallback };
     } finally { window.fetch = realFetch; }
   });
   ok("خمس قراءات متطابقة ومتزامنة ← طلب واحد، وكل مستدعٍ يقرأ الجواب كاملًا", f31.afterRead === 1 && f31.sameOk, f31);
   ok("قراءات مختلفة (شركة أو رمز دخول) لا تُدمج", f31.diff === 3, f31);
   ok("الكتابة لا تُدمج أبدًا، والقراءة بعدها لا تأخذ جواب ما قبلها", f31.writes === 2 && f31.reads === 2, f31);
   ok("طلب له signal لا يُدمج", f31.sig === 2, f31);
+  ok("حزمة اللوحة: قراءات الشركة تُجاب من طلب واحد وغيرها تُجلب كالمعتاد", f31.bundleOk, f31);
+  ok("فشل الحزمة ← يعود الجلب المعتاد بلا أخطاء", f31.bundleFallback, f31);
   ok("القراءة المتكررة خلال ثوانٍ تُخدم من التخزين القصير، وأي كتابة تفرّغه", f31.cached === 1 && f31.afterWrite === 1 && f31.b3ok, f31);
 
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);

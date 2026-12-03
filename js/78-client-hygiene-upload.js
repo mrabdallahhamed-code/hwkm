@@ -10,6 +10,7 @@ function hwkmFetchReset(){ __hwkmVer++; __hwkmInflight.clear(); __hwkmRecent.cle
   try{
     const origFetch = window.fetch.bind(window);
     window.__hwkmPending = 0;
+    window.__hwkmRawFetch = origFetch;
     window.fetch = function(input, init){
       window.__hwkmPending++;
       const dec = function(){ window.__hwkmPending = Math.max(0, window.__hwkmPending - 1); };
@@ -31,6 +32,31 @@ function hwkmFetchReset(){ __hwkmVer++; __hwkmInflight.clear(); __hwkmRecent.cle
     };
   }catch(e){}
 })();
+/* حزمة قراءات لوحة الشركة: خلال ثانيتين ونصف من فتح اللوحة، تُجاب قراءات الجداول المعروفة (select=* لشركة المستخدم) من طلب واحد
+   لدالة hwkm_company_bundle في القاعدة (تسري عليها صلاحيات المستخدم نفسها). أي فشل ← تُجلب الطلبات بالطريقة المعتادة. أي كتابة تُبطل الحزمة. */
+const HWKM_BUNDLE_TABLES = ["meetings","compliance_items","board_members","committees","signing_documents","policies","audit_items","governance_links","board_decisions","permission_items","permission_holders","governance_actions","governance_assessments","board_disclosure_forms","risk_requests","audit_requests","share_transfers","company_join_requests","performance_evaluations","procedures","compliance_assessments"];
+let __hwkmBundle = { cid: null, ver: -1, at: 0, p: null };
+function hwkmBundleGet(){
+  const cid = (typeof currentCompanyId !== "undefined") ? currentCompanyId : null;
+  if(!cid) return Promise.resolve(null);
+  const b = __hwkmBundle;
+  if(b.p && b.cid === cid && b.ver === __hwkmVer && Date.now() - b.at < 3000) return b.p;
+  const p = (async function(){
+    window.__hwkmPending = (window.__hwkmPending || 0) + 1;
+    try{
+      const sess = await sb.auth.getSession();
+      const tok = sess && sess.data && sess.data.session && sess.data.session.access_token;
+      if(!tok) return null;
+      const r = await (window.__hwkmRawFetch || fetch)(SUPABASE_URL + "/rest/v1/rpc/hwkm_company_bundle", { method: "POST", headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ p_company: cid, p_tables: HWKM_BUNDLE_TABLES }) });
+      if(!r.ok) return null;
+      const j = await r.json();
+      return (j && typeof j === "object") ? j : null;
+    }catch(e){ return null; }
+    finally{ window.__hwkmPending = Math.max(0, (window.__hwkmPending || 1) - 1); }
+  })();
+  __hwkmBundle = { cid: cid, ver: __hwkmVer, at: Date.now(), p: p };
+  return p;
+}
 function hwkmDedupFetch(input, init){
   try{
     const method = String((init && init.method) || (input && typeof input !== "string" && input.method) || "GET").toUpperCase();
@@ -44,6 +70,22 @@ function hwkmDedupFetch(input, init){
     const url = typeof input === "string" ? input : (input && input.url) || String(input);
     const hs = new Headers((init && init.headers) || (input && typeof input !== "string" && input.headers) || {});
     const key = url + "|" + Array.from(hs.entries()).sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }).map(function(e){ return e[0] + "=" + e[1]; }).join("&");
+    const now = Date.now();
+    if(now < (window.__hwkmBundleUntil || 0) && !hs.get("prefer") && !hs.get("range") && !/vnd\.pgrst\.object/.test(hs.get("accept") || "")){
+      const bm = url.match(/\/rest\/v1\/([a-z_]+)\?select=\*&company_id=eq\.(\d+)$/);
+      if(bm && HWKM_BUNDLE_TABLES.indexOf(bm[1]) >= 0 && Number(bm[2]) === Number(currentCompanyId)){
+        const tname = bm[1];
+        return hwkmBundleGet().then(function(bundle){
+          if(bundle && Array.isArray(bundle[tname])) return new Response(JSON.stringify(bundle[tname]), { status: 200, headers: { "Content-Type": "application/json" } });
+          return hwkmDedupFetchPlain(input, init, key);
+        });
+      }
+    }
+    return hwkmDedupFetchPlain(input, init, key);
+  }catch(e){ return fetch(input, init); }
+}
+function hwkmDedupFetchPlain(input, init, key){
+  try{
     const now = Date.now();
     const rec = __hwkmRecent.get(key);
     if(rec){
