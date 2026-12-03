@@ -785,13 +785,15 @@ async function renderCharterApprovalStatus(committeeId){
   const { data: reqs } = await sb.from("approval_requests").select("*").eq("company_id", currentCompanyId).eq("request_type", "charter").eq("committee_id", committeeId).order("created_at",{ascending:false}).limit(1);
   if(!reqs || reqs.length === 0){ box.innerHTML = ""; return; }
   const req = reqs[0];
-  const board = await getBoardApprovers();
-  const { data: votes } = await sb.from("approval_votes").select("reviewer_email").eq("request_id", req.id);
+  const [board, { data: votes }, { data: userData }] = await Promise.all([
+    getBoardApprovers(),
+    sb.from("approval_votes").select("reviewer_email").eq("request_id", req.id),
+    sb.auth.getUser()
+  ]);
   const votedEmails = new Set((votes||[]).map(v => (v.reviewer_email||"").toLowerCase()));
   const totalBoard = board.length;
   const votedCount = board.filter(b => votedEmails.has((b.email||"").toLowerCase())).length;
 
-  const { data: userData } = await sb.auth.getUser();
   const myEmail = userData && userData.user ? userData.user.email : "";
   const iAlreadyVoted = votedEmails.has((myEmail||"").toLowerCase());
   const amIBoardMember = board.some(b => (b.email||"").toLowerCase() === (myEmail||"").toLowerCase());

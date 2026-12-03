@@ -81,14 +81,14 @@ async function loadPolicies(){
   const wrap = document.getElementById("policiesCards");
   const [{ data, error }, { data: companyRow }] = await Promise.all([
     sb.from("policies").select("*").eq("company_id", currentCompanyId).order("id", { ascending: true }),
-    sb.from("companies").select("policy_stage_deadline_days").eq("id", currentCompanyId).single()
+    sb.from("companies").select("policy_stage_deadline_days").eq("id", currentCompanyId).single(),
+    loadPolicyStageContext()
   ]);
   if(error){
     wrap.innerHTML = '<div style="text-align:center;color:var(--red);font-size:12px;padding:14px">تعذّر تحميل السياسات: '+error.message+'</div>';
     return;
   }
   currentCompanyPolicyDeadlineDays = companyRow?.policy_stage_deadline_days ?? 14;
-  await loadPolicyStageContext();
   policiesCache = data || [];
 
   // Position-based visibility: مدير المشتريات only sees سياسة المشتريات, etc. Full-access

@@ -71,7 +71,10 @@ async function loadStructure(){
   const tbody = document.getElementById("structureTbody");
   const chartWrap = document.getElementById("orgTreeContainer");
   if(!tbody) return;
-  const { data, error } = await sb.from("org_structure").select("*").eq("company_id", currentCompanyId).order("id",{ascending:true});
+  const [{ data, error }, __sideProbe] = await Promise.all([
+    sb.from("org_structure").select("*").eq("company_id", currentCompanyId).order("id",{ascending:true}),
+    window.__orgSideProbed !== undefined ? Promise.resolve(null) : sb.from("org_structure").select("is_side").limit(1).then(function(r){ return r; }, function(){ return { error: true }; })
+  ]);
   if(error){ tbody.innerHTML = errorRowHTML(7, error.message); if(chartWrap) chartWrap.innerHTML = ""; return; }
   structureCache = data || [];
   // Display-only: positions saved without a level take their parent's level + 1 (nothing is written back to the database).
@@ -80,10 +83,8 @@ async function loadStructure(){
     const eff = (r, d) => { if(r.level != null) return r.level; if(d > 8) return 5; const p = bt[r.parent_position]; return p && p !== r ? Math.min(8, (eff(p, d+1) ?? 4) + 1) : 5; };
     structureCache.forEach(r => { if(r.level == null && !r.is_body) r.level = eff(r, 0); });
   })();
-  try{
-    const probe = await sb.from("org_structure").select("is_side").limit(1);
-    orgSideSupported = !probe.error;
-  }catch(e){ orgSideSupported = false; }
+  if(__sideProbe){ window.__orgSideProbed = !__sideProbe.error; }
+  orgSideSupported = window.__orgSideProbed === true;
   populateOrgLevelSelect();
   const sideRow = document.getElementById("mst-side-row");
   if(sideRow) sideRow.style.display = orgSideSupported ? "flex" : "none";
