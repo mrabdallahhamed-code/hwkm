@@ -1194,6 +1194,26 @@ function ok(name, cond, extra) {
   ok("القرار وسببه ظاهران في قائمة المرشحين", f33.accepted && f33.shown, f33);
   ok("المرفوض ومن بانتظار الاستكمال خارج اقتراع المساهمين", f33.ballot, f33);
 
+  /* ───────── مسار 34) البند 13 في التقرير السنوي يُبنى من سجل الأطراف ذات العلاقة ───────── */
+  console.log("مسار 34) التقرير السنوي ← سجل الأطراف ذات العلاقة");
+  const f34 = await pg.evaluate(async () => {
+    const yr = new Date().getFullYear();
+    currentCompanyId = 1; currentCompanyType = "مساهمة غير مدرجة";
+    __db.related_party_transactions = [
+      { id: 1, company_id: 1, counterparty: "شركة الأفق للتوريد", related_person: "عضو المجلس س", relationship: "عضو مجلس إدارة", tx_type: "عقد توريد", amount: 250000, currency: "ريال", tx_date: yr + "-03-10", status: "معتمد", related_abstained: true },
+      { id: 2, company_id: 1, counterparty: "مكتب قديم", related_person: "قريب ع", tx_type: "إيجار", amount: 1000, tx_date: (yr - 3) + "-01-01", status: "مسجّل" },
+      { id: 3, company_id: 1, counterparty: "شركة الرفض", related_person: "تنفيذي ص", tx_type: "خدمات", amount: 5000, tx_date: yr + "-05-05", status: "مرفوض", board_note: "شروط غير عادلة" },
+    ];
+    if(!document.getElementById("reportYearSelect")) document.body.insertAdjacentHTML("beforeend", '<select id="reportYearSelect"><option value="' + yr + '" selected>' + yr + '</option></select><span id="reportCompanyName1">ش</span>');
+    else document.getElementById("reportYearSelect").innerHTML = '<option value="' + yr + '" selected>' + yr + '</option>';
+    let out = ""; const fake = { document: { open(){}, write(h){ out += h; }, close(){} } };
+    window.openPrintWindow = () => fake;
+    await generateAnnualReportPDF();
+    return { hasCp: out.includes("شركة الأفق للتوريد"), abst: out.includes("مع امتناع ذي العلاقة عن التصويت"), rejected: out.includes("شروط غير عادلة"), oldYear: out.includes("مكتب قديم"), len: out.length };
+  });
+  ok("بند الأطراف ذات العلاقة في التقرير يعرض تعاملات السنة من السجل مع الامتناع", f34.hasCp && f34.abst, f34);
+  ok("التعامل المرفوض وسببه يظهران، وتعاملات السنوات الأخرى لا تظهر", f34.rejected && !f34.oldYear, f34);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

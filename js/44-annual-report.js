@@ -285,7 +285,7 @@ async function generateAnnualReportPDF(){
     manualValues[f.key] = el ? el.value.trim() : (f.default || "");
   });
 
-  const [meetingsRes, signingRes, complianceRes, committeesRes, membersRes, risksRes, attendanceRes, committeeMembersRes] = await Promise.all([
+  const [meetingsRes, signingRes, complianceRes, committeesRes, membersRes, risksRes, attendanceRes, committeeMembersRes, rptRes] = await Promise.all([
     sb.from("meetings").select("*").eq("company_id", currentCompanyId),
     sb.from("signing_documents").select("*").eq("company_id", currentCompanyId),
     sb.from("compliance_items").select("*").eq("company_id", currentCompanyId),
@@ -293,7 +293,8 @@ async function generateAnnualReportPDF(){
     sb.from("board_members").select("*").eq("company_id", currentCompanyId),
     fetchCompanyRisks().then(d => ({ data: d })),
     sb.from("meeting_attendance").select("*").eq("company_id", currentCompanyId),
-    sb.from("committee_members").select("*").eq("company_id", currentCompanyId)
+    sb.from("committee_members").select("*").eq("company_id", currentCompanyId),
+    sb.from("related_party_transactions").select("*").eq("company_id", currentCompanyId).order("id", { ascending: true })
   ]);
   if(!w){ alert("المتصفح منع فتح نافذة التقرير — الرجاء السماح بالنوافذ المنبثقة ثم المحاولة مرة أخرى."); return; }
 
@@ -331,6 +332,20 @@ async function generateAnnualReportPDF(){
     ? '<ul>' + decisionsThisYear.map(d => `<li>${orgEsc(d.document_name)}</li>`).join("") + '</ul>'
     : '<p>لا توجد قرارات موقّعة مكتملة هذا العام بعد.</p>';
 
+  /* البند 13: يُبنى من سجل الأطراف ذات العلاقة لسنة التقرير (تاريخ التعامل، وإن لم يُحدَّد فتاريخ التسجيل)، ويُلحق به ما كُتب يدويًا */
+  const rptYear = r => { const d = r.tx_date || r.created_at; return d ? new Date(d).getFullYear() : null; };
+  const rptRows = (rptRes && rptRes.data || []).filter(r => rptYear(r) === currentYear);
+  const rptMoneyTxt = r => (r.amount == null || r.amount === "") ? "—" : Number(r.amount).toLocaleString("ar-SA-u-nu-latn") + " " + (r.currency || "ريال");
+  const rptDecisionTxt = r => r.status === "معتمد" ? "اعتمده المجلس" + (r.related_abstained ? " مع امتناع ذي العلاقة عن التصويت" : "")
+    : r.status === "مرفوض" ? "رفضه المجلس" + (r.board_note ? ": " + r.board_note : "")
+    : r.status === "بانتظار المجلس" ? "أوصت لجنة المراجعة (" + (r.audit_recommendation || "—") + ") وبانتظار قرار المجلس"
+    : r.status === "بانتظار لجنة المراجعة" ? "بانتظار رأي لجنة المراجعة" : "مسجّل ولم يُحَل بعد";
+  const relatedPartiesBody = (rptRows.length
+    ? `<table><thead><tr><th>الطرف الآخر</th><th>الشخص ذو العلاقة</th><th>نوع التعامل</th><th>القيمة</th><th>التاريخ</th><th>الحالة والقرار</th></tr></thead><tbody>${rptRows.map(r => `<tr><td>${orgEsc(r.counterparty)}</td><td>${orgEsc(r.related_person)}${r.relationship ? " (" + orgEsc(r.relationship) + ")" : ""}</td><td>${orgEsc(r.tx_type || "—")}</td><td>${orgEsc(rptMoneyTxt(r))}</td><td>${orgEsc(String(r.tx_date || r.created_at || "").slice(0, 10) || "—")}</td><td>${orgEsc(rptDecisionTxt(r))}</td></tr>`).join("")}</tbody></table>`
+    : "")
+    + (manualValues.related_party_contracts ? `<p>${orgEsc(manualValues.related_party_contracts)}</p>` : "")
+    || "<p>—</p>";
+
   const repIsSoleProp = currentCompanyType === "مؤسسة فردية";
   const repIsLLC = currentCompanyType === "ذات مسؤولية محدودة";
   const repBoardWord = repIsSoleProp ? "المالك" : repIsLLC ? "مجلس المديرين" : "مجلس الإدارة";
@@ -349,7 +364,7 @@ async function generateAnnualReportPDF(){
     { key:"all", num:"عاشراً", title:"الشركات التابعة", body: `<p>${orgEsc(manualValues.subsidiaries||"—")}</p>` },
     { key:"all", num:"حادي عشر", title:"القروض على الشركة", body: `<p>${orgEsc(manualValues.loans||"—")}</p>` },
     { key:"share_registry", num:"ثاني عشر", title:"طلبات الشركة لسجل المساهمين", body: `<p>${orgEsc(manualValues.share_registry_requests||"—")}</p>` },
-    { key:"all", num:"ثالث عشر", title:`الأعمال والعقود مع أطراف ذات علاقة بـ${repIsSoleProp?"المالك":"أعضاء "+repBoardWord}`, body: `<p>${orgEsc(manualValues.related_party_contracts||"—")}</p>` },
+    { key:"all", num:"ثالث عشر", title:`الأعمال والعقود مع أطراف ذات علاقة بـ${repIsSoleProp?"المالك":"أعضاء "+repBoardWord}`, body: relatedPartiesBody },
     { key:"all", num:"رابع عشر", title:"توزيعات الأرباح", body: `<p>${orgEsc(manualValues.dividends||"—")}</p>` },
     { key:"declarations", num:"خامس عشر", title:`إقرارات ${repBoardWord}`, body: `<p>${orgEsc(manualValues.declarations||"—")}</p>` },
     { key:"all", num:"", title:"أبرز القرارات الصادرة هذا العام", body: decisionsList }
