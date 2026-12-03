@@ -62,11 +62,22 @@ async function startPolicyGovernanceApproval(policyId){
   await startGovernanceApproval(docType, policyId);
 }
 
+/* طلب واحد لكل اعتمادات سياسات الشركة بدل طلب لكل سياسة؛ يُعاد جلبه بعد ثلاث ثوانٍ أو بعد أي كتابة */
+let __polApprCache = { cid: null, ver: -1, at: 0, p: null };
+function polApprovalsAll(){
+  const v = (typeof __hwkmVer !== "undefined") ? __hwkmVer : 0;
+  const c = __polApprCache;
+  if(!c.p || c.cid !== currentCompanyId || c.ver !== v || Date.now() - c.at > 3000){
+    __polApprCache = { cid: currentCompanyId, ver: v, at: Date.now(),
+      p: sb.from("governance_approvals").select("*").eq("company_id", currentCompanyId).not("document_ref_id","is",null).order("created_at",{ascending:false}).then(r => r, e => ({ data: [], error: e })) };
+  }
+  return __polApprCache.p;
+}
 async function loadPolicyApprovalStatus(policyId, containerId){
   const box = document.getElementById(containerId);
   if(!box) return;
-  const { data: approvals } = await sb.from("governance_approvals").select("*").eq("company_id", currentCompanyId).eq("document_ref_id", policyId).order("created_at",{ascending:false}).limit(1);
-  const current = (approvals||[])[0];
+  const { data: approvals } = await polApprovalsAll();
+  const current = (approvals||[]).find(a => String(a.document_ref_id) === String(policyId));
   if(!current){ box.innerHTML = ""; return; }
   if(current.status === "مكتملة" || current.status === "مرفوضة"){
     const isDone = current.status === "مكتملة";
