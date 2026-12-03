@@ -1561,5 +1561,4 @@ td.empty-cell:before{content:"🗂️";display:block;font-size:30px;opacity:.55;
 .ob-foot{display:flex;align-items:center;gap:8px}
 
 /* لوحة الشركة: تظهر البطاقات والأرقام معًا بعد اكتمال تحميلها (بدل الظهور رقمًا بعد رقم) */
-#p-dashboard > :not(.cd-hero){ transition: opacity .25s ease; }
 #p-dashboard.dash-loading > :not(.cd-hero){ opacity: 0; pointer-events: none; }
