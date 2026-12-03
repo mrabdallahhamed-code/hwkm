@@ -1,5 +1,38 @@
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+/* ── تسريع: سؤال "من هو المستخدم؟" (auth.getUser) رحلة كاملة لخادم المصادقة في كل مرة، والمنصة تسأله عشرات المرات
+   (أكثر من مرة أثناء الدخول وحده). ندمج الطلبات المتزامنة في طلب واحد ونحفظ الجواب 4 ثوانٍ فقط،
+   ويُمسح فورًا مع أي تغيير للحساب (دخول/خروج/تعديل بيانات/تجديد الجلسة). النتيجة نفسها، بلا انتظار مكرر. ── */
+(function(){
+  try{
+    const au = sb.auth, orig = au.getUser.bind(au);
+    let cached = null, cachedAt = 0, inflight = null;
+    const clear = function(){ cached = null; cachedAt = 0; inflight = null; };
+    au.getUser = function(jwt){
+      if(jwt) return orig(jwt);
+      if(cached && Date.now() - cachedAt < 4000) return Promise.resolve(cached);
+      if(inflight) return inflight;
+      const mine = Promise.resolve(orig()).then(function(r){
+        if(inflight === mine && r && r.data && r.data.user && !r.error){ cached = r; cachedAt = Date.now(); }
+        return r;
+      }).finally(function(){ if(inflight === mine) inflight = null; });
+      inflight = mine;
+      return mine;
+    };
+    ["updateUser","signOut","signInWithPassword","signInWithOtp","signInWithOAuth","verifyOtp","setSession","refreshSession","signUp","resetPasswordForEmail"].forEach(function(n){
+      const f = au[n];
+      if(typeof f !== "function") return;
+      au[n] = function(){
+        clear();
+        const p = f.apply(au, arguments);
+        try{ Promise.resolve(p).then(clear, clear); }catch(e){}
+        return p;
+      };
+    });
+    au.onAuthStateChange(function(){ clear(); });
+  }catch(e){ console.warn("getUser cache not installed", e); }
+})();
+
 /* ── Input hygiene (defence in depth) ──────────────────────────────────────────────────────────
    Text typed by users is later shown inside HTML. Before anything is written to the database we turn tag-like
    "<x" and the quote characters that could break out of an HTML attribute into harmless look-alike characters.
