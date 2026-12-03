@@ -81,6 +81,7 @@ function goBack(){
   window.__goingBack = true; go(prev, null);
 }
 async function go(id, el){
+  try{ hwkmNavBar(); }catch(e){}
   if(typeof applySubscriptionLock === "function" && typeof currentCompanyExpiredRaw !== "undefined") applySubscriptionLock(currentCompanyExpiredRaw); // يعيد التقييم بعد اكتمال تحميل الملف الشخصي
   if(typeof currentCompanyLocked !== "undefined" && currentCompanyLocked && id !== 'mysub'){ id = 'mysub'; el = document.getElementById('navMySub'); }
   currentPageId = id;

@@ -9,18 +9,25 @@ function hwkmFetchReset(){ __hwkmVer++; __hwkmInflight.clear(); __hwkmRecent.cle
 (function(){
   try{
     const origFetch = window.fetch.bind(window);
+    window.__hwkmPending = 0;
+    window.fetch = function(input, init){
+      window.__hwkmPending++;
+      const dec = function(){ window.__hwkmPending = Math.max(0, window.__hwkmPending - 1); };
+      try{ const pr = origFetch(input, init); pr.then(dec, dec); return pr; }catch(e){ dec(); throw e; }
+    };
+    const __f2 = window.fetch;
     window.fetch = function(input, init){
       try{
         const method = String((init && init.method) || (input && typeof input !== "string" && input.method) || "GET").toUpperCase();
         const url = typeof input === "string" ? input : (input && input.url) || "";
         if(method !== "GET" && method !== "HEAD" && url.indexOf(SUPABASE_URL) === 0){
           hwkmFetchReset();
-          const w = origFetch(input, init);
+          const w = __f2(input, init);
           w.then(hwkmFetchReset, hwkmFetchReset);
           return w;
         }
       }catch(e){}
-      return origFetch(input, init);
+      return __f2(input, init);
     };
   }catch(e){}
 })();
@@ -147,4 +154,21 @@ function downloadBtn(url){
   return url
     ? `<a class="btn-xs primary" href="${url}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>تحميل</a>`
     : `<button class="btn-xs primary" disabled style="opacity:0.5;cursor:not-allowed"><span class="ico-i ico-inbox"></span>لا يوجد ملف</button>`;
+}
+
+/* شريط تحميل رفيع عند التنقل بين الصفحات: يظهر فور الضغط ويختفي حين تنتهي الطلبات الجارية (سقف 8 ثوانٍ) */
+function hwkmNavBar(){
+  try{
+    let b = document.getElementById("hwkmNavBar");
+    if(!b){ b = document.createElement("div"); b.id = "hwkmNavBar"; b.style.cssText = "position:fixed;top:0;left:0;height:3px;width:0;background:#C9A24B;z-index:99999;transition:width .4s ease,opacity .25s;pointer-events:none;opacity:0"; document.body.appendChild(b); }
+    const token = (window.__hwkmNavTok = (window.__hwkmNavTok || 0) + 1);
+    b.style.transition = "none"; b.style.width = "0"; b.style.opacity = "1"; void b.offsetWidth;
+    b.style.transition = "width .4s ease,opacity .25s"; b.style.width = "70%";
+    const t0 = Date.now(); let quiet = 0;
+    const iv = setInterval(function(){
+      if(token !== window.__hwkmNavTok){ clearInterval(iv); return; }
+      quiet = (window.__hwkmPending || 0) === 0 ? quiet + 1 : 0;
+      if(quiet >= 3 || Date.now() - t0 > 8000){ clearInterval(iv); b.style.width = "100%"; setTimeout(function(){ if(token === window.__hwkmNavTok) b.style.opacity = "0"; }, 200); }
+    }, 80);
+  }catch(e){}
 }
