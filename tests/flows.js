@@ -1248,6 +1248,35 @@ function ok(name, cond, extra) {
   ok("الرفض اليدوي يتطلب سببًا ويُحفظ، وتغيير الحالة يمسحه", f35.manualNeedsReason && f35.manualReject && f35.clearsReason, f35);
   ok("بند الأطراف ذات العلاقة على شاشة التقرير يُبنى من السجل بلا خانة يدوية", f35.screenAuto, f35);
 
+  /* ───────── مسار 36) إفصاح العضو يلتقط تعاملاته من السجل ويلزمه بإقرار الامتناع ───────── */
+  console.log("مسار 36) إفصاح العضو والسجل");
+  const f36 = await pg.evaluate(async () => {
+    const res = {}; const msgs = []; window.alert = (m) => msgs.push(String(m));
+    window.__fakeUser = { email: "m1@test.sa" }; currentCompanyId = 1;
+    __db.related_party_transactions = [
+      { id: 1, company_id: 1, counterparty: "شركة الأفق", related_person: "أحمد محمد", tx_type: "توريد", amount: 500, currency: "ريال", status: "بانتظار المجلس" },
+      { id: 2, company_id: 1, counterparty: "شركة أخرى", related_person: "خالد علي", tx_type: "إيجار", status: "مسجّل" }];
+    disclosureDraft = { qualifications:[], experience:[], other_memberships:[], survey_answers:{} };
+    document.getElementById("df-fullname").value = "أَحمد محمد";
+    await loadDisclosureRpt();
+    const box = document.getElementById("df-rpt-box");
+    res.picksOwn = box.innerText.includes("شركة الأفق") && !box.innerText.includes("شركة أخرى");
+    res.hasAck = !!document.getElementById("df-rpt-ack");
+    DISCLOSURE_SURVEY_QUESTIONS.forEach(q => disclosureDraft.survey_answers[q.key] = { answer:false, details:[] });
+    await submitDisclosureForm();
+    res.blocked = msgs.some(m => m.includes("الامتناع"));
+    document.getElementById("df-rpt-ack").checked = true; setDisclosureRptAck(true);
+    dfRptSnapshot();
+    const r = disclosureDraft.survey_answers._rpt;
+    res.snap = r.abstain_ack === true && r.items.length === 1 && r.items[0].id === 1;
+    document.getElementById("df-fullname").value = "شخص بلا تعامل";
+    await loadDisclosureRpt(); res.empty = document.getElementById("df-rpt-box").innerText.includes("لا توجد تعاملات");
+    return res;
+  });
+  ok("نموذج الإفصاح يعرض تعاملات العضو فقط من السجل", f36.picksOwn && f36.hasAck, f36);
+  ok("لا يُرسل الإفصاح قبل إقرار الامتناع", f36.blocked, f36);
+  ok("الإقرار والتعاملات تُحفظ مع الإفصاح، ومن لا تعامل له يرى رسالة واضحة", f36.snap && f36.empty, f36);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

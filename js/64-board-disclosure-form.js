@@ -113,6 +113,39 @@ function updateSurveyDetail(key, rowIdx, colIdx, val){
   disclosureDraft.survey_answers[key].details[rowIdx][colIdx] = val;
 }
 
+let dfRptRows = [];
+function dfNorm(x){ return String(x||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim(); }
+async function loadDisclosureRpt(){
+  const box = document.getElementById("df-rpt-box"); if(!box) return;
+  const name = dfNorm(document.getElementById("df-fullname").value);
+  dfRptRows = [];
+  if(name && currentCompanyId){
+    const { data } = await sb.from("related_party_transactions").select("*").eq("company_id", currentCompanyId).order("id",{ascending:true});
+    dfRptRows = (data||[]).filter(r => { const p = dfNorm(r.related_person); return p && (p === name || p.includes(name) || name.includes(p)); });
+  }
+  const ack = !!(disclosureDraft.survey_answers._rpt && disclosureDraft.survey_answers._rpt.abstain_ack);
+  if(!dfRptRows.length){
+    box.innerHTML = '<div style="font-size:11.5px;color:var(--gray3)">لا توجد تعاملات مسجلة باسمك في سجل الأطراف ذات العلاقة. إن كان لديك تعامل لم يُسجَّل فأبلغ الشركة لتسجيله.</div>';
+    return;
+  }
+  box.innerHTML = dfRptRows.map(r => `<div style="background:#fff;border:1px solid var(--gray1);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:11.5px">
+    <b>${orgEsc(r.counterparty)}</b> — ${orgEsc(r.tx_type||"")} ${r.amount!=null?("— "+orgEsc(String(r.amount))+" "+orgEsc(r.currency||"")):""}
+    <span class="badge ${RPT_BADGE[r.status]||'info'}" style="margin-right:6px">${orgEsc(r.status)}</span></div>`).join("") +
+    `<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;font-weight:700;margin-top:8px;cursor:pointer">
+      <input type="checkbox" id="df-rpt-ack" ${ack?"checked":""} onchange="setDisclosureRptAck(this.checked)"/>
+      <span>أُقرّ بأنني سأمتنع عن التصويت على أي قرار يخص التعاملات أعلاه، وأن لي حق رفضها وتسجيل سبب الرفض.</span></label>`;
+}
+function setDisclosureRptAck(v){
+  const cur = disclosureDraft.survey_answers._rpt || {};
+  disclosureDraft.survey_answers._rpt = Object.assign({}, cur, { abstain_ack: !!v });
+}
+function dfRptSnapshot(){
+  if(!dfRptRows.length){ delete disclosureDraft.survey_answers._rpt; return; }
+  const cur = disclosureDraft.survey_answers._rpt || {};
+  disclosureDraft.survey_answers._rpt = { abstain_ack: !!cur.abstain_ack, ack_at: new Date().toISOString(),
+    items: dfRptRows.map(r => ({ id:r.id, counterparty:r.counterparty, tx_type:r.tx_type, amount:r.amount, status:r.status })) };
+}
+
 async function openDisclosureForm(){
   disclosureDraft = { qualifications:[], experience:[], other_memberships:[], survey_answers:{} };
   document.getElementById("df-nominator-field").style.display = "none";
@@ -169,6 +202,8 @@ async function openDisclosureForm(){
   renderDisclosureTable('experience');
   renderDisclosureTable('other_memberships');
   renderDisclosureSurvey();
+  const fn = document.getElementById("df-fullname"); fn.onchange = loadDisclosureRpt;
+  await loadDisclosureRpt();
   openM("m-disclosure-form");
 }
 
@@ -201,6 +236,11 @@ async function submitDisclosureForm(){
   };
   if(!payload.full_name){ alert("الرجاء إدخال الاسم الرباعي على الأقل"); return; }
 
+  await loadDisclosureRpt();
+  if(dfRptRows.length && !(disclosureDraft.survey_answers._rpt && disclosureDraft.survey_answers._rpt.abstain_ack)){
+    alert("لديك تعاملات مسجلة مع أطراف ذات علاقة — يجب الإقرار بالامتناع عن التصويت عليها قبل الإرسال."); return;
+  }
+  dfRptSnapshot(); payload.survey_answers = disclosureDraft.survey_answers;
   // Every question is mandatory per CMA form requirements — block submission (not just warn)
   // until each one has an explicit answer, rather than silently defaulting unanswered ones.
   const unanswered = DISCLOSURE_SURVEY_QUESTIONS.filter(q => disclosureDraft.survey_answers[q.key] === undefined);
@@ -293,6 +333,14 @@ async function buildDisclosureFormCanvasPages(form, signaturesMap, orderedRoles)
       rawAns.details.forEach(d => b.wrapAndDraw(`   • ${d.filter(Boolean).join(" — ")}`, { font:`${9*b.scale}px Tajawal, Arial`, color:"#8B95A5", lineHeight:16*b.scale }));
     }
   });
+
+  const rpt = (form.survey_answers||{})._rpt;
+  if(rpt && rpt.items && rpt.items.length){
+    b.spacer(6);
+    b.wrapAndDraw("٨. تعاملاتي مع أطراف ذات علاقة (من السجل)", { font:`bold ${12*b.scale}px Tajawal, Arial`, color:"#1A3A6B", lineHeight:20*b.scale });
+    rpt.items.forEach(i => b.wrapAndDraw(`   • ${i.counterparty||""} — ${i.tx_type||""} — ${i.status||""}`, { font:`${9.5*b.scale}px Tajawal, Arial`, lineHeight:17*b.scale, color:"#0D2447" }));
+    b.wrapAndDraw(rpt.abstain_ack ? "أُقرّ بالامتناع عن التصويت على هذه التعاملات." : "لم يُقرّ بالامتناع بعد.", { font:`bold ${9.5*b.scale}px Tajawal, Arial`, lineHeight:17*b.scale, color:"#0D2447" });
+  }
 
   if(orderedRoles && orderedRoles.length){
     b.spacer(30);
