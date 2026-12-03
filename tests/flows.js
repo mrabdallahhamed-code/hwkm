@@ -1094,7 +1094,7 @@ function ok(name, cond, extra) {
       // حزمة اللوحة: قراءات select=* لشركة المستخدم تُجاب من طلب واحد، ومن غيرها تُجلب كالمعتاد، وعند فشل الحزمة يعود الجلب المعتاد
       const realRaw = window.__hwkmRawFetch, realGS = sb.auth.getSession, realCid = currentCompanyId;
       let bundleCalls = 0, mode = "ok";
-      window.__hwkmRawFetch = () => { bundleCalls++; return Promise.resolve(mode === "ok" ? new Response(JSON.stringify({ policies: [{ id: 7 }], meetings: [] }), { status: 200 }) : new Response("x", { status: 500 })); };
+      window.__hwkmRawFetch = () => { bundleCalls++; return Promise.resolve(mode === "ok" ? new Response(JSON.stringify({ policies: [{ id: 7, policy_name: "س", extra: 1 }], meetings: [], permission_cells: [{ item_id: 1, holder_id: 2, code: "A", company_id: 1 }, { item_id: 9, holder_id: 2, code: "B", company_id: 1 }] }), { status: 200 }) : new Response("x", { status: 500 })); };
       try{ sb.auth.getSession = async () => ({ data: { session: { access_token: "t" } } }); }catch(e){}
       currentCompanyId = 1; hwkmFetchReset(); window.__hwkmBundleUntil = Date.now() + 2000; calls.length = 0;
       const BH = { headers: { apikey: "k", accept: "application/json" } };
@@ -1102,7 +1102,10 @@ function ok(name, cond, extra) {
       const bm = await hwkmDedupFetch("https://x.test/rest/v1/meetings?select=*&company_id=eq.1", BH);
       const bpj = await bp.json(), bmj = await bm.json();
       const other = await hwkmDedupFetch("https://x.test/rest/v1/policies?select=*&company_id=eq.2", BH);   // شركة أخرى ← لا تُجاب من الحزمة
-      const bundleOk = bundleCalls === 1 && bpj.length === 1 && bpj[0].id === 7 && bmj.length === 0 && calls.length === 1;
+      const proj = await (await hwkmDedupFetch("https://x.test/rest/v1/policies?select=id,policy_name&company_id=eq.1", BH)).json();
+      const cellsR = await (await hwkmDedupFetch("https://x.test/rest/v1/permission_cells?select=item_id,holder_id,code&item_id=in.(1,3)", BH)).json();
+      const projOk = proj.length === 1 && proj[0].policy_name === "س" && !("extra" in proj[0]) && cellsR.length === 1 && cellsR[0].code === "A" && !("company_id" in cellsR[0]);
+      const bundleOk = projOk && bundleCalls === 1 && bpj.length === 1 && bpj[0].id === 7 && bmj.length === 0 && calls.length === 1;
       mode = "fail"; hwkmFetchReset(); calls.length = 0; bundleCalls = 0;
       await hwkmDedupFetch("https://x.test/rest/v1/policies?select=*&company_id=eq.1", BH);
       const bundleFallback = bundleCalls === 1 && calls.length === 1;

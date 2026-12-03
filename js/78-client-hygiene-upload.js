@@ -34,7 +34,7 @@ function hwkmFetchReset(){ __hwkmVer++; __hwkmInflight.clear(); __hwkmRecent.cle
 })();
 /* حزمة قراءات لوحة الشركة: خلال ثانيتين ونصف من فتح اللوحة، تُجاب قراءات الجداول المعروفة (select=* لشركة المستخدم) من طلب واحد
    لدالة hwkm_company_bundle في القاعدة (تسري عليها صلاحيات المستخدم نفسها). أي فشل ← تُجلب الطلبات بالطريقة المعتادة. أي كتابة تُبطل الحزمة. */
-const HWKM_BUNDLE_TABLES = ["meetings","compliance_items","board_members","committees","signing_documents","policies","audit_items","governance_links","board_decisions","permission_items","permission_holders","governance_actions","governance_assessments","board_disclosure_forms","risk_requests","audit_requests","share_transfers","company_join_requests","performance_evaluations","procedures","compliance_assessments"];
+const HWKM_BUNDLE_TABLES = ["meetings","compliance_items","board_members","committees","signing_documents","policies","audit_items","governance_links","board_decisions","permission_items","permission_holders","permission_cells","governance_actions","governance_assessments","board_disclosure_forms","risk_requests","audit_requests","share_transfers","company_join_requests","performance_evaluations","procedures","compliance_assessments"];
 let __hwkmBundle = { cid: null, ver: -1, at: 0, p: null };
 function hwkmBundleGet(){
   const cid = (typeof currentCompanyId !== "undefined") ? currentCompanyId : null;
@@ -72,11 +72,22 @@ function hwkmDedupFetch(input, init){
     const key = url + "|" + Array.from(hs.entries()).sort(function(a, b){ return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; }).map(function(e){ return e[0] + "=" + e[1]; }).join("&");
     const now = Date.now();
     if(now < (window.__hwkmBundleUntil || 0) && !hs.get("prefer") && !hs.get("range") && !/vnd\.pgrst\.object/.test(hs.get("accept") || "")){
-      const bm = url.match(/\/rest\/v1\/([a-z_]+)\?select=\*&company_id=eq\.(\d+)$/);
-      if(bm && HWKM_BUNDLE_TABLES.indexOf(bm[1]) >= 0 && Number(bm[2]) === Number(currentCompanyId)){
-        const tname = bm[1];
+      let du = url; try{ du = decodeURIComponent(url); }catch(e){}
+      let tname = null, pick = null, filt = null;
+      let bm = du.match(/\/rest\/v1\/([a-z_]+)\?select=([^&]+)&company_id=eq\.(\d+)$/);
+      if(bm && HWKM_BUNDLE_TABLES.indexOf(bm[1]) >= 0 && Number(bm[3]) === Number(currentCompanyId) && !/[():]/.test(bm[2])){ tname = bm[1]; pick = bm[2]; }
+      else {
+        bm = du.match(/\/rest\/v1\/permission_cells\?select=([^&]+)&item_id=in\.\(([\d,]+)\)$/);
+        if(bm && !/[():]/.test(bm[1])){ tname = "permission_cells"; pick = bm[1]; filt = new Set(bm[2].split(",")); }
+      }
+      if(tname){
         return hwkmBundleGet().then(function(bundle){
-          if(bundle && Array.isArray(bundle[tname])) return new Response(JSON.stringify(bundle[tname]), { status: 200, headers: { "Content-Type": "application/json" } });
+          if(bundle && Array.isArray(bundle[tname])){
+            let rows = bundle[tname];
+            if(filt) rows = rows.filter(function(r){ return filt.has(String(r.item_id)); });
+            if(pick !== "*"){ const cols = pick.split(","); rows = rows.map(function(r){ const o = {}; cols.forEach(function(c){ o[c] = r[c]; }); return o; }); }
+            return new Response(JSON.stringify(rows), { status: 200, headers: { "Content-Type": "application/json" } });
+          }
           return hwkmDedupFetchPlain(input, init, key);
         });
       }
