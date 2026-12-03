@@ -270,7 +270,7 @@ async function saveCompanyImpl(){
 
 /* Company-type-aware navigation: sole proprietorships have no board/shareholders, so
    board/committee/AGM-related pages are irrelevant and get hidden from the sidebar. */
-const SOLE_PROP_HIDDEN_PAGES = ['meetings','committees','agm','voting','members','appoint','shareholders','announcements','indicators','decisiontracking','managerdecisions'];
+const SOLE_PROP_HIDDEN_PAGES = ['relatedparty','meetings','committees','agm','voting','members','appoint','shareholders','announcements','indicators','decisiontracking','managerdecisions'];
 const LLC_HIDDEN_PAGES = ['committees','announcements'];
 let currentCompanyModules = { internal_audit: false, risk_management: false };
 let currentCompanyTrialEndsAt = null;

@@ -179,7 +179,7 @@ let currentCompanyType = null;
 let currentCompanyEntityVerified = false; // نوع الكيان وُثّق من فريق المنصة
 let currentCompanyLLCSingleManager = false;
 let currentCompanyLLCSingleOwner = false;
-const LLC_SINGLE_MANAGER_HIDDEN_PAGES = ['meetings','members','appoint','indicators','decisiontracking'];
+const LLC_SINGLE_MANAGER_HIDDEN_PAGES = ['relatedparty','meetings','members','appoint','indicators','decisiontracking'];
 const LLC_SINGLE_OWNER_HIDDEN_PAGES = ['agm','voting'];
 
 function isPageAllowed(pageId, role){

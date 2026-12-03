@@ -77,6 +77,7 @@ function reloadCurrentPageData(){
   if(id==='signing') loadSigning();
   if(id==='committees') loadCommittees();
   if(id==='procedures'){ loadProcedures(); }
+  if(id==='relatedparty') loadRelatedParties();
   if(id==='structure'){ loadStructure(); renderApprovalStatus('structure','structureApprovalStatus'); }
   if(id==='permissions'){ loadPermissionsMatrix(); loadMatrixApprovalStatus(); }
   if(id==='voting') loadVotingPage();

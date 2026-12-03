@@ -1121,6 +1121,79 @@ function ok(name, cond, extra) {
   ok("فشل الحزمة ← يعود الجلب المعتاد بلا أخطاء", f31.bundleFallback, f31);
   ok("القراءة المتكررة خلال ثوانٍ تُخدم من التخزين القصير، وأي كتابة تفرّغه", f31.cached === 1 && f31.afterWrite === 1 && f31.b3ok, f31);
 
+  /* ───────── مسار 32) سجل الأطراف ذات العلاقة: تسجيل ← أساس العدالة ← رأي اللجنة ← قرار المجلس ───────── */
+  console.log("مسار 32) سجل الأطراف ذات العلاقة");
+  const f32 = await pg.evaluate(async () => {
+    const res = {}; const msgs = []; window.alert = (m) => msgs.push(String(m)); window.uiConfirm = async () => true;
+    __db.related_party_transactions = []; currentCompanyId = 1;
+    currentUserProfile = Object.assign({}, currentUserProfile || {}, { full_name: "مدير", email: "a@test.sa", is_platform_admin: true });
+    const set = (k, v) => { document.getElementById("rpt-" + k).value = v; };
+    openRpt(null); set("counterparty", "شركة الأفق"); set("person", "عضو المجلس س"); set("amount", "250000"); set("basis", "");
+    await saveRpt(); await loadRelatedParties();
+    const row = () => __db.related_party_transactions[0];
+    res.saved = !!row() && row().status === "مسجّل" && row().amount === 250000 && row().history.length === 1;
+    // لا إحالة بلا أساس عدالة
+    await rptSendToAudit(row().id); res.blockedNoBasis = row().status === "مسجّل";
+    openRpt(row().id); set("basis", "ثلاثة عروض أسعار والأقل هو هذا"); await saveRpt(); await loadRelatedParties();
+    await rptSendToAudit(row().id); await loadRelatedParties(); res.toAudit = row().status === "بانتظار لجنة المراجعة";
+    // لجنة المراجعة: رأي بلا تعليل لا يُقبل
+    openRptReview(row().id, "audit"); document.getElementById("rptr-note").value = ""; await saveRptReview(); res.auditNeedsNote = row().status === "بانتظار لجنة المراجعة";
+    document.getElementById("rptr-note").value = "الأسعار ضمن السوق"; await saveRptReview(); await loadRelatedParties(); res.toBoard = row().status === "بانتظار المجلس" && row().audit_opinion === "الأسعار ضمن السوق";
+    // المجلس: لا اعتماد بلا إقرار الامتناع
+    openRptReview(row().id, "board"); document.getElementById("rptr-choice").value = "اعتماد"; document.getElementById("rptr-abstain").checked = false; await saveRptReview();
+    res.needsAbstain = row().status === "بانتظار المجلس";
+    document.getElementById("rptr-abstain").checked = true; await saveRptReview(); await loadRelatedParties();
+    res.approved = row().status === "معتمد" && row().related_abstained === true && row().history.length >= 5;
+    res.stats = (document.getElementById("rptStats").innerText || "").includes("معتمدة");
+    res.page = typeof titles.relatedparty !== "undefined" && !!document.getElementById("p-relatedparty");
+    return res;
+  });
+  ok("تسجيل تعامل مع طرف ذي علاقة بخطوة أولى في السجل", f32.saved, f32);
+  ok("لا إحالة للجنة المراجعة بلا أساس عدالة الشروط", f32.blockedNoBasis && f32.toAudit, f32);
+  ok("رأي لجنة المراجعة يحتاج تعليلًا ثم ينتقل للمجلس", f32.auditNeedsNote && f32.toBoard, f32);
+  ok("لا اعتماد قبل إقرار امتناع ذي العلاقة، ثم يُعتمد ويُوثَّق", f32.needsAbstain && f32.approved, f32);
+  ok("الصفحة مسجّلة وتظهر إحصاءاتها", f32.stats && f32.page, f32);
+
+  /* ───────── مسار 33) قرار لجنة الترشيحات: توثيق سبب الرفض ومهلة الاستكمال، والمرفوض خارج الاقتراع ───────── */
+  console.log("مسار 33) قرار لجنة الترشيحات");
+  const f33 = await pg.evaluate(async () => {
+    const res = {}; const msgs = []; window.alert = (m) => msgs.push(String(m));
+    __db.board_election_candidates = [
+      { id: 501, company_id: 1, meeting_id: 700, name: "مرشح أ", seats_available: 2 },
+      { id: 502, company_id: 1, meeting_id: 700, name: "مرشح ب", seats_available: 2 },
+      { id: 503, company_id: 1, meeting_id: 700, name: "مرشح ج", seats_available: 2 },
+    ];
+    __db.board_election_votes = []; __db.companies = [{ id: 1, name: "ش", board_election_method: "عادي" }];
+    currentCompanyId = 1; currentAGMModalMeetingId = 700; currentElectionCandidates = JSON.parse(JSON.stringify(__db.board_election_candidates));
+    document.getElementById("agmView-candidates") || document.body.insertAdjacentHTML("beforeend", '<div id="agmView-candidates"></div>');
+    const decide = async (id, status, reason, missing, date) => {
+      openNominationDecision(id);
+      document.getElementById("nom-status").value = status; nominationFormSync();
+      document.getElementById("nom-reason").value = reason || ""; document.getElementById("nom-missing").value = missing || ""; document.getElementById("nom-date").value = date || "";
+      await saveNominationDecision();
+      currentElectionCandidates = JSON.parse(JSON.stringify(__db.board_election_candidates));
+    };
+    const row = id => __db.board_election_candidates.find(x => x.id === id);
+    await decide(501, "مرفوض", "", "", ""); res.rejectNeedsReason = !row(501).nomination_status;
+    await decide(501, "مرفوض", "لم يستوفِ شرط الخبرة", "", ""); res.rejected = row(501).nomination_status === "مرفوض" && row(501).nomination_reason === "لم يستوفِ شرط الخبرة" && row(501).nomination_history.length === 1;
+    await decide(502, "بانتظار استكمال النواقص", "", "", ""); res.missingNeeds = !row(502).nomination_status;
+    await decide(502, "بانتظار استكمال النواقص", "", "صورة الهوية", "2099-01-01"); res.pending = row(502).nomination_status === "بانتظار استكمال النواقص" && row(502).nomination_complete_by === "2099-01-01";
+    await decide(503, "مقبول", "", "", ""); res.accepted = row(503).nomination_status === "مقبول";
+    renderElectionCandidatesList();
+    const html = document.getElementById("agmView-candidates").innerText;
+    res.shown = html.includes("لم يستوفِ شرط الخبرة") && html.includes("صورة الهوية");
+    // الاقتراع: لا يظهر إلا المقبول (ومن لا قرار عليه)
+    currentVotingMeetingId = 700; document.getElementById("votingElectionContainer") || document.body.insertAdjacentHTML("beforeend", '<div id="votingElectionContainer"></div>');
+    await loadElectionVotingSection(true);
+    const ballot = document.getElementById("votingElectionContainer").innerText;
+    res.ballot = ballot.includes("مرشح ج") && !ballot.includes("مرشح أ") && !ballot.includes("مرشح ب");
+    return res;
+  });
+  ok("رفض المرشح يتطلب سببًا ويُوثَّق في سجل القرارات", f33.rejectNeedsReason && f33.rejected, f33);
+  ok("الاستكمال يتطلب نواقص ومهلة ثم يُحفظ", f33.missingNeeds && f33.pending, f33);
+  ok("القرار وسببه ظاهران في قائمة المرشحين", f33.accepted && f33.shown, f33);
+  ok("المرفوض ومن بانتظار الاستكمال خارج اقتراع المساهمين", f33.ballot, f33);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

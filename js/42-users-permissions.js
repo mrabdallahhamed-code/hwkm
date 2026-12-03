@@ -3,7 +3,7 @@
    this layer lets an admin grant or revoke access to SPECIFIC pages for a SPECIFIC person,
    entirely from the UI, without needing new code for each case. An override always wins over
    whatever the role would otherwise decide, for that one person and that one page. */
-const ALL_PAGE_IDS_FOR_OVERRIDES = ['procedures',
+const ALL_PAGE_IDS_FOR_OVERRIDES = ['procedures','relatedparty',
   'dashboard','users','meetings','members','risks','compliance','signing','committees','agm',
   'governance','govassess','archive','structure','permissions','perf','voting','circulation','audit',
   'reports','appoint','consultants','announcements'

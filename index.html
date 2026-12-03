@@ -421,6 +421,7 @@ window.hwkmLoadHeavyLibs = function(){
       <div class="nav-item" onclick="go('governance',this)"><span class="ni-icon ico ico-columns"></span><span class="ni-text">السياسات</span></div>
       <div class="nav-item" onclick="go('structure',this)"><span class="ni-icon ico ico-tree"></span><span class="ni-text">الهيكل التنظيمي</span><span class="ni-badge red" id="structureNavBadge" style="display:none"></span></div>
       <div class="nav-item" onclick="go('procedures',this)"><span class="ni-icon ico ico-key"></span><span class="ni-text">الإجراءات</span></div>
+      <div class="nav-item" onclick="go('relatedparty',this)"><span class="ni-icon ico ico-handshake"></span><span class="ni-text">الأطراف ذات العلاقة</span></div>
       <div class="nav-item" onclick="go('permissions',this)"><span class="ni-icon ico ico-key"></span><span class="ni-text">الصلاحيات</span><span class="ni-badge red" id="permissionsNavBadge" style="display:none"></span></div>
       <div class="nav-item" onclick="go('perf',this)"><span class="ni-icon ico ico-ruler"></span><span class="ni-text">تقييم الأداء</span></div>
       <div class="nav-item" onclick="go('reports',this)"><span class="ni-icon ico ico-trending"></span><span class="ni-text">التقارير</span></div>
@@ -1205,6 +1206,29 @@ window.hwkmLoadHeavyLibs = function(){
 
 <!-- ══ STRUCTURE ══════════════════════════ -->
 <!-- ══ PROCEDURES ══════════════════════════ -->
+<div id="p-relatedparty" class="page content">
+  <div class="sec-title"><span class="ico-i ico-handshake"></span>الأطراف ذات العلاقة</div>
+  <div class="card" style="margin-bottom:16px"><div class="card-body"><div id="rptStats" class="kpi-grid" style="margin:0"></div></div></div>
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">سجل التعاملات مع الأطراف ذات العلاقة</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select class="fs" id="rptFilter" onchange="renderRelatedParties()" style="min-width:170px">
+          <option value="">كل الحالات</option><option>مسجّل</option><option>بانتظار لجنة المراجعة</option><option>بانتظار المجلس</option><option>معتمد</option><option>مرفوض</option>
+        </select>
+        <button class="btn-xs primary" onclick="openRpt(null)">+ تسجيل تعامل</button>
+      </div>
+    </div>
+    <div class="card-body" style="padding:0">
+      <p class="modal-section-hint" style="margin:10px 14px">يُسجَّل كل عقد أو تعامل بين الشركة وعضو مجلس أو كبير تنفيذيين أو قريب لأحدهم. يمرّ بتوثيق أساس عدالة الشروط، ثم رأي لجنة المراجعة، ثم قرار المجلس مع امتناع ذي العلاقة عن التصويت.</p>
+      <table class="tbl">
+        <thead><tr><th>الطرف الآخر</th><th>الشخص ذو العلاقة</th><th>النوع</th><th>القيمة</th><th>التاريخ</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <tbody id="rptTbody"><tr><td colspan="7" class="empty-cell">جارِ التحميل...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <div id="p-procedures" class="page content">
   <div class="sec-title"><span class="ico-i ico-clipboard"></span>الإجراءات</div>
   <div class="card" style="margin-bottom:16px">
@@ -1227,6 +1251,75 @@ window.hwkmLoadHeavyLibs = function(){
       </div>
     </div>
     <div class="card-body"><div id="procBody">—</div></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="m-rpt">
+  <div class="modal" style="max-width:760px;width:96vw">
+    <div class="modal-title" id="rpt-title"><span class="ico-i ico-handshake"></span>تسجيل تعامل</div>
+    <input type="hidden" id="rpt-id">
+    <div class="row2">
+      <div class="fg"><label>الطرف الآخر في التعامل</label><input class="fi" id="rpt-counterparty"></div>
+      <div class="fg"><label>الشخص ذو العلاقة</label><input class="fi" id="rpt-person" placeholder="اسم عضو المجلس أو التنفيذي أو قريبه"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>طبيعة العلاقة</label><select class="fs" id="rpt-relationship"><option>عضو مجلس إدارة</option><option>من كبار التنفيذيين</option><option>مساهم كبير</option><option>قريب لأحدهم</option><option>شركة يملك فيها أحدهم حصة مؤثرة</option><option>أخرى</option></select></div>
+      <div class="fg"><label>نوع التعامل</label><select class="fs" id="rpt-type"><option>عقد توريد / مشتريات</option><option>عقد خدمات</option><option>إيجار</option><option>قرض / تمويل</option><option>ضمان / كفالة</option><option>بيع أصول</option><option>استشارات</option><option>أخرى</option></select></div>
+    </div>
+    <div class="fg"><label>وصف التعامل</label><textarea class="fta" id="rpt-desc" rows="2"></textarea></div>
+    <div class="row2">
+      <div class="fg"><label>القيمة</label><input class="fi" id="rpt-amount" type="number" min="0" step="any"></div>
+      <div class="fg"><label>العملة</label><input class="fi" id="rpt-currency" value="ريال"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>تاريخ التعامل</label><input class="fi" id="rpt-date" type="date"></div>
+      <div class="fg"><label>الشروط الأساسية (المدة، الدفعات، الضمانات)</label><input class="fi" id="rpt-terms"></div>
+    </div>
+    <div class="fg"><label>أساس عدالة الشروط (مقارنة بالسوق أو عروض مماثلة) — مطلوب قبل الإحالة</label><textarea class="fta" id="rpt-basis" rows="3"></textarea></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeM('m-rpt')">إغلاق</button>
+      <button class="btn btn-gold" onclick="saveRpt()"><span class="ico-i ico-check"></span>حفظ</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-rpt-review">
+  <div class="modal" style="max-width:700px;width:96vw">
+    <div class="modal-title" id="rptr-title"><span class="ico-i ico-shield"></span>مراجعة</div>
+    <input type="hidden" id="rptr-id"><input type="hidden" id="rptr-step">
+    <div id="rptr-summary" style="margin-bottom:10px"></div>
+    <div class="fg"><label>القرار</label><select class="fs" id="rptr-choice"></select></div>
+    <div class="fg"><label id="rptr-note-label">الملاحظة</label><textarea class="fta" id="rptr-note" rows="3"></textarea></div>
+    <div class="fg" id="rptr-abstain-row" style="display:none"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="rptr-abstain"> أقرّ بأن عضو المجلس ذا العلاقة امتنع عن التصويت على هذا القرار</label></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeM('m-rpt-review')">إغلاق</button>
+      <button class="btn btn-gold" onclick="saveRptReview()"><span class="ico-i ico-check"></span>حفظ</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="m-rpt-view">
+  <div class="modal" style="max-width:700px;width:96vw">
+    <div class="modal-title"><span class="ico-i ico-handshake"></span>تفاصيل التعامل</div>
+    <div id="rptv-body"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-rpt-view')">إغلاق</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="m-nomination">
+  <div class="modal" style="max-width:640px;width:96vw">
+    <div class="modal-title"><span class="ico-i ico-ballot"></span>قرار لجنة الترشيحات — <span id="nom-name"></span></div>
+    <input type="hidden" id="nom-id">
+    <div class="fg"><label>القرار</label><select class="fs" id="nom-status" onchange="nominationFormSync()"></select></div>
+    <div class="fg"><label id="nom-reason-label">ملاحظة اللجنة</label><textarea class="fta" id="nom-reason" rows="3"></textarea></div>
+    <div id="nom-missing-row" style="display:none">
+      <div class="fg"><label>النواقص المطلوب استكمالها</label><textarea class="fta" id="nom-missing" rows="2"></textarea></div>
+      <div class="fg"><label>مهلة الاستكمال</label><input class="fi" id="nom-date" type="date"></div>
+    </div>
+    <div style="margin-top:8px;font-weight:800;font-size:12px">سجل القرارات</div>
+    <div id="nom-history"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeM('m-nomination')">إغلاق</button>
+      <button class="btn btn-gold" onclick="saveNominationDecision()"><span class="ico-i ico-check"></span>حفظ القرار</button>
+    </div>
   </div>
 </div>
 
@@ -4155,6 +4248,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/46-governance-links.js?v=1"></script>
 <script src="js/17-criteria-banks-admin.js?v=52"></script>
 <script src="js/47-procedures.js?v=1"></script>
+<script src="js/90-related-parties.js?v=1"></script>
 <script src="js/48-policy-comments.js?v=1"></script>
 <script src="js/49-ui-dialogs.js?v=10"></script>
 <script src="js/49a-ux-polish.js?v=4"></script>

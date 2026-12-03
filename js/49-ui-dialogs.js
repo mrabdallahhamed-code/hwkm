@@ -153,6 +153,7 @@ async function go(id, el){
   if(id==='signing') loadSigning();
   if(id==='committees') loadCommittees();
   if(id==='procedures'){ loadProcedures(); }
+  if(id==='relatedparty') loadRelatedParties();
   if(id==='structure'){ loadStructure(); renderApprovalStatus('structure','structureApprovalStatus'); }
   if(id==='permissions'){ loadPermissionsMatrix(); loadMatrixApprovalStatus(); }
   if(id==='voting') loadVotingPage();
@@ -250,7 +251,7 @@ function syncNavOpen(){
 }
 const HUB_DESC = {
   dashboard:'نظرة شاملة على حالة الحوكمة والمؤشرات', mysub:'باقتك الحالية وتاريخ الاشتراك',
-  governance:'سياسات الشركة واعتمادها', structure:'الهيكل التنظيمي والأوصاف الوظيفية', procedures:'إجراءات العمل المعتمدة',
+  governance:'سياسات الشركة واعتمادها', structure:'الهيكل التنظيمي والأوصاف الوظيفية', procedures:'إجراءات العمل المعتمدة', relatedparty:'تعاملات الشركة مع أطراف ذات علاقة',
   permissions:'من يملك أي صلاحية في الشركة', perf:'تقييم أداء الأعضاء والإدارة', reports:'تقارير الحوكمة الجاهزة', govassess:'قياس مدى فعالية الحوكمة',
   meetings:'جدولة الاجتماعات والمحاضر', members:'أعضاء المجلس وملفاتهم', committees:'لجان المجلس ومهامها', appoint:'رفع طلب تعيين عضو جديد',
   decisiontracking:'متابعة تنفيذ القرارات', circulation:'قرارات بالتمرير دون اجتماع', managerdecisions:'قرارات المدير الموثقة', indicators:'المؤشرات المالية والتشغيلية',

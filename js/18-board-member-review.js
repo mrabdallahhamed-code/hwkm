@@ -133,8 +133,10 @@ async function loadElectionVotingSection(isOpen){
   if(!box) return;
   if(!isOpen || !currentVotingMeetingId){ box.innerHTML = ""; return; }
 
-  const { data: candidates } = await sb.from("board_election_candidates").select("*").eq("meeting_id", currentVotingMeetingId).order("id",{ascending:true});
-  if(!candidates || candidates.length === 0){ box.innerHTML = ""; return; }
+  const { data: allCandidates } = await sb.from("board_election_candidates").select("*").eq("meeting_id", currentVotingMeetingId).order("id",{ascending:true});
+  /* المرفوض ومن بانتظار استكمال النواقص (بقرار لجنة الترشيحات) لا يظهران في الاقتراع؛ ومن لا قرار عليه يبقى كما كان */
+  const candidates = (allCandidates || []).filter(c => c.nomination_status !== "مرفوض" && c.nomination_status !== "بانتظار استكمال النواقص");
+  if(candidates.length === 0){ box.innerHTML = ""; return; }
 
   const { data: company } = await sb.from("companies").select("board_election_method").eq("id", currentCompanyId).single();
   const method = company?.board_election_method || "عادي";

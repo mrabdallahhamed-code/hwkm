@@ -29,16 +29,85 @@ async function loadElectionSection(meetingId){
   renderElectionResults(meetingId, method);
 }
 
+/* قرار لجنة الترشيحات على المرشح: قيد المراجعة / مقبول / مرفوض (بسبب موثّق) / بانتظار استكمال النواقص (بمهلة).
+   المرفوض ومن بانتظار الاستكمال لا يظهران في اقتراع المساهمين. المرشحون الحاليون بلا قرار (null) يبقون كما هم في الاقتراع. */
+const NOM_STATUSES = ["قيد المراجعة", "مقبول", "مرفوض", "بانتظار استكمال النواقص"];
+const NOM_BADGE = { "قيد المراجعة": "info", "مقبول": "done", "مرفوض": "urgent", "بانتظار استكمال النواقص": "pending" };
+function nomOnBallot(c){ return c.nomination_status !== "مرفوض" && c.nomination_status !== "بانتظار استكمال النواقص"; }
+function nomOverdue(c){
+  if(c.nomination_status !== "بانتظار استكمال النواقص" || !c.nomination_complete_by) return false;
+  const t = new Date(); const today = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+  return String(c.nomination_complete_by).slice(0, 10) < today;
+}
+
 function renderElectionCandidatesList(){
   const box = document.getElementById("agmView-candidates");
   if(!box) return;
   box.innerHTML = currentElectionCandidates.length
-    ? currentElectionCandidates.map((c,i) => `<div class="topic-row">
+    ? currentElectionCandidates.map((c,i) => {
+        const st = c.nomination_status;
+        const detail = st === "مرفوض" ? `سبب الرفض: ${orgEsc(c.nomination_reason || "—")}`
+          : st === "بانتظار استكمال النواقص" ? `النواقص: ${orgEsc(c.nomination_missing || "—")} — المهلة حتى ${orgEsc(String(c.nomination_complete_by || "—").slice(0,10))}${nomOverdue(c) ? ' <b style="color:var(--red)">(انتهت المهلة)</b>' : ""}`
+          : (st === "مقبول" && c.nomination_reason ? orgEsc(c.nomination_reason) : "");
+        return `<div class="topic-row" style="flex-wrap:wrap">
         <div class="topic-num">${i+1}</div>
-        <div class="topic-text">${orgEsc(c.name)}</div>
+        <div class="topic-text">${orgEsc(c.name)} ${st ? `<span class="badge ${NOM_BADGE[st] || "info"}" style="margin-right:6px">${orgEsc(st)}</span>` : ""}
+          ${detail ? `<div style="font-size:11px;color:var(--gray3);margin-top:3px;font-weight:400">${detail}</div>` : ""}</div>
+        <button class="btn-xs" onclick="openNominationDecision(${c.id})">قرار اللجنة</button>
         <button class="topic-del" onclick="deleteElectionCandidate(${c.id})"><span class="ico ico-trash" style="width:16px;height:16px"></span></button>
-      </div>`).join("")
+      </div>`; }).join("")
     : '<div style="font-size:11px;color:var(--gray3);padding:6px 0">لا يوجد مرشحون مضافون بعد.</div>';
+}
+
+function openNominationDecision(id){
+  const c = currentElectionCandidates.find(x => x.id === id);
+  if(!c) return;
+  document.getElementById("nom-id").value = id;
+  document.getElementById("nom-name").textContent = c.name;
+  const sel = document.getElementById("nom-status");
+  sel.innerHTML = NOM_STATUSES.map(s => `<option>${s}</option>`).join("");
+  sel.value = c.nomination_status || "قيد المراجعة";
+  document.getElementById("nom-reason").value = c.nomination_reason || "";
+  document.getElementById("nom-missing").value = c.nomination_missing || "";
+  document.getElementById("nom-date").value = c.nomination_complete_by ? String(c.nomination_complete_by).slice(0, 10) : "";
+  const h = Array.isArray(c.nomination_history) ? c.nomination_history : [];
+  document.getElementById("nom-history").innerHTML = h.length ? h.map(x => `<div style="font-size:11px;padding:3px 0;border-bottom:1px dashed #e3e8f0">${orgEsc(x.status)} — <span style="color:var(--gray3)">${orgEsc(x.by || "")} · ${orgEsc(String(x.at || "").slice(0, 10))}</span>${x.reason ? `<div style="white-space:pre-wrap;color:#4a5568">${orgEsc(x.reason)}</div>` : ""}</div>`).join("") : '<div style="font-size:11px;color:var(--gray3)">لا قرارات سابقة.</div>';
+  nominationFormSync();
+  openM("m-nomination");
+}
+
+function nominationFormSync(){
+  const s = document.getElementById("nom-status").value;
+  document.getElementById("nom-missing-row").style.display = s === "بانتظار استكمال النواقص" ? "block" : "none";
+  document.getElementById("nom-reason-label").textContent = s === "مرفوض" ? "سبب الرفض (مطلوب ويُوثَّق)" : "ملاحظة اللجنة (اختيارية)";
+}
+
+async function saveNominationDecision(){
+  const id = Number(document.getElementById("nom-id").value);
+  const c = currentElectionCandidates.find(x => x.id === id);
+  if(!c) return;
+  const status = document.getElementById("nom-status").value;
+  const reason = (document.getElementById("nom-reason").value || "").trim();
+  const missing = (document.getElementById("nom-missing").value || "").trim();
+  const by = (document.getElementById("nom-date").value || "").trim();
+  if(status === "مرفوض" && !reason){ alert("اكتب سبب رفض المرشح؛ توثيق الأسباب مطلوب."); return; }
+  if(status === "بانتظار استكمال النواقص"){
+    if(!missing){ alert("اكتب النواقص المطلوب استكمالها."); return; }
+    if(!by){ alert("حدّد مهلة الاستكمال."); return; }
+  }
+  const user = currentUserProfile ? (currentUserProfile.full_name || currentUserProfile.email) : "";
+  const hist = (Array.isArray(c.nomination_history) ? c.nomination_history.slice() : []).concat([{ at: new Date().toISOString(), by: user, status, reason: status === "بانتظار استكمال النواقص" ? ("النواقص: " + missing + " — المهلة: " + by + (reason ? " — " + reason : "")) : reason }]);
+  const patch = {
+    nomination_status: status, nomination_reason: reason || null,
+    nomination_missing: status === "بانتظار استكمال النواقص" ? missing : null,
+    nomination_complete_by: status === "بانتظار استكمال النواقص" ? by : null,
+    nomination_decided_by: user, nomination_decided_at: new Date().toISOString(), nomination_history: hist
+  };
+  const { error } = await sb.from("board_election_candidates").update(patch).eq("id", id);
+  if(error){ alert("تعذّر حفظ القرار: " + error.message); return; }
+  logActivity("قرار ترشيح", "مرشح لمجلس الإدارة", c.name, status + (reason ? " — " + reason : ""));
+  closeM("m-nomination");
+  loadElectionSection(currentAGMModalMeetingId);
 }
 
 async function saveElectionMethod(){
