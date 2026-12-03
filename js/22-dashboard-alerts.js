@@ -326,8 +326,8 @@ async function computeGovernanceAlerts(){
       if(risks2.length){
         const [lk, pol, dec] = await Promise.all([
           sb.from("governance_links").select("*").eq("company_id", currentCompanyId),
-          sb.from("policies").select("id,policy_name,approval_date,target_approval_date").eq("company_id", currentCompanyId),
-          sb.from("board_decisions").select("id,target_date,status").eq("company_id", currentCompanyId)
+          sb.from("policies").select("*").eq("company_id", currentCompanyId),
+          sb.from("board_decisions").select("*").eq("company_id", currentCompanyId)
         ]);
         const links = lk.data || [];
         const today = new Date(new Date().toDateString());
@@ -354,9 +354,9 @@ async function computeGovernanceAlerts(){
     try {
       const [lk, pol, it, hd] = await Promise.all([
         sb.from("governance_links").select("*").eq("company_id", currentCompanyId),
-        sb.from("policies").select("id,policy_name,approval_level,approval_date,target_approval_date").eq("company_id", currentCompanyId),
-        sb.from("permission_items").select("id,item_name").eq("company_id", currentCompanyId),
-        sb.from("permission_holders").select("id,name").eq("company_id", currentCompanyId)
+        sb.from("policies").select("*").eq("company_id", currentCompanyId),
+        sb.from("permission_items").select("*").eq("company_id", currentCompanyId),
+        sb.from("permission_holders").select("*").eq("company_id", currentCompanyId)
       ]);
       const links = (lk.data||[]).filter(l => (l.source_type==="policy" && (l.target_type==="authority"||l.target_type==="procedure")) || (l.target_type==="policy" && (l.source_type==="authority"||l.source_type==="procedure")));
       const items = it.data || [];
@@ -393,7 +393,7 @@ async function computeGovernanceAlerts(){
         const [bmR, trR, mtR] = await Promise.all([
           sb.from("board_members").select("id,status").eq("company_id", currentCompanyId),
           sb.from("board_terms").select("term_start,status").eq("company_id", currentCompanyId).order("term_start", { ascending: false }),
-          sb.from("meetings").select("meeting_type,meeting_date,agm_type,title").eq("company_id", currentCompanyId)
+          sb.from("meetings").select("*").eq("company_id", currentCompanyId)
         ]);
         const now = new Date(), today = new Date(now.toDateString());
         const active = (bmR.data || []).filter(m => !/مستقيل|منتهي/.test(m.status || ""));
@@ -424,7 +424,7 @@ async function computeGovernanceAlerts(){
           sb.from("board_members").select("*").eq("company_id", currentCompanyId),
           sb.from("committees").select("*").eq("company_id", currentCompanyId),
           sb.from("committee_members").select("committee_id,member_id").eq("company_id", currentCompanyId),
-          sb.from("meetings").select("meeting_type,meeting_date,committee_id").eq("company_id", currentCompanyId),
+          sb.from("meetings").select("*").eq("company_id", currentCompanyId),
           sb.from("board_terms").select("term_start,status").eq("company_id", currentCompanyId).order("term_start", { ascending: false })
         ]);
         const now = new Date(), today = new Date(now.toDateString()), yr = now.getFullYear();
@@ -597,7 +597,7 @@ async function computeGovernanceAlerts(){
     async () => { const alerts = [];
     // 8) External compliance items past their deadline (a recurring one with a past date is unconfirmed)
     try {
-      const { data: cmpRows } = await sb.from("compliance_items").select("id,status,due_date,frequency").eq("company_id", currentCompanyId);
+      const { data: cmpRows } = await sb.from("compliance_items").select("*").eq("company_id", currentCompanyId);
       const cmpLate = (cmpRows||[]).filter(i => complianceDerivedStatus(i) === "متأخر").length;
       if(cmpLate){
         alerts.push({ severity: "high", text: `${cmpLate} ${cmpLate===1?'التزام نظامي متأخر':'التزامات نظامية متأخرة'} عن موعدها.`, page: "compliance" });
@@ -887,7 +887,7 @@ async function loadDashboard(){
     const auditTot = auditItems.length, auditDone = auditItems.filter(i => i.status === "مغلقة").length;
     let actTot = 0, actDone = 0;
     try {
-      const { data: acts } = await sb.from("governance_actions").select("status").eq("company_id", currentCompanyId);
+      const { data: acts } = await sb.from("governance_actions").select("*").eq("company_id", currentCompanyId);
       actTot = (acts||[]).length; actDone = (acts||[]).filter(x => x.status === "مغلق").length;
     } catch(e){}
     alertsBox.innerHTML = `<div class="pg-wrap">

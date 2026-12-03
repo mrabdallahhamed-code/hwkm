@@ -5,11 +5,11 @@ const GOV_LINK_META = { policy:{ label:"سياسة", icon:"📜" }, procedure:{ 
 
 async function govLinkCandidatesRaw(){
   const [pol, dec, risks, proc, auth] = await Promise.all([
-    sb.from("policies").select("id,policy_name,category").eq("company_id", currentCompanyId),
-    sb.from("board_decisions").select("id,decision_text").eq("company_id", currentCompanyId),
+    sb.from("policies").select("*").eq("company_id", currentCompanyId),
+    sb.from("board_decisions").select("*").eq("company_id", currentCompanyId),
     fetchCompanyRisks(),
     sb.from("procedures").select("id,title,department").eq("company_id", currentCompanyId),
-    sb.from("permission_items").select("id,item_name,category").eq("company_id", currentCompanyId)
+    sb.from("permission_items").select("*").eq("company_id", currentCompanyId)
   ]);
   return {
     policy: (pol.data||[]).map(p => ({ id:p.id, name:p.policy_name||"", cat:p.category||"" })),
