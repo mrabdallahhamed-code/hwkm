@@ -1,4 +1,5 @@
 /* مستكشف مهني: حساب فرد بلا شركة يُفعَّل من لوحة المالك للديمو 14 يوماً */
+function hwkmExplorerDaysLabel(){ try{ const m=(userMemberships||[]).find(x=>x&&x.created_at); if(!m) return ''; const left=Math.max(0,14-Math.floor((Date.now()-new Date(m.created_at).getTime())/86400000)); return ' · باقي '+left+' يوم'; }catch(e){ return ''; } }
 function hwkmIsExplorer(){ try{ return !!(currentUserProfile && /^مستكشف مهني/.test(currentUserProfile.account_type||'') && currentUserProfile.is_platform_admin!==true); }catch(e){ return false; } }
 
 /* ══════════ ROLES & PERMISSIONS ══════════ */
@@ -96,7 +97,7 @@ async function applyRolePermissions(){
   const avEl = document.getElementById('sidebarUserAv');
   const displayName = currentUserProfile ? (currentUserProfile.full_name || currentUserProfile.email || "مستخدم") : "مستخدم";
   if(nameEl) nameEl.textContent = displayName;
-  if(roleEl) roleEl.textContent = isPlatformAdmin ? "المؤسس" : (isPlatformTeamMember ? `فريق حوكم — ${teamModule}` : (hwkmIsExplorer() ? ("مستكشف مهني — " + String(currentUserProfile.account_type||"").replace(/^مستكشف مهني\s*[—-]\s*/,"")) : (hasNoCompany ? "بانتظار ربط شركة" : role)));
+  if(roleEl) roleEl.textContent = isPlatformAdmin ? "المؤسس" : (isPlatformTeamMember ? `فريق حوكم — ${teamModule}` : (hwkmIsExplorer() ? ("مستكشف مهني — " + String(currentUserProfile.account_type||"").replace(/^مستكشف مهني\s*[—-]\s*/,"") + hwkmExplorerDaysLabel()) : (hasNoCompany ? "بانتظار ربط شركة" : role)));
   if(avEl) avEl.textContent = displayName.trim().charAt(0) || "م";
 
   const btnAddCompany = document.getElementById('btnAddCompany');
