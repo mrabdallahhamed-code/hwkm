@@ -161,12 +161,12 @@ async function loadMembers(){
   disclosuresCache = disclosureForms || [];
   const isDisc = m => { const d = m.claimed_by_email ? disclosuresCache.find(x => x.member_email === m.claimed_by_email) : null; return !!(d && d.status === "موقّع"); };
   const nDisc = data.filter(isDisc).length, nVote = data.filter(m => !!m.claimed_by_email).length;
-  const nComm = data.filter(m => m.committee_member === "نعم").length;
+  const nIndep = data.filter(m => m.independence === "مستقل").length;
   let sum = document.getElementById("membersSummary");
   if(!sum){ sum = document.createElement("div"); sum.id = "membersSummary"; grid.parentNode.insertBefore(sum, grid); }
   const stat = (l, v, of, c) => `<div class="mb-stat"><div class="mb-stat-l">${l}</div><div class="mb-stat-v"${c ? ` style="color:${c}"` : ""}>${v}${of != null ? `<span> / ${of}</span>` : ""}</div></div>`;
   sum.className = "mb-summary";
-  sum.innerHTML = stat("الأعضاء", data.length) + stat("أنهوا الإفصاح", nDisc, data.length, "#1B5E4A") + stat("يحق لهم التصويت", nVote, data.length, "#8A6A22") + stat("أعضاء لجان", nComm);
+  sum.innerHTML = stat("الأعضاء", data.length) + stat("أنهوا الإفصاح", nDisc, data.length, "#1B5E4A") + stat("يحق لهم التصويت", nVote, data.length, "#8A6A22") + stat("المستقلون", nIndep, data.length);
   grid.innerHTML = data.map((m, i) => {
     const initial = (m.name || "?").trim().charAt(0);
     const bg = memberColors[i % memberColors.length];
@@ -178,7 +178,7 @@ async function loadMembers(){
     const chk = (ok, t) => `<span><b style="color:${ok ? "#1B5E4A" : "#B7791F"}">${ok ? "✓" : "○"}</b> ${t}</span>`;
     const missing = [].concat(disclosed ? [] : ["الإفصاح"], claimed ? [] : ["ربط الحساب"]);
     const isChair = /رئيس/.test(m.position_level || "") && !/نائب/.test(m.position_level || "");
-    const metaTxt = [execTxt].concat(m.join_date ? ["منذ " + String(m.join_date).slice(0, 4)] : []).concat(status && status !== "—" && status !== "نشط" ? [status] : []).join(" · ");
+    const metaTxt = [execTxt].concat(m.independence ? [m.independence] : []).concat(m.join_date ? ["منذ " + String(m.join_date).slice(0, 4)] : []).concat(status && status !== "—" && status !== "نشط" ? [status] : []).join(" · ");
     return `<div class="mb-card">
       <div class="mb-cover">${isChair ? '<span class="mb-chair">رئيس المجلس</span>' : ""}</div>
       <div class="mb-av" style="background:${bg}">${orgEsc(initial)}</div>
@@ -195,7 +195,7 @@ async function loadMembers(){
         </div>
       </div>
     </div>`;
-  }).join("") + `<div class="mb-add" onclick="document.getElementById('mm-id').value='';document.getElementById('mm-title').textContent='👤 إضافة عضو مجلس إدارة';document.getElementById('mm-source').value='manual';toggleMemberSource();openM('m-member')"><b class="mb-add-plus">+</b><div>إضافة عضو جديد</div></div>`;
+  }).join("") + `<div class="mb-add" onclick="document.getElementById('mm-id').value='';document.getElementById('mm-title').textContent='👤 إضافة عضو مجلس إدارة';document.getElementById('mm-independence').value='';document.getElementById('mm-source').value='manual';toggleMemberSource();openM('m-member')"><b class="mb-add-plus">+</b><div>إضافة عضو جديد</div></div>`;
 }
 
 /* Linking a formal board_members row to an actual login (claimed_by_email) is what makes
@@ -251,6 +251,7 @@ function editMember(id){
   document.getElementById("mm-position-level").value = m.position_level || "عضو";
   document.getElementById("mm-executive").value = m.is_executive || "غير تنفيذي";
   document.getElementById("mm-committee").value = m.committee_member || "لا";
+  document.getElementById("mm-independence").value = m.independence || "";
   document.getElementById("mm-joindate").value = m.join_date || "";
   document.getElementById("mm-status").value = m.status || "نشط";
   document.getElementById("mm-national-id").value = m.national_id || "";
@@ -293,12 +294,13 @@ async function saveMember(){
   const position_level = document.getElementById("mm-position-level").value;
   const is_executive = document.getElementById("mm-executive").value;
   const committee_member = document.getElementById("mm-committee").value;
+  const independence = document.getElementById("mm-independence").value || null;
   const join_date = document.getElementById("mm-joindate").value || null;
   const status = document.getElementById("mm-status").value;
   const national_id = document.getElementById("mm-national-id").value.trim();
   if(!name){ alert("الرجاء إدخال اسم العضو"); return; }
 
-  const payload = { name, position, position_level, is_executive, committee_member, join_date, status, national_id, company_id: currentCompanyId };
+  const payload = { name, position, position_level, is_executive, committee_member, independence, join_date, status, national_id, company_id: currentCompanyId };
   const { error } = id
     ? await sb.from("board_members").update(payload).eq("id", id)
     : await sb.from("board_members").insert([payload]);
@@ -314,6 +316,7 @@ async function saveMember(){
   document.getElementById("mm-position").value = "";
   document.getElementById("mm-joindate").value = "";
   document.getElementById("mm-national-id").value = "";
+  document.getElementById("mm-independence").value = "";
   closeM("m-member");
   loadMembers();
 }

@@ -622,7 +622,7 @@ window.hwkmLoadHeavyLibs = function(){
           <button onclick="openNewBoardTermModal()"><span class="ico-i ico-refresh"></span>دورة مجلس جديدة</button>
         </div>
       </div>
-      <button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="document.getElementById('mm-id').value='';document.getElementById('mm-title').textContent='👤 إضافة عضو مجلس إدارة';document.getElementById('mm-source').value='manual';toggleMemberSource();openM('m-member')">+ إضافة عضو</button>
+      <button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="document.getElementById('mm-id').value='';document.getElementById('mm-title').textContent='👤 إضافة عضو مجلس إدارة';document.getElementById('mm-independence').value='';document.getElementById('mm-source').value='manual';toggleMemberSource();openM('m-member')">+ إضافة عضو</button>
     </div>
   </div>
 
@@ -2530,7 +2530,7 @@ window.hwkmLoadHeavyLibs = function(){
       <div class="fg"><label>هل تنفيذي؟</label><select class="fs" id="mm-executive"><option>غير تنفيذي</option><option>تنفيذي</option></select></div>
     </div>
     <div class="fg"><label>الصفة (نص وصفي)</label><input class="fi" id="mm-position" placeholder="مثال: عضو مستقل / رئيس تنفيذي" /></div>
-    <div class="fg"><label>عضو في إحدى اللجان؟</label><select class="fs" id="mm-committee"><option>لا</option><option>نعم</option></select></div>
+    <div class="row2"><div class="fg"><label>هل العضو مستقل؟</label><select class="fs" id="mm-independence"><option value="">غير محدد</option><option>مستقل</option><option>غير مستقل</option></select></div><div class="fg"><label>عضو في إحدى اللجان؟</label><select class="fs" id="mm-committee"><option>لا</option><option>نعم</option></select></div></div>
     <div class="fg"><label>تاريخ الانضمام</label><input type="date" class="fi" id="mm-joindate"/></div>
     <div class="fg"><label>رقم الهوية (لربط تسجيله الذاتي بالمنصة تلقائيًا)</label><input class="fi" id="mm-national-id" placeholder="مثال: 1XXXXXXXXX"/></div>
     <div class="fg"><label>الحالة</label><select class="fs" id="mm-status"><option>نشط</option><option>مستقل</option><option>تنفيذي</option></select></div>
