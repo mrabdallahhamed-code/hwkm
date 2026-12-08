@@ -451,9 +451,13 @@ window.hwkmLoadHeavyLibs = function(){
       <div class="nav-item" onclick="go('consultants',this)"><span class="ni-icon ico ico-briefcase"></span><span class="ni-text">الاستشارات</span></div>
   </div>
   <div class="nav-group" id="adminNavGroup" style="display:none">
-    <div class="nav-group-label">الإدارة</div>
-    <div class="nav-item" onclick="go('users',this)"><span class="ni-icon ico ico-shield"></span><span class="ni-text">إدارة الصلاحيات</span></div>
-    <div class="nav-item" onclick="go('activitylog',this)"><span class="ni-icon ico ico-scroll"></span><span class="ni-text">سجل النشاط</span></div>
+    <div class="nav-group-header collapsed" id="grp-admin" onclick="toggleNavGroup('admin')">
+      <span class="nav-group-label">الإدارة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('admin')"></span>
+    </div>
+    <div class="nav-group-children collapsed" id="grp-admin-children">
+      <div class="nav-item" onclick="go('users',this)"><span class="ni-icon ico ico-shield"></span><span class="ni-text">إدارة الصلاحيات</span></div>
+      <div class="nav-item" onclick="go('activitylog',this)"><span class="ni-icon ico ico-scroll"></span><span class="ni-text">سجل النشاط</span></div>
+    </div>
   </div>
 
   <div class="nav-group" id="companyRequestNavGroup" style="display:none">
