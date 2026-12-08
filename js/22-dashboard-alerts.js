@@ -66,8 +66,8 @@ async function loadNotifications(force){
   if(role === 'مدير النظام' || role === 'رئيس مجلس'){
     const { data: cr } = await sb.from("consultation_requests").select("*").eq("company_id", currentCompanyId);
     (cr||[]).forEach(r => {
-      if(role==='مدير النظام' && r.status==='جديد') items.push({ icon:"💼", text:`طلب استشارة (${r.category}) ينتظر عرض سعر منك`, page:"consultants" });
-      if(role==='رئيس مجلس' && r.status==='عرض سعر مقدم') items.push({ icon:"💼", text:`طلب استشارة (${r.category}) ينتظر قرارك`, page:"consultants" });
+      if(role==='مدير النظام' && r.status==='جديد') items.push({ icon:"💼", text:`طلب استشارة (${orgEsc(r.category)}) ينتظر عرض سعر منك`, page:"consultants" });
+      if(role==='رئيس مجلس' && r.status==='عرض سعر مقدم') items.push({ icon:"💼", text:`طلب استشارة (${orgEsc(r.category)}) ينتظر قرارك`, page:"consultants" });
     });
   }
 
@@ -177,7 +177,7 @@ function renderDashTopRisks(risks){
     return `<div class="cd-risk" onclick="go('risks',null)" style="--rc:${color}">
       <span class="cd-risk-dot"></span>
       <span class="cd-risk-name">${orgEsc(r.risk_name||"")}</span>
-      <span class="cd-risk-tag">${r.impact||"—"}</span>
+      <span class="cd-risk-tag">${orgEsc(r.impact||"—")}</span>
       <span class="cd-risk-p">${r.probability!=null?r.probability+'%':'—'}</span>
     </div>`;
   }).join("");

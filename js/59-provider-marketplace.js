@@ -247,7 +247,7 @@ async function loadAllRequestsHistory(isPlatformOwner){
     const btnLabel = r.kind === "استشارة" ? "📄 التفاصيل" : "🔎 تتبع";
     return `<tr style="cursor:pointer" ${action}>
       <td>${r.kind}</td>
-      <td>${r.label}</td>
+      <td>${orgEsc(r.label)}</td>
       <td>${r.date ? new Date(r.date).toLocaleDateString('ar-SA-u-ca-gregory') : "—"}</td>
       <td>${orgEsc(r.status||"—")}</td>
       <td><button class="btn-xs primary" onclick="event.stopPropagation();${r.kind==='استشارة'?`openConsultDetailModal(${r.id})`:`openServiceTrackingModal(${r.id})`}">${btnLabel}</button></td>

@@ -34,7 +34,7 @@ async function loadAudit(){
       ? `<span style="color:${r.inspection_result==='مقبول'?'var(--green)':r.inspection_result==='غير مقبول'?'var(--red)':'var(--orange)'};font-weight:800;font-size:11px">${r.inspection_result==='مقبول'?'✅':r.inspection_result==='غير مقبول'?'❌':'⚠️'} ${r.inspection_result}</span>`
       : '<span style="color:var(--gray3);font-size:11px">—</span>';
     return `<tr style="cursor:pointer" onclick="openAuditRequestDetail(${r.id})">
-    <td>${svcNameById[r.service_type_id]||"—"}</td>
+    <td>${orgEsc(svcNameById[r.service_type_id]||"—")}</td>
     <td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>
     <td><span style="color:${AUDIT_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${orgEsc(r.status)}</span></td>
     <td>${resultBadge}</td>

@@ -39,7 +39,7 @@ async function runGlobalSearch(q){
 
   box.innerHTML = groups.map(g => `
     <div style="padding:8px 8px 4px;font-size:10.5px;font-weight:700;color:var(--gray3)">${g.icon} ${g.label}</div>
-    ${g.items.map(item => `<div onclick="go('${g.page}',null);closeGlobalSearch()" style="padding:8px 10px;font-size:12.5px;color:var(--dark);cursor:pointer;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onmouseover="this.style.background='var(--offwhite)'" onmouseout="this.style.background=''">${item}</div>`).join("")}
+    ${g.items.map(item => `<div onclick="go('${g.page}',null);closeGlobalSearch()" style="padding:8px 10px;font-size:12.5px;color:var(--dark);cursor:pointer;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onmouseover="this.style.background='var(--offwhite)'" onmouseout="this.style.background=''">${orgEsc(item)}</div>`).join("")}
   `).join("");
 }
 
@@ -153,7 +153,7 @@ async function loadShareTransfers(){
         (t.transfer_type === ASSIGN_NOTICE_OPEN ? ` <button class="btn-xs primary" onclick="closeAssignNotice(${t.id})">إغلاق الإخطار</button>` : "");
     }
     return `<tr>
-    <td>${orgEsc(t.transfer_date||"—")}</td><td>${nameOf(t.from_shareholder_id)}</td><td>${isNotice ? "—" : nameOf(t.to_shareholder_id)}</td>
+    <td>${orgEsc(t.transfer_date||"—")}</td><td>${orgEsc(nameOf(t.from_shareholder_id))}</td><td>${isNotice ? "—" : orgEsc(nameOf(t.to_shareholder_id))}</td>
     <td>${(Number(t.shares_count)||0).toLocaleString('ar-SA-u-ca-gregory')}</td><td>${orgEsc(t.transfer_type||"—")}</td><td style="font-size:11px;color:var(--gray3)">${orgEsc(t.notes||"")}${extra}</td>
   </tr>`; }).join("");
 }

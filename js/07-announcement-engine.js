@@ -16,7 +16,7 @@ function renderAnnouncementTypeList(){
   all.forEach(t => { (byCategory[t.category] = byCategory[t.category]||[]).push(t); });
 
   box.innerHTML = Object.entries(byCategory).map(([cat, items]) => `
-    <div style="font-size:10.5px;font-weight:800;color:var(--gray3);margin:10px 0 4px">${cat}</div>
+    <div style="font-size:10.5px;font-weight:800;color:var(--gray3);margin:10px 0 4px">${orgEsc(cat)}</div>
     ${items.map(t => `<button class="btn-xs" style="width:100%;text-align:right;padding:9px 10px;background:var(--offwhite);border:none;border-radius:6px;margin-bottom:4px;cursor:pointer;font-size:12px" onclick="selectAnnouncementType('${t.key}')">${t.label}</button>`).join("")}
   `).join("") || '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">لا نتائج مطابقة</div>';
 }

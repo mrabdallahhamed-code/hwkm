@@ -183,7 +183,7 @@ async function loadUsers(){
   if(filterSel){
     const uniqueRoles = [...new Set(memberships.map(m => m.role))];
     const currentVal = filterSel.value;
-    filterSel.innerHTML = '<option value="">كل الأدوار</option>' + uniqueRoles.map(r => `<option value="${r}">${r}</option>`).join("");
+    filterSel.innerHTML = '<option value="">كل الأدوار</option>' + uniqueRoles.map(r => `<option value="${orgEsc(r)}">${orgEsc(r)}</option>`).join("");
     filterSel.value = uniqueRoles.includes(currentVal) ? currentVal : "";
   }
 
@@ -250,7 +250,7 @@ function renderUserCard(m){
           <label style="font-size:10px;color:var(--gray3);display:block;margin-bottom:4px">الدور / الصلاحية بهذه الشركة</label>
           <select onchange="this.value==='__custom__' ? promptCustomRole(${m.id}) : updateUserRole(${m.id}, this.value)" style="width:100%;font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;cursor:pointer;background:${st.bg};color:${st.color};border:1.5px solid ${st.color}55;margin-bottom:8px">
             ${isCustomRole ? `<option value="${orgEsc(m.role)}" selected>${st.icon} ${orgEsc(m.role)}</option>` : ""}
-            ${roles.map(r=>`<option value="${r}" ${m.role===r?"selected":""}>${ROLE_STYLE[r].icon} ${roleDisplayLabelFor(r)}</option>`).join("")}
+            ${roles.map(r=>`<option value="${orgEsc(r)}" ${m.role===r?"selected":""}>${ROLE_STYLE[r].icon} ${roleDisplayLabelFor(r)}</option>`).join("")}
             <option value="__custom__"><span class="ico-i ico-tag"></span>مسمى مخصّص (لجنة أخرى)...</option>
           </select>
           ${isCustomRole ? `<p style="font-size:9.5px;color:var(--gray3);margin:-2px 0 8px">مسمى مخصّص — حدد صفحاته من "🔧 صلاحيات مخصّصة" فوق.</p>` : ""}

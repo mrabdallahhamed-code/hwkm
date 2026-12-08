@@ -47,7 +47,7 @@ function renderActivityLogPills(){
   const pill = (label, key, count) => {
     const active = activityLogActiveType === key;
     const icon = ACTIVITY_TYPE_ICONS[key] || "•";
-    return `<button onclick="setActivityLogType('${key}')" style="font-size:11.5px;font-weight:700;padding:7px 14px;border-radius:20px;cursor:pointer;border:none;background:${active?'#fff':'rgba(255,255,255,0.18)'};color:${active?'var(--primary)':'#fff'}">${key==='الكل'?'📜':icon} ${label}${count!=null?` (${count})`:''}</button>`;
+    return `<button data-k="${orgEsc(key)}" onclick="setActivityLogType(this.dataset.k)" style="font-size:11.5px;font-weight:700;padding:7px 14px;border-radius:20px;cursor:pointer;border:none;background:${active?'#fff':'rgba(255,255,255,0.18)'};color:${active?'var(--primary)':'#fff'}">${key==='الكل'?'📜':icon} ${orgEsc(label)}${count!=null?` (${count})`:''}</button>`;
   };
   let html = pill("الكل", "الكل", activityLogCache.length);
   types.forEach(t => { html += pill(t, t, activityLogCache.filter(a=>a.action_type===t).length); });

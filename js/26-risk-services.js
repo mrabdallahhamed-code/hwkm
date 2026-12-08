@@ -168,7 +168,7 @@ async function loadRisks(){
   if(!requests || requests.length===0){ tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">لا توجد طلبات بعد.</td></tr>'; return; }
   const svcNameById = {}; (services||[]).forEach(s=>{ svcNameById[s.id]=s.name; });
   tbody.innerHTML = requests.map(r => `<tr style="cursor:pointer" onclick="openRiskRequestDetail(${r.id})">
-    <td>${svcNameById[r.service_type_id]||"—"}</td>
+    <td>${orgEsc(svcNameById[r.service_type_id]||"—")}</td>
     <td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>
     <td><span style="color:${RISK_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${orgEsc(r.status)}</span></td>
     <td><button class="btn-xs primary" onclick="event.stopPropagation();openRiskRequestDetail(${r.id})">عرض</button></td>

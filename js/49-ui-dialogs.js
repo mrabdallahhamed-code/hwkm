@@ -349,7 +349,7 @@ async function loadAppointRequests(){
   let rows = "";
   Object.keys(groups).forEach(cat => {
     const icon = APPOINT_TYPE_ICONS[cat] || "📋";
-    rows += `<tr><td colspan="6" style="background:var(--offwhite);border-right:4px solid var(--gold);font-weight:800;color:var(--primary);font-size:12px;padding:10px 16px">${icon} ${cat}</td></tr>`;
+    rows += `<tr><td colspan="6" style="background:var(--offwhite);border-right:4px solid var(--gold);font-weight:800;color:var(--primary);font-size:12px;padding:10px 16px">${icon} ${orgEsc(cat)}</td></tr>`;
     groups[cat].forEach(r => {
       const initial = (r.candidate_name||"؟").trim().charAt(0);
       const st = APPOINT_STATUS_STYLE[r.status] || APPOINT_STATUS_STYLE["جديد"];

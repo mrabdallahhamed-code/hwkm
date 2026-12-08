@@ -133,7 +133,7 @@ function renderPolicyPills(){
 
   const pill = (label, key, count, icon) => {
     const active = policyActiveCategory === key;
-    return `<button onclick="setPolicyCategory('${key}')" style="font-size:11.5px;font-weight:700;padding:7px 14px;border-radius:20px;cursor:pointer;border:none;background:${active?'#fff':'rgba(255,255,255,0.18)'};color:${active?'var(--primary)':'#fff'};transition:.15s">${icon?icon+' ':''}${label}${count!=null?` <span style="opacity:.75">(${count})</span>`:''}</button>`;
+    return `<button data-k="${orgEsc(key)}" onclick="setPolicyCategory(this.dataset.k)" style="font-size:11.5px;font-weight:700;padding:7px 14px;border-radius:20px;cursor:pointer;border:none;background:${active?'#fff':'rgba(255,255,255,0.18)'};color:${active?'var(--primary)':'#fff'};transition:.15s">${icon?icon+' ':''}${orgEsc(label)}${count!=null?` <span style="opacity:.75">(${count})</span>`:''}</button>`;
   };
 
   let html = pill("الكل", "الكل", policiesCache.length, "📚");
@@ -174,7 +174,7 @@ function renderPoliciesFiltered(){
     if(s === "معتمدة نهائيًا") return '<span class="badge done">معتمدة نهائيًا ✅</span>';
     if(s === "تجديد مطلوب") return '<span class="badge urgent">تجديد مطلوب</span>';
     if(s === "مسودة") return '<span class="badge pending">مسودة</span>';
-    return '<span class="badge info">'+ displayStageLabel(s || "مسودة") +'</span>';
+    return '<span class="badge info">'+ orgEsc(displayStageLabel(s || "مسودة")) +'</span>';
   };
   // Group the filtered policies by category so cards of the same category sit together
   const categoryOrder = getPolicyCategoriesForCompany();
@@ -210,7 +210,7 @@ function renderPoliciesFiltered(){
     const indent = (policyActiveCategory === "الكل" && OPERATIONAL_POLICY_CATEGORIES.includes(cat)) ? "padding-right:16px" : "";
     html += `<div style="display:flex;align-items:center;gap:8px;margin:22px 0 12px;${indent}">
       <span style="font-size:16px">${icon}</span>
-      <span style="font-weight:900;font-size:14px;color:var(--primary)">${cat}</span>
+      <span style="font-weight:900;font-size:14px;color:var(--primary)">${orgEsc(cat)}</span>
       <span style="flex:1;height:1px;background:var(--gray1)"></span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:stretch;${indent}">`;

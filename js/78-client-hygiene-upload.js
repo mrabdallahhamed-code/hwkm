@@ -205,7 +205,7 @@ async function uploadFile(inputEl, folder){
 }
 function downloadBtn(url){
   return url
-    ? `<a class="btn-xs primary" href="${url}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>تحميل</a>`
+    ? `<a class="btn-xs primary" href="${hwkmSafeUrl(url)}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>تحميل</a>`
     : `<button class="btn-xs primary" disabled style="opacity:0.5;cursor:not-allowed"><span class="ico-i ico-inbox"></span>لا يوجد ملف</button>`;
 }
 

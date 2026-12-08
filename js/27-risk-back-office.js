@@ -16,7 +16,7 @@ async function loadRiskAdmin(){
   tbody.innerHTML = requests.map(r => `<tr style="cursor:pointer" onclick="openRiskAdminDetail(${r.id})">
     <td>${companyNameById[r.company_id]||"—"}</td>
     <td>${orgEsc(r.client_name||"—")}</td>
-    <td>${svcNameById[r.service_type_id]||"—"}</td>
+    <td>${orgEsc(svcNameById[r.service_type_id]||"—")}</td>
     <td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>
     <td><span style="color:${RISK_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${orgEsc(r.status)}</span></td>
     <td style="font-size:11px">${orgEsc(r.assigned_consultant_email||"— غير مكلَّف —")}</td>

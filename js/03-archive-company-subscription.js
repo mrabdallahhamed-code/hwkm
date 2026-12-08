@@ -69,7 +69,7 @@ function renderArchiveDocs(){
     const color = ARCHIVE_CATEGORY_COLORS[cat] || "var(--gray3)";
     html += `<div style="display:flex;align-items:center;gap:8px;margin:18px 0 10px">
       <span style="font-size:15px">${icon}</span>
-      <span style="font-weight:900;font-size:13.5px;color:${color}">${cat}</span>
+      <span style="font-weight:900;font-size:13.5px;color:${color}">${orgEsc(cat)}</span>
       <span style="flex:1;height:1px;background:var(--gray1)"></span>
       <span style="font-size:11px;color:var(--gray3)">${groups[cat].length} وثيقة</span>
     </div>
