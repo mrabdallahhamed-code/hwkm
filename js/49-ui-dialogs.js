@@ -155,9 +155,10 @@ async function go(id, el){
   if(id==='indicators') loadIndicatorsReport();
   if(id==='adminrequests'){ switchAdminRequestsTab('companyrequests'); loadCompanyRequestsReview(); loadManageCompanies(); loadAuditAdmin(); loadRiskAdmin(); }
   if(id==='platformdashboard' || id==='platformcompanies') loadPlatformDashboard();
-  if(id==='mysub') renderMySubscription();
+  if(id==='mysub'){ if(hwkmIsExplorer()){ go('dashboard'); return; } renderMySubscription(); }
   if(id==='platformusers') loadPlatformUsers();
   if(id==='platformactivity') loadPlatformActivity();
+  if(id==='explorers') loadExplorers();
   if(id==='members') loadMembers();
   if(id==='governance') loadPolicies();
   if(id==='announcements') loadAnnouncementsPageList();

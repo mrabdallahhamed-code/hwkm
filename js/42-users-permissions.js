@@ -29,7 +29,7 @@ async function loadMyPermissionOverrides(){
   myPermissionOverrides = await fetchMyPermissionOverrides(currentCompanyId);
 }
 
-const PLATFORM_LEVEL_PAGE_IDS = ['platformdashboard','platformcompanies','platformusers','platformactivity','adminrequests','companyrequests','managecompanies','auditadmin','riskadmin'];
+const PLATFORM_LEVEL_PAGE_IDS = ['platformdashboard','platformcompanies','platformusers','platformactivity','explorers','adminrequests','companyrequests','managecompanies','auditadmin','riskadmin'];
 
 /* ══════════ ADMIN UI: grant/revoke a specific person's access, page by page ══════════ */
 let permOverrideDraftEmail = null;
@@ -52,7 +52,7 @@ async function openUserPermissionOverridesModal(email, displayName, scopeCompany
 
 const PLATFORM_LEVEL_PAGE_TITLES = {
   platformdashboard: "لوحة تحكم المنصة", platformcompanies: "الشركات", platformusers: "فريق المنصة والمستخدمين",
-  platformactivity: "سجل نشاط المنصة", adminrequests: "إدارة الطلبات",
+  platformactivity: "سجل نشاط المنصة", explorers: "المستكشفون المهنيون", adminrequests: "إدارة الطلبات",
   companyrequests: "طلبات إدراج الشركات", managecompanies: "إدارة الشركات", auditadmin: "إدارة طلبات المراجعة الداخلية", riskadmin: "إدارة طلبات المخاطر"
 };
 

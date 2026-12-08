@@ -425,3 +425,27 @@ async function rejectCompanyRequest(requestId){
   if(error){ alert("تعذّر الرفض: " + error.message); return; }
   loadCompanyRequestsReview();
 }
+
+
+/* المستكشفون المهنيون — قائمة المالك: تفعيل/إيقاف (قراءة فقط في الديمو 14 يوماً) */
+async function loadExplorers(){
+  const tb = document.getElementById('explorersTbody'); if(!tb) return;
+  const { data, error } = await sb.rpc('list_explorers');
+  if(error){ tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#b91c1c;font-size:12px;padding:14px">تعذّر التحميل: '+orgEsc(error.message)+'</td></tr>'; return; }
+  if(!data || !data.length){ tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">لا يوجد مستكشفون بعد</td></tr>'; return; }
+  tb.innerHTML = data.map(r => {
+    const em = orgEsc(r.email);
+    const st = r.active ? ('<span style="color:#15803d;font-weight:700">مفعّل — باقي '+orgEsc(String(r.days_left))+' يوم</span>') : '<span style="color:#b45309;font-weight:700">بانتظار التفعيل</span>';
+    const btn = r.active
+      ? '<button class="btn btn-sm btn-outline" data-em="'+em+'" onclick="explorerAction(this.dataset.em,false)">إيقاف</button>'
+      : '<button class="btn btn-sm btn-primary" data-em="'+em+'" onclick="explorerAction(this.dataset.em,true)">تفعيل 14 يوماً</button>';
+    return '<tr><td>'+orgEsc(r.full_name||'—')+'</td><td>'+orgEsc(r.kind||'—')+'</td><td dir="ltr">'+orgEsc(r.phone||'—')+'</td><td dir="ltr">'+em+'</td><td>'+st+'</td><td>'+btn+'</td></tr>';
+  }).join('');
+}
+async function explorerAction(email, activate){
+  const ok = await uiConfirm(activate ? ('تفعيل وصول '+email+' للديمو (قراءة فقط) لمدة 14 يوماً؟') : ('إيقاف وصول '+email+'؟'));
+  if(!ok) return;
+  const { error } = await sb.rpc(activate ? 'activate_explorer' : 'deactivate_explorer', { p_email: email });
+  if(error){ alert('تعذّر التنفيذ: '+error.message); return; }
+  loadExplorers();
+}

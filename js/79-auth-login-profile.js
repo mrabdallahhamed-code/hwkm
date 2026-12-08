@@ -202,6 +202,10 @@ async function startNafathVerification(){
 
 function toggleShareholderFields(){
   const type = document.getElementById("signupAccountType").value;
+  const isExplorer = authMode==="signup" && type==="مستكشف مهني";
+  const kf = document.getElementById("signupExplorerKindField"); if(kf) kf.style.display = isExplorer ? "block" : "none";
+  const idf = document.getElementById("signupNationalIdField"); if(idf) idf.style.display = (authMode==="signup" && !isExplorer) ? "block" : "none";
+  const ccf = document.getElementById("signupCompanyCodeField"); if(ccf) ccf.style.display = (authMode==="signup" && !isExplorer) ? "block" : "none";
   // Shares are never typed by a shareholder: they come from the company's shareholder register when the account is matched.
   // Only the listed-company proof-of-ownership request still carries a claimed number, which a reviewer checks against the uploaded proof.
   document.getElementById("signupSharesField").style.display = (authMode==="signup" && type==="مساهم" && listedCompanyContext) ? "block" : "none";
@@ -246,13 +250,15 @@ async function handleAuth(){
     }
     showApp();
   } else {
-    const account_type = document.getElementById("signupAccountType").value;
+    const account_type_raw = document.getElementById("signupAccountType").value;
+    const isExplorerSignup = account_type_raw === "مستكشف مهني";
+    const account_type = isExplorerSignup ? ("مستكشف مهني — " + (document.getElementById("signupExplorerKind").value || "أخرى")) : account_type_raw;
     const full_name = document.getElementById("signupFullName").value.trim();
     const national_id = hwkmCleanDigits(document.getElementById("signupNationalId").value);
     const phone_number = hwkmCleanDigits(document.getElementById("signupPhone").value);
     const shares_count = document.getElementById("signupShares").value ? Number(document.getElementById("signupShares").value) : null;
     if(!full_name){ showLoginMsg("الرجاء إدخال الاسم الكامل", false); return; }
-    if(!national_id){ showLoginMsg("الرجاء إدخال رقم الهوية", false); return; }
+    if(!national_id && !isExplorerSignup){ showLoginMsg("الرجاء إدخال رقم الهوية", false); return; }
     if(!phone_number){ showLoginMsg("الرجاء إدخال رقم الجوال", false); return; }
     if(listedCompanyContext && account_type === "مساهم" && !shares_count){ showLoginMsg("الرجاء إدخال عدد الأسهم", false); return; }
     // تسجيل محاولة التسجيل المرفوضة حتى يراها فريق المبيعات ويتواصل مع صاحبها (لا تُحفظ كلمة المرور)
@@ -262,7 +268,7 @@ async function handleAuth(){
     // The company code is only remembered in the account's metadata here. While the email is
     // unconfirmed there is no session, so the join request is made on the first signed-in visit
     // (processPendingJoinIntent), by a database function that reads the identity from that session.
-    const joinCodeTyped = (document.getElementById("signupCompanyCode").value || "").replace(/[\s\u200b-\u200f\u202a-\u202e]/g,"").toUpperCase();
+    const joinCodeTyped = isExplorerSignup ? "" : (document.getElementById("signupCompanyCode").value || "").replace(/[\s\u200b-\u200f\u202a-\u202e]/g,"").toUpperCase();
     const signupMeta = {};
     if(joinCodeTyped) signupMeta.join_code = joinCodeTyped;
     if(signupPhoneProof) signupMeta.phone_proof = signupPhoneProof;   // server-signed; claimed on the first signed-in visit

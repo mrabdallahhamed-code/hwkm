@@ -1,3 +1,6 @@
+/* مستكشف مهني: حساب فرد بلا شركة يُفعَّل من لوحة المالك للديمو 14 يوماً */
+function hwkmIsExplorer(){ try{ return !!(currentUserProfile && /^مستكشف مهني/.test(currentUserProfile.account_type||'') && currentUserProfile.is_platform_admin!==true); }catch(e){ return false; } }
+
 /* ══════════ ROLES & PERMISSIONS ══════════ */
 const OWNER_ROLES = ['مالك','ممثل المالك'];
 const FULL_ACCESS_ROLES = ['مدير النظام'];
@@ -110,11 +113,11 @@ async function applyRolePermissions(){
     document.getElementById('companyNavGroups').style.display = 'none';
     document.querySelectorAll('#platformOverviewNavGroup .nav-item').forEach(item=>{
       const pageId = item.getAttribute('onclick')?.match(/go\('([a-z]+)'/)?.[1];
-      const ownerOnly = ['platformdashboard','platformcompanies','platformusers','platformactivity'];
+      const ownerOnly = ['platformdashboard','platformcompanies','platformusers','platformactivity','explorers'];
       item.style.display = (isPlatformTeamMember && ownerOnly.includes(pageId)) ? 'none' : '';
     });
     const landingPage = isPlatformTeamMember ? 'adminrequests' : 'platformdashboard';
-    const validPages = isPlatformTeamMember ? ['adminrequests'] : ['platformdashboard','platformcompanies','platformusers','platformactivity','adminrequests'];
+    const validPages = isPlatformTeamMember ? ['adminrequests'] : ['platformdashboard','platformcompanies','platformusers','platformactivity','explorers','adminrequests'];
     if(!validPages.includes(currentPageId)){
       go(landingPage);
     }
@@ -125,10 +128,12 @@ async function applyRolePermissions(){
   document.getElementById('platformOverviewNavGroup').style.display = 'none';
   document.getElementById('companyNavGroups').style.display = 'block';
 
+  { const __ms = document.getElementById('navMySub'); if(__ms) __ms.style.display = hwkmIsExplorer() ? 'none' : ''; }
   if(hasNoCompany && !isPlatformAdmin && !isPlatformTeamMember){
     // No company yet: hide every other section and force the "request a company" page —
     // this account has nothing to see until an owner request is approved.
     document.querySelectorAll('.nav-group').forEach(g => { g.style.display = 'none'; });
+    if(hwkmIsExplorer()){ document.getElementById('companyRequestNavGroup').style.display = 'none'; go('explorerwait'); restrictMutatingButtons(); startMutationGuard(); return; }
     document.getElementById('companyRequestNavGroup').style.display = 'block';
     document.querySelectorAll('.nav-item').forEach(item=>{ item.style.display = ''; });
     go('companyrequest');
@@ -197,6 +202,8 @@ function isPageAllowed(pageId, role){
   if(pageId === 'platformdashboard' || pageId === 'platformcompanies') return isPlatformAdmin;
   if(pageId === 'platformusers') return isPlatformAdmin;
   if(pageId === 'platformactivity') return isPlatformAdmin;
+  if(pageId === 'explorers') return isPlatformAdmin;
+  if(pageId === 'explorerwait') return hwkmIsExplorer() && hasNoCompany;
   if(pageId === 'companyrequests') return isPlatformAdmin;
   if(pageId === 'managecompanies') return isPlatformAdmin;
   if(pageId === 'auditadmin') return isPlatformAdmin;

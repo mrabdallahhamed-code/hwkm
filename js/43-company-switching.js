@@ -56,7 +56,7 @@ async function switchCompany(id){
   await refreshCompanyTypeVisibility();
   logPlatformStaffAccess();
   checkPendingApprovalBadges();
-  const platformOnlyPages = ['adminrequests','platformdashboard','platformcompanies','platformusers','platformactivity'];
+  const platformOnlyPages = ['adminrequests','platformdashboard','platformcompanies','platformusers','platformactivity','explorers'];
   if(platformOnlyPages.includes(currentPageId)){
     go('dashboard');
   } else {

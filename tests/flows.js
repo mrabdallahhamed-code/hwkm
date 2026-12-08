@@ -1300,6 +1300,31 @@ function ok(name, cond, extra) {
   ok("الضغط على الإشعار يعتمده ويختفي", f37.acked && f37.gone, f37);
   ok("غير المالك لا يرى إشعارات التسجيل", f37.hiddenFromOthers, f37);
 
+  /* ───────── مسار 38) المستكشف المهني ───────── */
+  console.log("مسار 38) المستكشف المهني");
+  const f38 = await pg.evaluate(async () => {
+    const r = {}; window.alert = () => {}; window.uiConfirm = async () => true;
+    currentUserProfile = { email: "x@t.sa", account_type: "مستكشف مهني — محامٍ", is_platform_admin: false };
+    r.isExp = hwkmIsExplorer();
+    currentUserProfile = { email: "y@t.sa", account_type: "موظف" };
+    r.notExp = !hwkmIsExplorer();
+    r.opt = !!Array.from(document.getElementById("signupAccountType").options).find(o => o.value === "مستكشف مهني");
+    r.kind = !!document.getElementById("signupExplorerKind") && !!document.getElementById("p-explorers") && !!document.getElementById("p-explorerwait");
+    authMode = "signup"; document.getElementById("signupAccountType").value = "مستكشف مهني"; toggleShareholderFields();
+    r.kindShown = document.getElementById("signupExplorerKindField").style.display === "block";
+    r.codeHidden = document.getElementById("signupCompanyCodeField").style.display === "none";
+    __rpc.list_explorers = async () => ({ data: [{ email: "e@t.sa", full_name: "محامي", kind: "محامٍ", phone: "05", active: false, days_left: 0 }], error: null });
+    let called = null; __rpc.activate_explorer = async (a) => { called = a.p_email; return { data: null, error: null }; };
+    await loadExplorers();
+    r.row = document.getElementById("explorersTbody").innerText.includes("e@t.sa");
+    await explorerAction("e@t.sa", true);
+    r.act = called === "e@t.sa";
+    return r;
+  });
+  ok("المستكشف يُعرَف من نوع حسابه فقط", f38.isExp && f38.notExp, f38);
+  ok("خيار التسجيل والصفحات موجودة، وحقل الشركة يختفي للمستكشف", f38.opt && f38.kind && f38.kindShown && f38.codeHidden, f38);
+  ok("قائمة المالك تعرض المستكشفين وزر التفعيل يستدعي الدالة", f38.row && f38.act, f38);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
