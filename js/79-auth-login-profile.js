@@ -20,6 +20,7 @@ function toggleAuthMode(){
   document.getElementById("signupTermsField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupCompanyCodeField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("passwordlessLoginOptions").style.display = authMode === "login" ? "block" : "none";
+  const fpl = document.getElementById("forgotPasswordLink"); if(fpl) fpl.style.display = authMode === "login" ? "" : "none";
   if(authMode === "signup"){
     toggleShareholderFields();
     const urlInvite = new URLSearchParams(window.location.search).get("invite");
