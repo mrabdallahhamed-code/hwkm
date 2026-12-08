@@ -81,6 +81,17 @@ function goBack(){
   h.pop(); const prev = h[h.length-1];
   window.__goingBack = true; go(prev, null);
 }
+/* سجل فتح الصفحات: اسم الصفحة والوقت فقط (بلا أي محتوى). لا يُسجَّل المالك ولا المستكشف. الفشل صامت. */
+function hwkmLogPageView(id){
+  try{
+    if(!currentUserProfile || !currentUserProfile.email || currentUserProfile.is_platform_admin === true) return;
+    if(typeof hwkmIsExplorer === "function" && hwkmIsExplorer()) return;
+    const now = Date.now(); window.__pvLast = window.__pvLast || {};
+    if(window.__pvLast[id] && now - window.__pvLast[id] < 30000) return;
+    window.__pvLast[id] = now;
+    sb.from("page_views").insert([{ company_id: currentCompanyId || null, user_email: String(currentUserProfile.email).toLowerCase(), page: String(id).slice(0,60) }]).then(function(){}, function(){});
+  }catch(e){}
+}
 async function go(id, el){
   try{ hwkmNavBar(); window.__hwkmLastGo = Date.now(); }catch(e){}
   if(typeof applySubscriptionLock === "function" && typeof currentCompanyExpiredRaw !== "undefined") applySubscriptionLock(currentCompanyExpiredRaw); // يعيد التقييم بعد اكتمال تحميل الملف الشخصي
@@ -95,6 +106,7 @@ async function go(id, el){
   if(companyTypeReadyPromise){ try{ await companyTypeReadyPromise; }catch(e){} }
   const role = currentUserProfile ? getCurrentRole() : null;
   const blocked = role && !isPageAllowed(id, role);
+  if(!blocked) hwkmLogPageView(id);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   if(blocked){

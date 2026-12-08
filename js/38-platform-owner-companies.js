@@ -466,8 +466,15 @@ async function loadSignupsMonitor(){
   ).sort((a,b) => String(b.t).localeCompare(String(a.t)));
   tb.innerHTML = rows.length ? rows.map(r => '<tr>'+r.h+'</tr>').join('') : '<tr><td colspan="6" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">لا تسجيلات بعد</td></tr>';
 }
+async function loadPageUsage(){
+  const tb = document.getElementById('pageUsageTbody'); if(!tb) return;
+  const { data, error } = await sb.rpc('list_page_usage', { p_days: 30 });
+  if(error){ tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#b91c1c;font-size:12px;padding:14px">تعذّر التحميل</td></tr>'; return; }
+  const nm = id => { try{ const el = document.querySelector('.nav-item[onclick^="go(\''+id+'\'"] .ni-text'); return el ? el.textContent.trim() : id; }catch(e){ return id; } };
+  tb.innerHTML = (data||[]).length ? data.map(r => '<tr><td>'+orgEsc(r.company_name)+'</td><td>'+orgEsc(nm(r.page))+'</td><td>'+r.views+'</td><td>'+r.users+'</td><td>'+orgEsc(String(r.last_at||'').slice(0,10))+'</td></tr>').join('') : '<tr><td colspan="5" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">لا بيانات بعد، يبدأ العدّ من اليوم</td></tr>';
+}
 async function loadCompanyProgress(){
-  loadSignupsMonitor();
+  loadSignupsMonitor(); loadPageUsage();
   const tb = document.getElementById('progressTbody'); if(!tb) return;
   const { data, error } = await sb.rpc('list_company_progress');
   if(error){ tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#b91c1c;font-size:12px;padding:14px">تعذّر التحميل: '+orgEsc(error.message)+'</td></tr>'; return; }
