@@ -613,10 +613,15 @@ window.hwkmLoadHeavyLibs = function(){
 <div id="p-members" class="page content">
   <div class="sec-title" style="display:flex;align-items:center;justify-content:space-between">
     <span><span class="ico-i ico-users"></span><span id="membersPageTitle">أعضاء مجلس الإدارة</span></span>
-    <div style="display:flex;gap:8px">
-      <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="exportMembers()"><span class="ico-i ico-inbox"></span>تصدير Excel</button>
-      <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="openDisclosureForm()"><span class="ico-i ico-clipboard"></span>نموذج الإفصاح</button>
-      <button class="btn" style="font-size:11px;padding:6px 14px;background:#fff;color:#0F2138;border:1.5px solid #0F2138" onclick="openNewBoardTermModal()"><span class="ico-i ico-refresh"></span>دورة مجلس جديدة</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="dd-wrap">
+        <button class="btn btn-ghost" onclick="toggleDD('memMoreDD')"><span class="ico-i ico-settings"></span>خيارات ▾</button>
+        <div class="dd-menu" id="memMoreDD" style="min-width:200px">
+          <button onclick="exportMembers()"><span class="ico-i ico-inbox"></span>تصدير Excel</button>
+          <button onclick="openDisclosureForm()"><span class="ico-i ico-clipboard"></span>نموذج الإفصاح</button>
+          <button onclick="openNewBoardTermModal()"><span class="ico-i ico-refresh"></span>دورة مجلس جديدة</button>
+        </div>
+      </div>
       <button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="document.getElementById('mm-id').value='';document.getElementById('mm-title').textContent='👤 إضافة عضو مجلس إدارة';document.getElementById('mm-source').value='manual';toggleMemberSource();openM('m-member')">+ إضافة عضو</button>
     </div>
   </div>
@@ -1404,25 +1409,20 @@ window.hwkmLoadHeavyLibs = function(){
     <span><span class="ico-i ico-key"></span>مصفوفة الصلاحيات</span>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <div class="dd-wrap">
-        <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="toggleDD('permExportDD')"><span class="ico-i ico-inbox"></span>تصدير ▾</button>
-        <div class="dd-menu" id="permExportDD">
-          <button onclick="exportPermissionsMatrix()"><span class="ico ico-document" style="width:14px;height:14px"></span>Excel</button>
-          <button onclick="generatePermissionsReport()"><span class="ico ico-document" style="width:14px;height:14px"></span>PDF</button>
+        <button class="btn btn-ghost" onclick="toggleDD('permMoreDD')"><span class="ico-i ico-settings"></span>خيارات ▾</button>
+        <div class="dd-menu" id="permMoreDD" style="min-width:210px">
+          <button onclick="exportPermissionsMatrix()"><span class="ico ico-document" style="width:14px;height:14px"></span>تصدير Excel</button>
+          <button onclick="generatePermissionsReport()"><span class="ico ico-document" style="width:14px;height:14px"></span>تصدير PDF</button>
+          <button onclick="openPermHoldersManager()"><span class="ico-i ico-edit"></span>تعديل الجهات</button>
+          <button onclick="openPermItemsManager()"><span class="ico-i ico-edit"></span>تعديل البنود</button>
+          <button onclick="downloadPermMatrixTemplate()"><span class="ico-i ico-inbox"></span>مسودة الإدخال</button>
+          <button onclick="triggerPermMatrixImport()"><span class="ico-i ico-upload"></span>استيراد من Excel</button>
+          <button onclick="openWorkflowTemplateModal('matrix')"><span class="ico-i ico-settings"></span>مسار الاعتماد والتوقيع</button>
         </div>
       </div>
-      <div class="dd-wrap">
-        <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="toggleDD('permEditDD')"><span class="ico-i ico-edit"></span>تعديل ▾</button>
-        <div class="dd-menu" id="permEditDD">
-          <button onclick="openPermHoldersManager()">الجهات</button>
-          <button onclick="openPermItemsManager()">البنود</button>
-        </div>
-      </div>
-      <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="downloadPermMatrixTemplate()"><span class="ico-i ico-inbox"></span>مسودة الإدخال</button>
-      <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="triggerPermMatrixImport()"><span class="ico-i ico-upload"></span>استيراد من Excel</button>
       <input type="file" id="permMatrixImportFile" accept=".xlsx" style="display:none" onchange="importPermMatrixFromExcel(this)"/>
-      <button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="openPermItemModal()">+ إضافة بند</button>
-      <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="openWorkflowTemplateModal('matrix')"><span class="ico-i ico-settings"></span>مسار الاعتماد والتوقيع</button>
-      <button class="btn" id="approvalBtnMatrix" style="background:var(--gold);color:#fff;font-size:11px;padding:6px 14px" onclick="startGovernanceApproval('matrix', null)"><span class="ico-i ico-upload"></span>اعتماد المجلس</button>
+      <button class="btn btn-gold" onclick="openPermItemModal()">+ إضافة بند</button>
+      <button class="btn" id="approvalBtnMatrix" style="background:var(--primary);color:#fff" onclick="startGovernanceApproval('matrix', null)"><span class="ico-i ico-upload"></span>اعتماد المجلس</button>
     </div>
   </div>
   <div id="matrixApprovalStatus" style="margin-bottom:14px"></div>

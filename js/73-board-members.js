@@ -167,21 +167,20 @@ async function loadMembers(){
     const initial = (m.name || "?").trim().charAt(0);
     const bg = memberColors[i % memberColors.length];
     const status = m.status || "—";
-    const execBadge = m.is_executive === "تنفيذي" ? '<span class="badge pending">تنفيذي</span>' : '<span class="badge info">غير تنفيذي</span>';
-    const committeeBadge = m.committee_member === "نعم" ? '<span class="badge done">عضو لجنة</span>' : "";
+    const execTxt = m.is_executive === "تنفيذي" ? "تنفيذي" : "غير تنفيذي";
     const memberDisclosure = m.claimed_by_email ? disclosuresCache.find(d => d.member_email === m.claimed_by_email) : null;
-    const disclosureBadge = memberDisclosure && memberDisclosure.status === "موقّع" ? '<span class="badge done"><span class="ico-i ico-check"></span>أُفصح</span>' : '<span class="badge urgent"><span class="ico-i ico-warning"></span>لم يُفصح</span>';
-    const claimBadge = m.claimed_by_email
-      ? `<span class="badge done" title="${orgEsc(m.claimed_by_email)}"><span class="ico-i ico-link"></span>مرتبط بحساب دخول</span>`
-      : '<span class="badge urgent"><span class="ico-i ico-warning"></span>غير مرتبط — لا يقدر يصوّت</span>';
+    const disclosed = !!(memberDisclosure && memberDisclosure.status === "موقّع");
+    const claimed = !!m.claimed_by_email;
+    const metaTxt = [status, execTxt].concat(m.committee_member === "نعم" ? ["عضو لجنة"] : []).join(" · ");
+    const missing = [].concat(disclosed ? [] : ["الإفصاح"], claimed ? [] : ["ربط الحساب (لا يصوّت قبله)"]);
+    const stateBadge = missing.length
+      ? `<span class="badge urgent" title="${orgEsc(m.claimed_by_email || "")}"><span class="ico-i ico-warning"></span>ينقصه: ${missing.join(" + ")}</span>`
+      : `<span class="badge done" title="${orgEsc(m.claimed_by_email || "")}"><span class="ico-i ico-check"></span>مكتمل</span>`;
     return `<div class="memcard">
       <div class="mem-av" style="background:${bg}">${initial}</div>
       <div class="mem-name">${orgEsc(m.name || "")}</div><div class="mem-role">${m.position_level || "عضو"} — ${orgEsc(m.position || "")}</div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:4px 0">
-        <span class="badge info">${orgEsc(status)}</span>${execBadge}${committeeBadge}
-      </div>
-      <div style="display:flex;justify-content:center;margin:2px 0">${disclosureBadge}</div>
-      <div style="display:flex;justify-content:center;margin:2px 0">${claimBadge}</div>
+      <div style="font-size:12px;color:var(--gray3);margin:4px 0 8px">${orgEsc(metaTxt)}</div>
+      <div style="display:flex;justify-content:center;margin:2px 0 6px">${stateBadge}</div>
       <div class="mem-stats"><div><div class="ms-v">${m.join_date || "—"}</div><div class="ms-l">الانضمام</div></div></div>
       <div style="display:flex;gap:6px;margin-top:8px;width:100%">
         <button class="btn-xs primary" style="flex:1" onclick="editMember(${m.id})"><span class="ico-i ico-edit"></span>تعديل</button>
