@@ -200,7 +200,7 @@ async function confirmPasswordReset(){
   if(!pw || __pp){ msgEl.textContent = __pp || "أدخل كلمة المرور"; msgEl.style.color = "var(--red)"; msgEl.style.display = "block"; return; }
   if(pw !== pw2){ msgEl.textContent = "كلمتا المرور غير متطابقتين"; msgEl.style.color = "var(--red)"; msgEl.style.display = "block"; return; }
   const { error } = await sb.auth.updateUser({ password: pw });
-  if(error){ msgEl.textContent = "تعذّر تعيين كلمة المرور: " + error.message; msgEl.style.color = "var(--red)"; msgEl.style.display = "block"; return; }
+  if(error){ msgEl.textContent = "تعذّر تعيين كلمة المرور: " + (typeof hwkmAuthErrorAr === "function" ? hwkmAuthErrorAr(error) : error.message); msgEl.style.color = "var(--red)"; msgEl.style.display = "block"; return; }
   closeM("m-reset-password");
   alert("تم تعيين كلمة المرور بنجاح ✅ يمكنك الآن استخدام المنصة.");
   showApp();

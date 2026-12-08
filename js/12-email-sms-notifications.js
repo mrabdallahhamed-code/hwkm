@@ -73,6 +73,7 @@ function hwkmAuthErrorAr(err){
   if(/already (been )?registered/i.test(m)) return "هذا البريد الإلكتروني مسجّل بحساب موجود مسبقًا — الرجاء تسجيل الدخول بدل إنشاء حساب جديد.";
   if(/rate limit|too many|security purposes/i.test(m)) return "محاولات كثيرة خلال وقت قصير، انتظر دقائق ثم أعد المحاولة.";
   if(/invalid.*email|email.*invalid/i.test(m)) return "صيغة البريد الإلكتروني غير صحيحة، تأكد منها وأعد المحاولة.";
+  if(/should contain|character of each|characters? from each/i.test(m)) return "كلمة المرور يجب أن تجمع حروفًا وأرقامًا، وأضف رمزًا مثل ! أو @ إن أمكن.";
   if(/at least|too short/i.test(m)) return "كلمة المرور يجب أن تكون 10 أحرف على الأقل";
   if(/captcha/i.test(m)) return "تعذّر التحقق الأمني، حدّث الصفحة وأعد المحاولة.";
   return "خطأ: " + m;
