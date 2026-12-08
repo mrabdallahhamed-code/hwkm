@@ -663,18 +663,14 @@ async function renderGovAlertsPanel(){
 
   const high = alerts.filter(a=>a.severity==="high");
   const med = alerts.filter(a=>a.severity!=="high");
-  const SHOWN = 3;   // أهم 3 تنبيهات فقط تظهر؛ الباقي خلف زر
-  const card = a => `<div class="gal2-item ${a.severity==='high'?'gal2-high':'gal2-med'}" onclick="go('${a.page}',null)">
-      <span class="gal2-ico">${a.severity==='high'?'!':'i'}</span>
-      <div class="gal2-body">
-        <div class="gal2-text">${orgEsc(a.text)}</div>
-        <span class="gal2-cta">${a.cta||"افتح"} ‹</span>
-      </div>
-    </div>`;
   const all = [...high, ...med];
-  const group = () => `<div class="gal2-grid">${all.slice(0, SHOWN).map(card).join("")}</div>
-    ${all.length > SHOWN ? `<div class="gal2-grid" id="galMoreAll" style="display:none">${all.slice(SHOWN).map(card).join("")}</div>
-    <button class="gal-toggle" onclick="const m=document.getElementById('galMoreAll');const o=m.style.display==='none';m.style.display=o?'grid':'none';this.textContent=o?'إخفاء':'عرض ${all.length - SHOWN} ${all.length - SHOWN === 1 ? "تنبيه آخر" : "تنبيهات أخرى"}';">عرض ${all.length - SHOWN} ${all.length - SHOWN === 1 ? "تنبيه آخر" : "تنبيهات أخرى"}</button>` : ""}`;
+  window._galItems = all;
+  const tile = (a, idx) => `<button type="button" class="gal3-tile ${a.severity==='high'?'gal3-high':'gal3-med'}" onclick="openGalAlert(${idx})">
+      <span class="gal3-dot"></span>
+      <span class="gal3-body"><span class="gal3-k">${a.severity==='high'?'يحتاج تصرفًا':'للعلم'}</span><span class="gal3-t">${orgEsc(a.cta || "تنبيه")}</span></span>
+      <span class="gal3-go">‹</span>
+    </button>`;
+  const group = () => `<div class="gal3-grid">${all.map(tile).join("")}</div>`;
   panel.style.display = "block";
   panel.innerHTML = `<div class="card gal-card">
     <div class="gal-head">
@@ -976,4 +972,26 @@ function enhanceDashboardKpis(c){
   const sc = document.getElementById("stat-compliance2"); if(sc && (c.cmpSum.pct == null || /لم يُجرَ/.test(c.cmpSum.text||""))) sc.textContent = "غير مقيَّم";
   const ps = document.getElementById("stat-pending-signs"); const psb = ps ? ps.closest(".sb-item") : null;
   if(psb){ psb.style.cursor="pointer"; psb.onclick = () => go("signing", null); psb.classList.toggle("sb-alert", c.pendingSigns > 0); }
+}
+
+
+/* نافذة التنبيه: تظهر نص التنبيه كاملًا وزرًا ينقل إلى الصفحة المقصودة */
+function openGalAlert(idx){
+  const a = (window._galItems || [])[idx]; if(!a) return;
+  const old = document.getElementById("galAlertOv"); if(old) old.remove();
+  const ov = document.createElement("div"); ov.id = "galAlertOv"; ov.className = "gal3-ov";
+  const high = a.severity === "high";
+  ov.innerHTML = `<div class="gal3-modal" role="dialog" aria-modal="true">
+      <div class="gal3-mh ${high?"gal3-mh-high":""}"><span class="gal3-dot"></span>${high ? "يحتاج تصرفًا الآن" : "للعلم والمتابعة"}</div>
+      <div class="gal3-mt">${orgEsc(a.text)}</div>
+      <div class="gal3-ma"><button type="button" class="btn btn-ghost" data-act="close">إغلاق</button><button type="button" class="btn btn-primary" data-act="go">${orgEsc(a.cta || "افتح الصفحة")} ‹</button></div>
+    </div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if(e.key === "Escape") close(); };
+  ov.addEventListener("click", e => {
+    if(e.target === ov || (e.target.dataset && e.target.dataset.act === "close")) close();
+    else if(e.target.dataset && e.target.dataset.act === "go"){ close(); go(a.page, null); }
+  });
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(ov);
 }
