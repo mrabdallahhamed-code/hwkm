@@ -1745,3 +1745,8 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .pcard-more-body .btn-xs{flex:1 0 auto!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-width:max-content!important;padding:6px 12px!important;gap:5px}
 .pcard-more-body .btn-xs .ico-i{flex:0 0 auto}
 .pcard-actions .btn-xs{white-space:nowrap}
+
+/* ===== بطاقات شريط لوحة إدارة حوكم: بيضاء واضحة فوق الكحلي ===== */
+.pd-hero-k{background:#fff!important;border-top:3px solid #B4923F!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pd-hero-k b{color:#0F2138!important}
+.pd-hero-k span{color:#5B6472!important;opacity:1!important}
