@@ -1732,3 +1732,16 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 .rr-cell{filter:saturate(.62) brightness(.97)}
 button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E3028!important;border:1px solid #E6E0D0!important}
 #orgTreeContainer{overflow-x:auto;max-width:100%}
+
+/* ===== بطاقة السياسة: أصغر، و«المزيد» يتمدّد داخل البطاقة بلا قصّ ===== */
+.pcard{padding:14px 14px 10px!important;gap:8px!important}
+.pcard-dates{padding:7px 10px!important}
+.pcard-actions .btn-xs{padding:6px 8px!important}
+.pcard .pol-cta{padding:8px!important}
+.pcard-more{position:static!important;display:contents}
+.pcard-more>summary{flex:1;text-align:center;justify-content:center;display:inline-flex;align-items:center;padding:6px 8px;font-size:12px}
+.pcard-more-body{position:static!important;flex:1 0 100%;order:9;flex-direction:row!important;flex-wrap:wrap;box-shadow:none!important;border:0!important;padding:4px 0 0!important;min-width:0!important;background:transparent!important}
+.pcard-more-body .btn-xs{width:auto!important;flex:1}
+.pcard-more-body .btn-xs{flex:1 0 auto!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-width:max-content!important;padding:6px 12px!important;gap:5px}
+.pcard-more-body .btn-xs .ico-i{flex:0 0 auto}
+.pcard-actions .btn-xs{white-space:nowrap}
