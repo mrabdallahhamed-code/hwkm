@@ -55,14 +55,14 @@
   window.uiPrompt = (m, def) => dialog(m, { prompt:true, def });
 })();
 
-/* Auto-refresh: re-load the page you are looking at every 40 seconds (and when you return to the tab),
+/* Auto-refresh: re-load the page you are looking at every 3 minutes (and when you return to the tab),
    unless you are typing, a window is open, or the page is an editor — so changes by others appear without F5. */
 const AUTO_REFRESH_SKIP_PAGES = ['govassess','reports','procedures'];
 let __lastAutoRefresh = Date.now();
 function autoRefreshTick(force){
   try{
     if(document.visibilityState !== 'visible' || !currentCompanyId) return;
-    if(!force && Date.now() - __lastAutoRefresh < 35000) return;
+    if(!force && Date.now() - __lastAutoRefresh < 170000) return;
     if(document.querySelector('.modal-bg.open')) return;
     const ae = document.activeElement;
     if(ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
@@ -72,7 +72,7 @@ function autoRefreshTick(force){
     try{ reloadCurrentPageData(); } finally { window.__hwkmBgRefresh = false; }
   }catch(e){}
 }
-setInterval(() => autoRefreshTick(false), 40000);
+setInterval(() => autoRefreshTick(false), 180000);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') autoRefreshTick(false); });
 
 function goBack(){
