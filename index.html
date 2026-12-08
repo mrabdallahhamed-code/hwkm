@@ -57,7 +57,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.100.1" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2&quot;><\/script>')"></script>
-<link rel="stylesheet" href="style.css?v=80">
+<link rel="stylesheet" href="style.css?v=81">
 <script>
 /* مكتبات ثقيلة (PDF/Excel/Word) لا تلزم عند فتح الصفحة: تُحمَّل بعد دخول المستخدم وفتح المنصة، فلا تؤخر الشاشة الأولى */
 window.hwkmLoadHeavyLibs = function(){
@@ -391,7 +391,7 @@ window.hwkmLoadHeavyLibs = function(){
   <div id="companyNavGroups">
   <div class="nav-group" id="navg-home">
     <div class="nav-group-header" id="grp-home" onclick="navGroupClick('home')">
-      <span class="nav-group-label">الرئيسية</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('home')"></span>
+      <span class="ni-icon ico ico-home"></span><span class="nav-group-label">الرئيسية</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('home')"></span>
     </div>
     <div class="nav-group-children" id="grp-home-children">
       <div class="nav-item active" onclick="go('dashboard',this)"><span class="ni-icon ico ico-dashboard"></span><span class="ni-text">لوحة التحكم</span></div>
@@ -400,7 +400,7 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
   <div class="nav-group" id="navg-boardmeetings">
     <div class="nav-group-header collapsed" id="grp-boardmeetings" onclick="navGroupClick('boardmeetings')">
-      <span class="nav-group-label" id="boardMeetingsGroupLabel">المجلس والاجتماعات</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('boardmeetings')"></span>
+      <span class="ni-icon ico ico-users"></span><span class="nav-group-label" id="boardMeetingsGroupLabel">المجلس والاجتماعات</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('boardmeetings')"></span>
     </div>
     <div class="nav-group-children collapsed" id="grp-boardmeetings-children">
       <div class="nav-item" id="navMeetingsOld" onclick="go('meetings',this)"><span class="ni-icon ico ico-calendar"></span><span class="ni-text">الاجتماعات</span></div>
@@ -415,7 +415,7 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
   <div class="nav-group" id="navg-generalassembly">
     <div class="nav-group-header collapsed" id="grp-generalassembly" onclick="navGroupClick('generalassembly')">
-      <span class="nav-group-label" id="generalAssemblyGroupLabel">الجمعية العامة والمساهمون</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('generalassembly')"></span>
+      <span class="ni-icon ico ico-ballot"></span><span class="nav-group-label" id="generalAssemblyGroupLabel">الجمعية العامة والمساهمون</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('generalassembly')"></span>
     </div>
     <div class="nav-group-children collapsed" id="grp-generalassembly-children">
       <div class="nav-item" id="navAgmOld" onclick="go('agm',this)"><span class="ni-icon ico ico-handshake"></span><span class="ni-text" id="agmNavLabel">الجمعيات العامة</span></div>
@@ -427,7 +427,7 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
   <div class="nav-group" id="navg-governance">
     <div class="nav-group-header collapsed" id="grp-governance" onclick="navGroupClick('governance')">
-      <span class="nav-group-label">الحوكمة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('governance')"></span>
+      <span class="ni-icon ico ico-shield"></span><span class="nav-group-label">الحوكمة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('governance')"></span>
     </div>
     <div class="nav-group-children collapsed" id="grp-governance-children">
       <div class="nav-item" onclick="go('governance',this)"><span class="ni-icon ico ico-columns"></span><span class="ni-text">السياسات</span></div>
@@ -442,7 +442,7 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
   <div class="nav-group" id="navg-riskcontrol">
     <div class="nav-group-header collapsed" id="grp-riskcontrol" onclick="navGroupClick('riskcontrol')">
-      <span class="nav-group-label">الرقابة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('riskcontrol')"></span>
+      <span class="ni-icon ico ico-warning"></span><span class="nav-group-label">الرقابة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('riskcontrol')"></span>
     </div>
     <div class="nav-group-children collapsed" id="grp-riskcontrol-children">
       <div class="nav-item" onclick="go('risks',this)"><span class="ni-icon ico ico-warning"></span><span class="ni-text">إدارة المخاطر</span></div>
@@ -452,7 +452,7 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
   <div class="nav-group" id="navg-archiving">
     <div class="nav-group-header collapsed" id="grp-archiving" onclick="navGroupClick('archiving')">
-      <span class="nav-group-label">التوقيع والأرشفة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('archiving')"></span>
+      <span class="ni-icon ico ico-archive"></span><span class="nav-group-label">التوقيع والأرشفة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('archiving')"></span>
     </div>
     <div class="nav-group-children collapsed" id="grp-archiving-children">
       <div class="nav-item" onclick="go('signing',this)"><span class="ni-icon ico ico-signature"></span><span class="ni-text">التوقيع الإلكتروني</span></div>
@@ -464,7 +464,7 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
   <div class="nav-group" id="adminNavGroup" style="display:none">
     <div class="nav-group-header collapsed" id="grp-admin" onclick="toggleNavGroup('admin')">
-      <span class="nav-group-label">الإدارة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('admin')"></span>
+      <span class="ni-icon ico ico-settings"></span><span class="nav-group-label">الإدارة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('admin')"></span>
     </div>
     <div class="nav-group-children collapsed" id="grp-admin-children">
       <div class="nav-item" onclick="go('users',this)"><span class="ni-icon ico ico-shield"></span><span class="ni-text">إدارة الصلاحيات</span></div>
