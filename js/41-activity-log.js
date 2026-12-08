@@ -36,6 +36,7 @@ async function loadActivityLog(){
   const { data, error } = await sb.from("activity_log").select("*").eq("company_id", currentCompanyId).order("created_at",{ascending:false}).limit(300);
   if(error){ tbody.innerHTML = errorRowHTML(5, error.message); return; }
   activityLogCache = data || [];
+  window.__alShown = 50;
   renderActivityLogPills();
   renderActivityLogFiltered();
 }
@@ -53,7 +54,8 @@ function renderActivityLogPills(){
   types.forEach(t => { html += pill(t, t, activityLogCache.filter(a=>a.action_type===t).length); });
   box.innerHTML = html;
 }
-function setActivityLogType(t){ activityLogActiveType = t; renderActivityLogPills(); renderActivityLogFiltered(); }
+function setActivityLogType(t){ activityLogActiveType = t; window.__alShown = 50; renderActivityLogPills(); renderActivityLogFiltered(); }
+function showMoreActivityLog(){ window.__alShown = (window.__alShown || 50) + 50; renderActivityLogFiltered(); }
 
 function renderActivityLogFiltered(){
   const tbody = document.getElementById("activityLogTbody");
@@ -64,13 +66,16 @@ function renderActivityLogFiltered(){
   if(search) list = list.filter(a => (a.actor_name||"").toLowerCase().includes(search) || (a.entity_label||"").toLowerCase().includes(search));
   if(activityLogCache.length===0){ tbody.innerHTML = emptyRowHTML(5, "لا يوجد نشاط مسجّل بعد."); return; }
   if(list.length===0){ tbody.innerHTML = emptyRowHTML(5, "لا توجد نتائج مطابقة."); return; }
+  const __shown = window.__alShown || 50;
+  const __total = list.length;
+  list = list.slice(0, __shown);
   tbody.innerHTML = list.map(a => `<tr>
     <td style="font-size:12.5px;color:var(--gray3);white-space:nowrap">${new Date(a.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td>
     <td>${orgEsc(a.actor_name||a.actor_email||"—")}</td>
     <td>${ACTIVITY_TYPE_ICONS[a.action_type]||''} ${orgEsc(a.action_type||"")} ${orgEsc(a.entity_type||"")}</td>
     <td>${orgEsc(a.entity_label||"—")}</td>
     <td style="font-size:12px;color:var(--gray3)">${orgEsc(a.details||"")}</td>
-  </tr>`).join("");
+  </tr>`).join("") + (__total > __shown ? `<tr><td colspan="5" style="text-align:center;padding:14px"><button class="btn btn-ghost" onclick="showMoreActivityLog()">عرض المزيد (${__total - __shown} متبقٍ)</button></td></tr>` : "");
 }
 
 function showListedShareholderLink(){
