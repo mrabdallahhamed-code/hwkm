@@ -146,7 +146,7 @@ async function loadUsers(){
   }
   if(listedVerified) loadPendingShareholderVerifications();
   const testUserBtn = document.getElementById("btnCreateTestUser");
-  if(testUserBtn) testUserBtn.style.display = (getCurrentRole() === "مدير النظام") ? "inline-block" : "none";
+  if(testUserBtn) testUserBtn.style.display = (getCurrentRole() === "مدير النظام" && currentUserProfile && currentUserProfile.is_platform_admin === true) ? "inline-block" : "none";
   const grid = document.getElementById("usersCardsGrid");
   if(!grid) return;
   if(getCurrentRole() !== 'مدير النظام'){

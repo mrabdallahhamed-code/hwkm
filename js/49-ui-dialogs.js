@@ -183,6 +183,20 @@ async function go(id, el){
   if(id==='reports') loadReportsPage();
   if(id==='archive') loadArchive();
   if(id==='users') loadUsers();
+  /* مهلة تحميل: إن بقي «جارِ التحميل» عالقاً بعد 10 ثوانٍ تظهر رسالة وزر إعادة بدل انتظار لا ينتهي */
+  try{
+    clearTimeout(window.__loadWatch);
+    const watchId = id;
+    window.__loadWatch = setTimeout(function(){
+      if(currentPageId !== watchId) return;
+      const pg = document.getElementById('p-'+watchId); if(!pg) return;
+      pg.querySelectorAll('div,span,td,p').forEach(function(el){
+        if(el.children.length === 0 && /^\s*جارِ التحميل/.test(el.textContent) && el.offsetParent){
+          el.innerHTML = '<span style="color:#8E3028">تأخر التحميل.</span> <button class="btn btn-gold btn-xs" onclick="go(\'' + watchId + '\')">إعادة المحاولة</button>';
+        }
+      });
+    }, 10000);
+  }catch(e){}
 }
 let __modalReturnFocus = {};
 let __modalStack = [];   // order in which windows were opened, so Esc closes the one on top
