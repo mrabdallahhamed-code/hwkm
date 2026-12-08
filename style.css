@@ -1720,3 +1720,8 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 #p-meetings .meet-cards>div[style*="grid-column"]:only-child{padding:8px 4px!important;font-size:12px}
 #p-meetings .sec-title{margin-top:14px!important}
 #p-meetings .sec-title:first-child{margin-top:0!important}
+
+/* ===== اللجان: نفس معالجة الأقسام الفارغة ===== */
+#p-committees .meet-cards>div[style*="grid-column"]:only-child,#p-committees .card>div[style*="text-align:center"]:only-child{padding:8px 4px!important}
+#p-committees .sec-title{margin-top:14px!important}
+#p-committees .sec-title:first-child{margin-top:0!important}
