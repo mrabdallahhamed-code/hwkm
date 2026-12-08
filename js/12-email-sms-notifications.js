@@ -54,6 +54,17 @@ async function hwkmPasswordProblem(pw, email){
   }catch(e){}
   return "";
 }
+/* يسجّل محاولة تسجيل لم تكتمل (الاسم والبريد والجوال والسبب) في signup_failures ليتواصل معها فريق المبيعات؛ لا تُسجَّل كلمة المرور أبدًا.
+   الدالة على الخادم محدودة المعدل، والفشل هنا صامت ولا يعطّل شيئًا. */
+function hwkmLogSignupFailure(reason){
+  try{
+    const v = id => { const el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; };
+    sb.rpc("log_signup_failure", {
+      p_email: v("loginEmail").toLowerCase(), p_name: v("signupFullName"),
+      p_phone: hwkmCleanDigits(v("signupPhone")), p_type: v("signupAccountType"), p_reason: String(reason || "").slice(0, 280)
+    }).then(function(){}, function(){});
+  }catch(e){}
+}
 /* رسائل أخطاء التسجيل بالعربية بدل نص Supabase الإنجليزي */
 function hwkmAuthErrorAr(err){
   const m = String((err && err.message) || err || "");
@@ -72,7 +83,7 @@ async function requestSignupOtp(){
   if(!phone){ alert("الرجاء إدخال رقم الجوال أولًا"); return; }
   { const __pw = document.getElementById("loginPassword").value; const __em = (document.getElementById("loginEmail").value || "").trim();
     if(!__pw){ alert("اكتب كلمة المرور أولًا، فنفحصها قبل إرسال رمز الجوال حتى لا تتعثر في آخر خطوة."); return; }
-    const __pp = await hwkmPasswordProblem(__pw, __em); if(__pp){ alert(__pp); return; } }
+    const __pp = await hwkmPasswordProblem(__pw, __em); if(__pp){ hwkmLogSignupFailure("وقف عند فحص كلمة المرور قبل رمز الجوال: " + __pp.slice(0,60)); alert(__pp); return; } }
   try{
     const res = await fetch(`${SUPABASE_URL}/functions/v1/passwordless-login`, {
       method: "POST", headers: { "Content-Type": "application/json" },
