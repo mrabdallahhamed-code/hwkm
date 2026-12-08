@@ -159,31 +159,43 @@ async function loadMembers(){
   }
   membersCache = data;
   disclosuresCache = disclosureForms || [];
+  const isDisc = m => { const d = m.claimed_by_email ? disclosuresCache.find(x => x.member_email === m.claimed_by_email) : null; return !!(d && d.status === "موقّع"); };
+  const nDisc = data.filter(isDisc).length, nVote = data.filter(m => !!m.claimed_by_email).length;
+  const nComm = data.filter(m => m.committee_member === "نعم").length;
+  let sum = document.getElementById("membersSummary");
+  if(!sum){ sum = document.createElement("div"); sum.id = "membersSummary"; grid.parentNode.insertBefore(sum, grid); }
+  const stat = (l, v, of, c) => `<div class="mb-stat"><div class="mb-stat-l">${l}</div><div class="mb-stat-v"${c ? ` style="color:${c}"` : ""}>${v}${of != null ? `<span> / ${of}</span>` : ""}</div></div>`;
+  sum.className = "mb-summary";
+  sum.innerHTML = stat("الأعضاء", data.length) + stat("أنهوا الإفصاح", nDisc, data.length, "#1B5E4A") + stat("يحق لهم التصويت", nVote, data.length, "#8A6A22") + stat("أعضاء لجان", nComm);
   grid.innerHTML = data.map((m, i) => {
     const initial = (m.name || "?").trim().charAt(0);
     const bg = memberColors[i % memberColors.length];
     const status = m.status || "—";
     const execTxt = m.is_executive === "تنفيذي" ? "تنفيذي" : "غير تنفيذي";
-    const memberDisclosure = m.claimed_by_email ? disclosuresCache.find(d => d.member_email === m.claimed_by_email) : null;
-    const disclosed = !!(memberDisclosure && memberDisclosure.status === "موقّع");
-    const claimed = !!m.claimed_by_email;
-    const metaTxt = [status, execTxt].concat(m.committee_member === "نعم" ? ["عضو لجنة"] : []).join(" · ");
+    const disclosed = isDisc(m), claimed = !!m.claimed_by_email;
+    const done = (disclosed ? 1 : 0) + (claimed ? 2 : 0);
+    const pct = Math.round(done / 3 * 100);
+    const chk = (ok, t) => `<span><b style="color:${ok ? "#1B5E4A" : "#B7791F"}">${ok ? "✓" : "○"}</b> ${t}</span>`;
     const missing = [].concat(disclosed ? [] : ["الإفصاح"], claimed ? [] : ["ربط الحساب"]);
-    const stateBadge = missing.length
-      ? `<div class="mem-alert" title="${claimed ? "" : "لا يستطيع التصويت قبل ربط حسابه"}"><span class="mem-alert-dot"></span><div><div class="mem-alert-t">يحتاج إجراء</div><div class="mem-alert-s">${missing.join(" · ")}</div></div></div>`
-      : `<div class="mem-alert ok" title="${orgEsc(m.claimed_by_email || "")}"><span class="mem-alert-dot"></span><div><div class="mem-alert-t">مكتمل</div><div class="mem-alert-s">الإفصاح والحساب</div></div></div>`;
-    return `<div class="memcard">
-      <div class="mem-av" style="background:${bg}">${initial}</div>
-      <div class="mem-name">${orgEsc(m.name || "")}</div><div class="mem-role">${m.position_level || "عضو"} — ${orgEsc(m.position || "")}</div>
-      <div style="font-size:12px;color:var(--gray3);margin:4px 0 8px">${orgEsc(metaTxt)}</div>
-      <div style="display:flex;justify-content:center;margin:2px 0 6px">${stateBadge}</div>
-      <div class="mem-stats"><div><div class="ms-v">${m.join_date || "—"}</div><div class="ms-l">الانضمام</div></div></div>
-      <div style="display:flex;gap:6px;margin-top:8px;width:100%">
-        <button class="btn-xs primary" style="flex:1" onclick="editMember(${m.id})"><span class="ico-i ico-edit"></span>تعديل</button>
-        ${m.claimed_by_email ? "" : `<button class="btn-xs" style="flex:1;background:var(--offwhite);color:var(--dark);border:1px solid var(--gray1)" onclick="openClaimMemberModal(${m.id})"><span class="ico-i ico-link"></span>ربط بحساب</button>`}
+    const isChair = /رئيس/.test(m.position_level || "") && !/نائب/.test(m.position_level || "");
+    const metaTxt = [execTxt].concat(m.join_date ? ["منذ " + String(m.join_date).slice(0, 4)] : []).concat(status && status !== "—" && status !== "نشط" ? [status] : []).join(" · ");
+    return `<div class="mb-card">
+      <div class="mb-cover">${isChair ? '<span class="mb-chair">رئيس المجلس</span>' : ""}</div>
+      <div class="mb-av" style="background:${bg}">${orgEsc(initial)}</div>
+      <div class="mb-body">
+        <div class="mb-name">${orgEsc(m.name || "")}</div>
+        <div class="mb-role">${orgEsc(m.position_level || "عضو")} — ${orgEsc(m.position || "")}</div>
+        <div class="mb-meta">${orgEsc(metaTxt)}</div>
+        <div class="mb-checks">${chk(disclosed, "إفصاح")}${chk(claimed, "حساب")}${chk(claimed, "تصويت")}</div>
+        <div class="mb-bar"><div style="width:${pct}%;background:${missing.length ? "#B4923F" : "#1B5E4A"}"></div></div>
+        <div class="mb-state" style="color:${missing.length ? "#6B655A" : "#1B5E4A"}">${missing.length ? "ينقص: " + missing.join(" + ") : "الملف مكتمل"}</div>
+        <div class="mb-actions">
+          <button class="btn-xs primary" onclick="editMember(${m.id})"><span class="ico-i ico-edit"></span>تعديل</button>
+          ${claimed ? "" : `<button class="btn-xs mb-outline" onclick="openClaimMemberModal(${m.id})"><span class="ico-i ico-link"></span>ربط بحساب</button>`}
+        </div>
       </div>
     </div>`;
-  }).join("");
+  }).join("") + `<div class="mb-add" onclick="document.getElementById('mm-id').value='';document.getElementById('mm-title').textContent='👤 إضافة عضو مجلس إدارة';document.getElementById('mm-source').value='manual';toggleMemberSource();openM('m-member')"><b class="mb-add-plus">+</b><div>إضافة عضو جديد</div></div>`;
 }
 
 /* Linking a formal board_members row to an actual login (claimed_by_email) is what makes
