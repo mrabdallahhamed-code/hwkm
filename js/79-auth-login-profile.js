@@ -16,7 +16,7 @@ function toggleAuthMode(){
   document.getElementById("signupNameField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupNationalIdField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupPhoneField").style.display = authMode === "signup" ? "block" : "none";
-  document.getElementById("signupInviteField").style.display = authMode === "signup" ? "block" : "none";
+  document.getElementById("signupInviteField").style.display = (authMode === "signup" && new URLSearchParams(window.location.search).get("invite")) ? "block" : "none";  // رمز الدعوة مخفي حاليًا — يظهر فقط لمن وصل برابط دعوة
   document.getElementById("signupTermsField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupCompanyCodeField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("passwordlessLoginOptions").style.display = authMode === "login" ? "block" : "none";
@@ -155,7 +155,7 @@ async function verifyOtpLoginCode(){
 async function startNafathVerification(){
   const nidInput = document.getElementById("signupNationalId");
   const statusBox = document.getElementById("nafathStatus");
-  const nationalId = nidInput.value.trim();
+  const nationalId = hwkmCleanDigits(nidInput.value);
   if(!nationalId){ statusBox.innerHTML = '<span style="color:var(--red)">اكتب رقم هويتك أولًا بالخانة، ثم اضغط تحقق</span>'; return; }
 
   statusBox.innerHTML = '<span style="color:var(--gray3)">جارِ الاتصال بنفاذ...</span>';
@@ -218,7 +218,7 @@ function hideLoginMsg(){
 }
 
 async function handleAuth(){
-  const email = document.getElementById("loginEmail").value.trim();
+  const email = document.getElementById("loginEmail").value.replace(/[\s\u200b-\u200f\u202a-\u202e]/g,"");
   const password = document.getElementById("loginPassword").value;
   if(!email || !password){ showLoginMsg("الرجاء تعبئة البريد الإلكتروني وكلمة المرور", false); return; }
 
@@ -247,8 +247,8 @@ async function handleAuth(){
   } else {
     const account_type = document.getElementById("signupAccountType").value;
     const full_name = document.getElementById("signupFullName").value.trim();
-    const national_id = document.getElementById("signupNationalId").value.trim();
-    const phone_number = document.getElementById("signupPhone").value.trim();
+    const national_id = hwkmCleanDigits(document.getElementById("signupNationalId").value);
+    const phone_number = hwkmCleanDigits(document.getElementById("signupPhone").value);
     const shares_count = document.getElementById("signupShares").value ? Number(document.getElementById("signupShares").value) : null;
     if(!full_name){ showLoginMsg("الرجاء إدخال الاسم الكامل", false); return; }
     if(!national_id){ showLoginMsg("الرجاء إدخال رقم الهوية", false); return; }
@@ -259,7 +259,7 @@ async function handleAuth(){
     // The company code is only remembered in the account's metadata here. While the email is
     // unconfirmed there is no session, so the join request is made on the first signed-in visit
     // (processPendingJoinIntent), by a database function that reads the identity from that session.
-    const joinCodeTyped = (document.getElementById("signupCompanyCode").value || "").trim().toUpperCase();
+    const joinCodeTyped = (document.getElementById("signupCompanyCode").value || "").replace(/[\s\u200b-\u200f\u202a-\u202e]/g,"").toUpperCase();
     const signupMeta = {};
     if(joinCodeTyped) signupMeta.join_code = joinCodeTyped;
     if(signupPhoneProof) signupMeta.phone_proof = signupPhoneProof;   // server-signed; claimed on the first signed-in visit

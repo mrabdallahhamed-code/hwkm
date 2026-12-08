@@ -5,6 +5,14 @@ const LEGACY_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 
 /* ══════════ SMS OTP (phone verification during signup) via Authentica & WhatsApp Business API ══════════ */
 let signupOtpVerifiedFlag = false;
+// تنظيف الأرقام: يحوّل الأرقام العربية إلى لاتينية ويحذف المسافات والفواصل والشرطات والأقواس والرموز المخفية
+function hwkmCleanDigits(v){
+  const ar="٠١٢٣٤٥٦٧٨٩", fa="۰۱۲۳۴۵۶۷۸۹";
+  let t=String(v==null?"":v).replace(/[٠-٩]/g,c=>ar.indexOf(c)).replace(/[۰-۹]/g,c=>fa.indexOf(c));
+  const plus=/^\s*\+/.test(t);
+  t=t.replace(/[^0-9]/g,"");
+  return (plus?"+":"")+t;
+}
 let signupPhoneProof = null;
 
 /* عدّاد إعادة الإرسال: يمنع تكرار الضغط ويوضّح للمستخدم متى يعيد المحاولة */
@@ -22,7 +30,7 @@ function startResendCooldown(btn, baseLabel, secs){
 
 async function requestSignupOtp(){
   signupOtpVerifiedFlag = false; signupPhoneProof = null;
-  const phone = document.getElementById("signupPhone").value.trim();
+  const phone = hwkmCleanDigits(document.getElementById("signupPhone").value);
   if(!phone){ alert("الرجاء إدخال رقم الجوال أولًا"); return; }
   try{
     const res = await fetch(`${SUPABASE_URL}/functions/v1/passwordless-login`, {
@@ -40,7 +48,7 @@ async function requestSignupOtp(){
 }
 
 async function verifySignupOtp(){
-  const phone = document.getElementById("signupPhone").value.trim();
+  const phone = hwkmCleanDigits(document.getElementById("signupPhone").value);
   const code = document.getElementById("signupOtpCode").value.trim();
   if(!code){ alert("الرجاء إدخال الرمز"); return; }
   if(!(document.getElementById("loginEmail").value || "").trim()){ alert("اكتب بريدك الإلكتروني أولاً، فالتحقق يُربط به."); return; }

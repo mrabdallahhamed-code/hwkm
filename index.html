@@ -115,13 +115,13 @@ window.hwkmLoadHeavyLibs = function(){
     </div>
     <div class="login-field" id="signupNationalIdField" style="display:none">
       <label>رقم الهوية</label>
-      <input class="fi" id="signupNationalId" placeholder="مثال: 1XXXXXXXXX" style="margin:0"/>
+      <input class="fi" id="signupNationalId" inputmode="numeric" dir="ltr" placeholder="1XXXXXXXXX" style="margin:0;text-align:right" oninput="this.value=hwkmCleanDigits(this.value)"/>
       <div id="nafathStatus" style="font-size:11px;margin-top:6px"></div>
     </div>
     <div class="login-field" id="signupPhoneField" style="display:none">
       <label>رقم الجوال <span style="font-size:10.5px;color:var(--gray3);font-weight:600">(إرسال رمز التحقق اختياري)</span></label>
       <div style="display:flex;gap:6px">
-        <input class="fi" id="signupPhone" type="tel" placeholder="مثال: 05XXXXXXXX" style="flex:1;margin:0" oninput="document.getElementById('signupOtpVerified').style.display='none';signupOtpVerifiedFlag=false" />
+        <input class="fi" id="signupPhone" type="tel" dir="ltr" placeholder="05XXXXXXXX" style="flex:1;margin:0;text-align:right" oninput="this.value=hwkmCleanDigits(this.value);document.getElementById('signupOtpVerified').style.display='none';signupOtpVerifiedFlag=false" />
         <button type="button" class="btn btn-ghost" id="signupOtpSendBtn" style="font-size:11px;padding:8px 12px;white-space:nowrap" onclick="requestSignupOtp()">إرسال رمز التحقق</button>
       </div>
 
