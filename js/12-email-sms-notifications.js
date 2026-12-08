@@ -28,10 +28,51 @@ function startResendCooldown(btn, baseLabel, secs){
   tick();
 }
 
+/* فحص كلمة المرور قبل خطوة الجوال: يطابق رفض Supabase (الكلمات الشائعة والمسرّبة) فلا يعلق العميل في آخر خطوة.
+   الفحص الخارجي يرسل أول 5 خانات من بصمة SHA-1 فقط (k-anonymity) ولا تغادر كلمة المرور المتصفح؛ وإن تعذّر يُتجاوز. */
+const HWKM_WEAK_PW_MSG = "كلمة المرور سهلة التخمين أو سبق تسريبها، اختر كلمة أقوى: أطول، بحروف وأرقام ورموز، ولا تستخدم اسمك أو رقم جوالك.";
+const HWKM_COMMON_PW = ["12345678","123456789","1234567890","password","password1","qwertyuiop","11111111","00000000","abcd1234","iloveyou","admin123","welcome1","12341234","87654321","qwerty123","aaaaaaaa","asdfghjk","p@ssw0rd","letmein1","a1234567","a12345678","12345678a","1q2w3e4r","zxcvbnm1","pass1234","hwkm1234"];
+async function hwkmPasswordProblem(pw, email){
+  pw = String(pw||"");
+  if(pw.length < 8) return "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+  const low = pw.toLowerCase();
+  if(/^\d+$/.test(pw)) return "كلمة المرور أرقام فقط، أضف حروفاً ورموزاً";
+  if(/^(.)\1+$/.test(pw) || HWKM_COMMON_PW.indexOf(low) > -1) return HWKM_WEAK_PW_MSG;
+  const local = String(email||"").split("@")[0].toLowerCase();
+  if(local.length >= 4 && low.indexOf(local) > -1) return "كلمة المرور تحتوي بريدك الإلكتروني، اختر كلمة أخرى";
+  try{
+    const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(pw));
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("").toUpperCase();
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 3500);
+    const r = await fetch("https://api.pwnedpasswords.com/range/" + hex.slice(0,5), { signal: ctrl.signal, headers: { "Add-Padding": "true" } });
+    clearTimeout(t);
+    if(r.ok){
+      const txt = await r.text(); const suf = hex.slice(5);
+      const lines = txt.split("\n");
+      for(let i=0;i<lines.length;i++){ const kv = lines[i].trim().split(":"); if(kv[0] === suf && Number(kv[1]) > 0) return HWKM_WEAK_PW_MSG; }
+    }
+  }catch(e){}
+  return "";
+}
+/* رسائل أخطاء التسجيل بالعربية بدل نص Supabase الإنجليزي */
+function hwkmAuthErrorAr(err){
+  const m = String((err && err.message) || err || "");
+  if(/weak|easy to guess|known to be|pwned/i.test(m)) return HWKM_WEAK_PW_MSG;
+  if(/already (been )?registered/i.test(m)) return "هذا البريد الإلكتروني مسجّل بحساب موجود مسبقًا — الرجاء تسجيل الدخول بدل إنشاء حساب جديد.";
+  if(/rate limit|too many|security purposes/i.test(m)) return "محاولات كثيرة خلال وقت قصير، انتظر دقائق ثم أعد المحاولة.";
+  if(/invalid.*email|email.*invalid/i.test(m)) return "صيغة البريد الإلكتروني غير صحيحة، تأكد منها وأعد المحاولة.";
+  if(/at least|too short/i.test(m)) return "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+  if(/captcha/i.test(m)) return "تعذّر التحقق الأمني، حدّث الصفحة وأعد المحاولة.";
+  return "خطأ: " + m;
+}
+
 async function requestSignupOtp(){
   signupOtpVerifiedFlag = false; signupPhoneProof = null;
   const phone = hwkmCleanDigits(document.getElementById("signupPhone").value);
   if(!phone){ alert("الرجاء إدخال رقم الجوال أولًا"); return; }
+  { const __pw = document.getElementById("loginPassword").value; const __em = (document.getElementById("loginEmail").value || "").trim();
+    if(!__pw){ alert("اكتب كلمة المرور أولًا، فنفحصها قبل إرسال رمز الجوال حتى لا تتعثر في آخر خطوة."); return; }
+    const __pp = await hwkmPasswordProblem(__pw, __em); if(__pp){ alert(__pp); return; } }
   try{
     const res = await fetch(`${SUPABASE_URL}/functions/v1/passwordless-login`, {
       method: "POST", headers: { "Content-Type": "application/json" },

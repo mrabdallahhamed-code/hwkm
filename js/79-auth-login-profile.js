@@ -20,6 +20,7 @@ function toggleAuthMode(){
   document.getElementById("signupTermsField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupCompanyCodeField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("passwordlessLoginOptions").style.display = authMode === "login" ? "block" : "none";
+  const pwh = document.getElementById("signupPwHint"); if(pwh) pwh.style.display = authMode === "signup" ? "block" : "none";
   const fpl = document.getElementById("forgotPasswordLink"); if(fpl) fpl.style.display = authMode === "login" ? "" : "none";
   if(authMode === "signup"){
     toggleShareholderFields();
@@ -254,7 +255,7 @@ async function handleAuth(){
     if(!national_id){ showLoginMsg("الرجاء إدخال رقم الهوية", false); return; }
     if(!phone_number){ showLoginMsg("الرجاء إدخال رقم الجوال", false); return; }
     if(listedCompanyContext && account_type === "مساهم" && !shares_count){ showLoginMsg("الرجاء إدخال عدد الأسهم", false); return; }
-    if(password.length < 8){ showLoginMsg("كلمة المرور يجب أن تكون 8 أحرف على الأقل", false); return; }
+    { const __pp = await hwkmPasswordProblem(password, email); if(__pp){ showLoginMsg(__pp, false); return; } }
 
     // The company code is only remembered in the account's metadata here. While the email is
     // unconfirmed there is no session, so the join request is made on the first signed-in visit
@@ -268,7 +269,7 @@ async function handleAuth(){
     signupMeta.hwkm_profile = { account_type, full_name, national_id, phone_number };
     const { data: signUpData, error } = await sb.auth.signUp({ email, password, options: { data: signupMeta, captchaToken } });
     tsReset("tsLoginBox");
-    if(error){ showLoginMsg("خطأ: " + error.message, false); return; }
+    if(error){ showLoginMsg(hwkmAuthErrorAr(error), false); return; }
     if(signUpData && signUpData.user && Array.isArray(signUpData.user.identities) && signUpData.user.identities.length === 0){
       showLoginMsg("هذا البريد الإلكتروني مسجّل بحساب موجود مسبقًا — الرجاء تسجيل الدخول بدل إنشاء حساب جديد.", false);
       return;
