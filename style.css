@@ -1588,3 +1588,4 @@ td.empty-cell:before{content:"🗂️";display:block;font-size:30px;opacity:.55;
 #p-dashboard .kpi:active,#p-dashboard:not(.dash-full) .kpi:active{transform:translateY(-1px);background:linear-gradient(135deg,#FBF4E2 0%,#F3E6BF 100%)}
 #p-dashboard .kpi.kpi-has-bar .kpi-val::after{content:"";display:block;height:5px;margin-top:8px;border-radius:3px;background:linear-gradient(to left,#B4923F var(--pct,0%),#EFEAE0 var(--pct,0%))}
 #p-dashboard .kpi.kpi-has-bar.green .kpi-val::after{background:linear-gradient(to left,#1B5E4A var(--pct,0%),#EFEAE0 var(--pct,0%))}
+#loginScreen{background:linear-gradient(155deg,#0A1628 0%,#0F2138 55%,#16304E 100%)}
