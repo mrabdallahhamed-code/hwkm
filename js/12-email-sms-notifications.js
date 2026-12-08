@@ -34,9 +34,10 @@ const HWKM_WEAK_PW_MSG = "كلمة المرور سهلة التخمين أو س�
 const HWKM_COMMON_PW = ["12345678","123456789","1234567890","password","password1","qwertyuiop","11111111","00000000","abcd1234","iloveyou","admin123","welcome1","12341234","87654321","qwerty123","aaaaaaaa","asdfghjk","p@ssw0rd","letmein1","a1234567","a12345678","12345678a","1q2w3e4r","zxcvbnm1","pass1234","hwkm1234"];
 async function hwkmPasswordProblem(pw, email){
   pw = String(pw||"");
-  if(pw.length < 8) return "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+  if(pw.length < 10) return "كلمة المرور يجب أن تكون 10 أحرف على الأقل";
   const low = pw.toLowerCase();
   if(/^\d+$/.test(pw)) return "كلمة المرور أرقام فقط، أضف حروفاً ورموزاً";
+  if(!/[A-Za-z\u0600-\u06FF]/.test(pw) || !/\d/.test(pw)) return "كلمة المرور يجب أن تجمع حروفاً وأرقاماً (ويُفضَّل رمز مثل ! أو @)";
   if(/^(.)\1+$/.test(pw) || HWKM_COMMON_PW.indexOf(low) > -1) return HWKM_WEAK_PW_MSG;
   const local = String(email||"").split("@")[0].toLowerCase();
   if(local.length >= 4 && low.indexOf(local) > -1) return "كلمة المرور تحتوي بريدك الإلكتروني، اختر كلمة أخرى";
@@ -72,7 +73,7 @@ function hwkmAuthErrorAr(err){
   if(/already (been )?registered/i.test(m)) return "هذا البريد الإلكتروني مسجّل بحساب موجود مسبقًا — الرجاء تسجيل الدخول بدل إنشاء حساب جديد.";
   if(/rate limit|too many|security purposes/i.test(m)) return "محاولات كثيرة خلال وقت قصير، انتظر دقائق ثم أعد المحاولة.";
   if(/invalid.*email|email.*invalid/i.test(m)) return "صيغة البريد الإلكتروني غير صحيحة، تأكد منها وأعد المحاولة.";
-  if(/at least|too short/i.test(m)) return "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+  if(/at least|too short/i.test(m)) return "كلمة المرور يجب أن تكون 10 أحرف على الأقل";
   if(/captcha/i.test(m)) return "تعذّر التحقق الأمني، حدّث الصفحة وأعد المحاولة.";
   return "خطأ: " + m;
 }
@@ -229,7 +230,7 @@ async function createTestUser(){
   const role = resolveRoleValue("ctu-role", "ctu-role-custom");
   if(!name || !email || !password){ alert("الرجاء تعبئة الاسم والإيميل وكلمة المرور"); return; }
   if(!role){ alert("الرجاء كتابة المسمى الوظيفي المخصّص"); return; }
-  if(password.length < 8){ alert("كلمة المرور لازم تكون ٨ أحرف على الأقل"); return; }
+  { const __pp = await hwkmPasswordProblem(password, email); if(__pp){ alert(__pp); return; } }
 
   const { data: sessionData } = await sb.auth.getSession();
   const token = sessionData?.session?.access_token;
