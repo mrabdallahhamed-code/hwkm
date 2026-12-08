@@ -9,7 +9,7 @@ function __updSig(doc){
   });
   return out.sort().join("|");
 }
-const UPD_REMIND_MS = 15 * 60 * 1000, UPD_SHOW_MS = 15 * 1000;   // يظهر 15 ثانية فقط ثم يختفي، ويعود بعد 15 دقيقة إن بقي التحديث غير مطبَّق
+const UPD_REMIND_MS = 60 * 60 * 1000, UPD_SHOW_MS = 15 * 1000;   // يظهر 15 ثانية فقط ثم يختفي، ويعود بعد ساعة إن بقي التحديث غير مطبَّق
 let __updLoadedSig = null, __updLastCheck = 0, __updHiddenUntil = 0, __updShown = false, __updTimer = null;
 function __updShowBanner(){
   if(__updShown || Date.now() < __updHiddenUntil) return;
@@ -28,7 +28,7 @@ function __updShowBanner(){
 }
 function __updLater(){
   clearTimeout(__updTimer);
-  __updHiddenUntil = Date.now() + UPD_REMIND_MS;  // نعيد التذكير بعد 15 دقيقة (إن كان التحديث ما زال غير مطبَّق)
+  __updHiddenUntil = Date.now() + UPD_REMIND_MS;  // نعيد التذكير بعد ساعة (إن كان التحديث ما زال غير مطبَّق)
   __updShown = false;
   const b = document.getElementById("updateBanner"); if(b) b.remove();
 }
