@@ -175,7 +175,10 @@ function hwkmTourShow(i){
         const ar = card.querySelector(".tc-arrow"); if(ar) ar.style.top = (r.top + r.height/2 - top) + "px";
       }
     }else{
-      card.style.left = "50%"; card.style.top = "50%"; card.style.transform = "translate(-50%,-50%)";
+      /* بطاقة الترحيب/الختام: في الزاوية لا في الوسط، حتى لا تغطي التنبيهات والبطاقات */
+      card.style.left = "16px";
+      card.style.bottom = mobile ? (document.body.classList.contains("has-tabbar") ? "82px" : "12px") : "14px";
+      if(mobile) card.style.left = "12px";
     }
   };
   if(target){ setTimeout(() => { try{ target.scrollIntoView({ block: mobile ? "start" : "center" }); }catch(e){} setTimeout(place, 250); }, 300); } else place();
