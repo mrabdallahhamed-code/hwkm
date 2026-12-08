@@ -452,7 +452,22 @@ async function explorerAction(email, activate){
 
 
 /* تقدم الشركات — قراءة فقط للمالك: أين توقفت كل شركة */
+async function loadSignupsMonitor(){
+  const tb = document.getElementById('signupsTbody'); if(!tb) return;
+  const [ev, fl] = await Promise.all([
+    sb.from('signup_events').select('created_at,full_name,email,account_type').order('id',{ascending:false}).limit(15),
+    sb.from('signup_failures').select('created_at,full_name,email,phone,account_type,reason').order('id',{ascending:false}).limit(15)
+  ]);
+  if(ev.error && fl.error){ tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#b91c1c;font-size:12px;padding:14px">تعذّر التحميل</td></tr>'; return; }
+  const d = x => orgEsc(String(x||'').slice(0,10));
+  const rows = [].concat(
+    (ev.data||[]).map(r => ({t:r.created_at, h:'<td>'+d(r.created_at)+'</td><td>'+orgEsc(r.full_name||'—')+'</td><td dir="ltr">'+orgEsc(r.email||'—')+'</td><td>—</td><td>'+orgEsc(r.account_type||'—')+'</td><td style="color:#15803d;font-weight:700">سجّل بنجاح</td>'})),
+    (fl.data||[]).map(r => ({t:r.created_at, h:'<td>'+d(r.created_at)+'</td><td>'+orgEsc(r.full_name||'—')+'</td><td dir="ltr">'+orgEsc(r.email||'—')+'</td><td dir="ltr">'+orgEsc(r.phone||'—')+'</td><td>'+orgEsc(r.account_type||'—')+'</td><td style="color:#b45309;font-weight:700">تعثّر: '+orgEsc(String(r.reason||'').slice(0,70))+'</td>'}))
+  ).sort((a,b) => String(b.t).localeCompare(String(a.t)));
+  tb.innerHTML = rows.length ? rows.map(r => '<tr>'+r.h+'</tr>').join('') : '<tr><td colspan="6" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">لا تسجيلات بعد</td></tr>';
+}
 async function loadCompanyProgress(){
+  loadSignupsMonitor();
   const tb = document.getElementById('progressTbody'); if(!tb) return;
   const { data, error } = await sb.rpc('list_company_progress');
   if(error){ tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#b91c1c;font-size:12px;padding:14px">تعذّر التحميل: '+orgEsc(error.message)+'</td></tr>'; return; }
