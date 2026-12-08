@@ -1654,3 +1654,27 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 .mb-chair{left:50%;transform:translateX(-50%);top:7px;font-size:10.5px;white-space:nowrap;padding:1px 10px}
 .mb-add-plus{font-size:32px;line-height:1;color:#8A6A22;font-weight:400}
 @media(max-width:700px){.mb-checks{gap:8px;font-size:11px}}
+
+/* ══ لوحة التحكم — تهدئة وتناسق: لون واحد للتمييز، بطاقات متساوية، تنبيهات هادئة ══ */
+#p-dashboard .cd-hero{border-right:1px solid #E6E0D0;padding:12px 20px;min-height:0}
+#p-dashboard .cd-hero-name{font-size:18px}
+#p-dashboard .cd-hero-meta{margin:0;font-size:12px}
+#govAlertsPanel .gal-card.card{border-right:1px solid #E6E0D0;border-left:1px solid #E6E0D0}
+#govAlertsPanel .gal-row,#govAlertsPanel .gal-high{border:none;border-top:1px solid #F0EBDD;border-right:none;background:#fff;box-shadow:none}
+#govAlertsPanel .gal-row::before{background:#F6F1E4;color:#6B5A2A;font-weight:600}
+#govAlertsPanel .gal-high::before{background:#FBEDEB;color:#8E3028}
+#govAlertsPanel .gal-text{font-size:13.5px;line-height:1.8;color:#2A2F3A}
+#govAlertsPanel .gal-cta,#govAlertsPanel .gal-high .gal-cta{border:1px solid #D9D2BE;color:#0F2138;background:#fff}
+#govAlertsPanel .gal-row:hover{background:#FBF8F1}
+#govAlertsPanel .gal-chip-high{background:#FBEDEB;color:#8E3028}
+#p-dashboard .kpi-grid{align-items:stretch}
+#p-dashboard .kpi,#p-dashboard:not(.dash-full) .kpi{min-height:128px;padding:14px 16px}
+#p-dashboard .kpi .kpi-val{color:#0F2138!important;font-size:30px}
+#p-dashboard .kpi .kpi-val.kpi-val-na{font-size:18px;color:#8A8372!important}
+#p-dashboard .kst-good{background:#EAF4EE;color:#1B5E4A;border-color:#CFE6D8}
+#p-dashboard .kst-watch{background:#FBF3E2;color:#7A5A12;border-color:#EBDBB5}
+#p-dashboard .kst-crit{background:#FBEDEB;color:#8E3028;border-color:#EFCFCB}
+#p-dashboard .kst-na{background:#F4F0E6;color:#6B655A;border-color:#E6E0D0}
+#p-dashboard .kpi:hover{background:linear-gradient(135deg,#fff 0%,#FBF4E2 100%)}
+#p-dashboard .cd-hero-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+#p-dashboard:not(.dash-full) .cd-hero-hi{display:inline}
