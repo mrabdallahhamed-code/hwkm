@@ -1694,3 +1694,6 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 .gal3-mh{display:flex;align-items:center;gap:10px;font-weight:800;color:#6B5A2A;font-size:13px;margin-bottom:10px}.gal3-mh-high{color:#8E3028}
 .gal3-mt{font-size:14.5px;line-height:1.9;color:#2A2F3A;margin-bottom:16px}
 .gal3-ma{display:flex;gap:8px;justify-content:flex-start}
+
+/* ===== توازن البطاقات في وضع «كل المؤشرات»: 3 أعمدة × صفّين بدل 5+1 ===== */
+@media(min-width:901px){#p-dashboard.active.dash-full .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
