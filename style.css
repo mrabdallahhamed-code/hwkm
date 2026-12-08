@@ -1701,7 +1701,7 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 @media(min-width:901px){#p-dashboard.active.dash-full .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* ===== توحيد لوحة إدارة حوكم مع الهوية (كحلي + ذهبي) — بلا تدرجات خضراء/ملونة ===== */
-.pd-hero{background:#0F2138!important;border-radius:14px}
+.pd-hero{background:linear-gradient(135deg,#2C5F94 0%,#3F7AB3 100%)!important;border-radius:14px}
 .pd-hero::before,.pd-hero::after{display:none!important}
 .pd-hero-k{border-top:3px solid #B4923F!important;background:rgba(255,255,255,.07)!important}
 .pd-hero-k b{color:#fff!important}
