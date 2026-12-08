@@ -57,7 +57,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.100.1" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2&quot;><\/script>')"></script>
-<link rel="stylesheet" href="style.css?v=82">
+<link rel="stylesheet" href="style.css?v=83">
 <script>
 /* مكتبات ثقيلة (PDF/Excel/Word) لا تلزم عند فتح الصفحة: تُحمَّل بعد دخول المستخدم وفتح المنصة، فلا تؤخر الشاشة الأولى */
 window.hwkmLoadHeavyLibs = function(){
@@ -405,12 +405,12 @@ window.hwkmLoadHeavyLibs = function(){
     <div class="nav-group-children collapsed" id="grp-boardmeetings-children">
       <div class="nav-item" id="navMeetingsOld" onclick="go('meetings',this)"><span class="ni-icon ico ico-calendar"></span><span class="ni-text">الاجتماعات</span></div>
       <div class="nav-item" id="navMembersOld" onclick="go('members',this)"><span class="ni-icon ico ico-users"></span><span class="ni-text" id="membersNavLabel">أعضاء المجلس</span></div>
-      <div class="nav-item" onclick="go('committees',this)"><span class="ni-icon ico ico-clipboard"></span><span class="ni-text">اللجان</span></div>
-      <div class="nav-item" id="navAppointOld" onclick="go('appoint',this)"><span class="ni-icon ico ico-add"></span><span class="ni-text">تعيين عضو</span></div>
-      <div class="nav-item" id="navDecisionTrackingOld" onclick="go('decisiontracking',this)"><span class="ni-icon ico ico-check"></span><span class="ni-text">متابعة القرارات</span><span class="ni-badge red" id="decisionOverdueBadge" style="display:none"></span></div>
-      <div class="nav-item" data-page="circulation" onclick="go('circulation',this)"><span class="ni-icon ico ico-signature"></span><span class="ni-text">القرارات بالتمرير</span></div>
-      <div class="nav-item" id="navManagerDecisions" style="display:none" onclick="go('managerdecisions',this)"><span class="ni-icon ico ico-signature"></span><span class="ni-text">سجل قرارات المدير</span></div>
-      <div class="nav-item" id="navIndicatorsOld" onclick="go('indicators',this)"><span class="ni-icon ico ico-dashboard"></span><span class="ni-text">التقرير المالي</span></div>
+      <div class="nav-item" onclick="go('committees',this)"><span class="ni-icon ico ico-team"></span><span class="ni-text">اللجان</span></div>
+      <div class="nav-item" id="navAppointOld" onclick="go('appoint',this)"><span class="ni-icon ico ico-userplus"></span><span class="ni-text">تعيين عضو</span></div>
+      <div class="nav-item" id="navDecisionTrackingOld" onclick="go('decisiontracking',this)"><span class="ni-icon ico ico-tracking"></span><span class="ni-text">متابعة القرارات</span><span class="ni-badge red" id="decisionOverdueBadge" style="display:none"></span></div>
+      <div class="nav-item" data-page="circulation" onclick="go('circulation',this)"><span class="ni-icon ico ico-loop"></span><span class="ni-text">القرارات بالتمرير</span></div>
+      <div class="nav-item" id="navManagerDecisions" style="display:none" onclick="go('managerdecisions',this)"><span class="ni-icon ico ico-person"></span><span class="ni-text">سجل قرارات المدير</span></div>
+      <div class="nav-item" id="navIndicatorsOld" onclick="go('indicators',this)"><span class="ni-icon ico ico-coin"></span><span class="ni-text">التقرير المالي</span></div>
     </div>
   </div>
   <div class="nav-group" id="navg-generalassembly">
@@ -419,7 +419,7 @@ window.hwkmLoadHeavyLibs = function(){
     </div>
     <div class="nav-group-children collapsed" id="grp-generalassembly-children">
       <div class="nav-item" id="navAgmOld" onclick="go('agm',this)"><span class="ni-icon ico ico-handshake"></span><span class="ni-text" id="agmNavLabel">الجمعيات العامة</span></div>
-      <div class="nav-item" id="navOwnerDecisions" style="display:none" onclick="go('ownerdecisions',this)"><span class="ni-icon ico ico-signature"></span><span class="ni-text">قرارات المالك</span></div>
+      <div class="nav-item" id="navOwnerDecisions" style="display:none" onclick="go('ownerdecisions',this)"><span class="ni-icon ico ico-crown"></span><span class="ni-text">قرارات المالك</span></div>
       <div class="nav-item" id="navAnnouncements" style="display:none" onclick="go('announcements',this)"><span class="ni-icon ico ico-megaphone"></span><span class="ni-text">الإعلانات (تداول)</span></div>
       <div class="nav-item" onclick="go('shareholders',this)"><span class="ni-icon ico ico-idcard"></span><span class="ni-text" id="shareholdersNavLabel">سجل المساهمين</span></div>
       <div class="nav-item" onclick="go('voting',this)"><span class="ni-icon ico ico-ballot"></span><span class="ni-text">التصويت الإلكتروني</span><div class="pulse"></div></div>
@@ -430,14 +430,14 @@ window.hwkmLoadHeavyLibs = function(){
       <span class="ni-icon ico ico-shield"></span><span class="nav-group-label">الحوكمة</span><span class="ico ico-chevron" onclick="event.stopPropagation();toggleNavGroup('governance')"></span>
     </div>
     <div class="nav-group-children collapsed" id="grp-governance-children">
-      <div class="nav-item" onclick="go('governance',this)"><span class="ni-icon ico ico-columns"></span><span class="ni-text">السياسات</span></div>
+      <div class="nav-item" onclick="go('governance',this)"><span class="ni-icon ico ico-policy"></span><span class="ni-text">السياسات</span></div>
       <div class="nav-item" onclick="go('structure',this)"><span class="ni-icon ico ico-tree"></span><span class="ni-text">الهيكل التنظيمي</span><span class="ni-badge red" id="structureNavBadge" style="display:none"></span></div>
-      <div class="nav-item" onclick="go('procedures',this)"><span class="ni-icon ico ico-key"></span><span class="ni-text">الإجراءات</span></div>
+      <div class="nav-item" onclick="go('procedures',this)"><span class="ni-icon ico ico-procedure"></span><span class="ni-text">الإجراءات</span></div>
       <div class="nav-item" onclick="go('relatedparty',this)"><span class="ni-icon ico ico-handshake"></span><span class="ni-text">الأطراف ذات العلاقة</span></div>
-      <div class="nav-item" onclick="go('permissions',this)"><span class="ni-icon ico ico-key"></span><span class="ni-text">الصلاحيات</span><span class="ni-badge red" id="permissionsNavBadge" style="display:none"></span></div>
-      <div class="nav-item" onclick="go('perf',this)"><span class="ni-icon ico ico-ruler"></span><span class="ni-text">تقييم الأداء</span></div>
-      <div class="nav-item" onclick="go('reports',this)"><span class="ni-icon ico ico-trending"></span><span class="ni-text">التقارير</span></div>
-      <div class="nav-item" onclick="go('govassess',this)"><span class="ni-icon ico ico-compass"></span><span class="ni-text">فعالية الحوكمة</span></div>
+      <div class="nav-item" onclick="go('permissions',this)"><span class="ni-icon ico ico-access"></span><span class="ni-text">الصلاحيات</span><span class="ni-badge red" id="permissionsNavBadge" style="display:none"></span></div>
+      <div class="nav-item" onclick="go('perf',this)"><span class="ni-icon ico ico-gauge"></span><span class="ni-text">تقييم الأداء</span></div>
+      <div class="nav-item" onclick="go('reports',this)"><span class="ni-icon ico ico-barchart"></span><span class="ni-text">التقارير</span></div>
+      <div class="nav-item" onclick="go('govassess',this)"><span class="ni-icon ico ico-target"></span><span class="ni-text">فعالية الحوكمة</span></div>
     </div>
   </div>
   <div class="nav-group" id="navg-riskcontrol">
@@ -447,7 +447,7 @@ window.hwkmLoadHeavyLibs = function(){
     <div class="nav-group-children collapsed" id="grp-riskcontrol-children">
       <div class="nav-item" onclick="go('risks',this)"><span class="ni-icon ico ico-warning"></span><span class="ni-text">إدارة المخاطر</span></div>
       <div class="nav-item" onclick="go('audit',this)"><span class="ni-icon ico ico-search"></span><span class="ni-text">التدقيق الداخلي</span></div>
-      <div class="nav-item" onclick="go('compliance',this)"><span class="ni-icon ico ico-check"></span><span class="ni-text">الالتزام التنظيمي</span></div>
+      <div class="nav-item" onclick="go('compliance',this)"><span class="ni-icon ico ico-shieldcheck"></span><span class="ni-text">الالتزام التنظيمي</span></div>
     </div>
   </div>
   <div class="nav-group" id="navg-archiving">
