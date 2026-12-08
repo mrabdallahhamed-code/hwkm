@@ -68,7 +68,8 @@ function autoRefreshTick(force){
     if(ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
     if(AUTO_REFRESH_SKIP_PAGES.includes(currentPageId)) return;
     __lastAutoRefresh = Date.now();
-    reloadCurrentPageData();
+    window.__hwkmBgRefresh = true;   // تحديث خلفي: لا تُخفى اللوحة أثناءه
+    try{ reloadCurrentPageData(); } finally { window.__hwkmBgRefresh = false; }
   }catch(e){}
 }
 setInterval(() => autoRefreshTick(false), 40000);

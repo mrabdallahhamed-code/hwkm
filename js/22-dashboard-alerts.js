@@ -733,7 +733,7 @@ async function loadDashboard(){
   /* الأرقام والبطاقات تُخفى حتى تكتمل كلها ثم تظهر معًا (بدل أن تظهر رقمًا بعد رقم)؛ ولا تُخفى أكثر من 3.5 ثانية مهما حدث */
   const __dashPg = document.getElementById("p-dashboard");
   const __dashReveal = function(){ if(__dashPg) __dashPg.classList.remove("dash-loading"); };
-  if(__dashPg){ __dashPg.classList.add("dash-loading"); clearTimeout(window.__dashRevealT); window.__dashRevealT = setTimeout(__dashReveal, 3500); }
+  if(__dashPg && !window.__hwkmBgRefresh){ __dashPg.classList.add("dash-loading"); clearTimeout(window.__dashRevealT); window.__dashRevealT = setTimeout(__dashReveal, 3500); }
   const __alertsP = Promise.resolve(renderGovAlertsPanel()).catch(function(){}); // التنبيهات مستقلة: فشلها أو بطؤها لا يعطّل بقية اللوحة (يُكشف عنها بعد 3.5 ثانية كحد أقصى)
   const [meetingsRes, risksRes, complianceRes, membersRes, committeesRes, signingRes, policiesRes, auditRes, govAssessRes] = await Promise.all([
     sb.from("meetings").select("*").eq("company_id", currentCompanyId),

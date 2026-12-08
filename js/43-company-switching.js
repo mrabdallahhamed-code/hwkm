@@ -103,6 +103,7 @@ function reloadCurrentPageData(){
   if(id==='platformdashboard' || id==='platformcompanies') loadPlatformDashboard();
   if(id==='platformusers') loadPlatformUsers();
   if(id==='platformactivity') loadPlatformActivity();
+  if(id==='explorers') loadExplorers();
 }
 
 
