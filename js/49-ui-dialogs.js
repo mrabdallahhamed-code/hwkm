@@ -245,6 +245,7 @@ function toggleNavGroup(id){
     if(h === header) return;
     h.classList.add('collapsed'); const c = document.getElementById(h.id + '-children'); if(c) c.classList.add('collapsed');
   });
+  if(id==='home') window.__homeOpenedByUser = opening;
   header.classList.toggle('collapsed', !opening);
   children.classList.toggle('collapsed', !opening);
 }
@@ -274,7 +275,7 @@ function syncNavOpen(){
   else { const act = root.querySelector('.nav-item.active'); const ch = act && act.closest('.nav-group-children'); if(ch) gid = ch.id.replace(/^grp-/,'').replace(/-children$/,''); }
   if(!gid) return;
   root.querySelectorAll('.nav-group-header').forEach(h => {
-    const id = h.id.replace(/^grp-/,''); const c = document.getElementById(h.id + '-children'); const open = id === gid;
+    const id = h.id.replace(/^grp-/,''); const c = document.getElementById(h.id + '-children'); const open = id === gid && !(gid === 'home' && !window.__homeOpenedByUser);   // الرئيسية تبقى مطوية عند الدخول إلا إن فتحها المستخدم
     h.classList.toggle('collapsed', !open); if(c) c.classList.toggle('collapsed', !open); h.classList.toggle('has-active', open);
   });
 }
