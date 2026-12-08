@@ -844,7 +844,7 @@ async function loadDashboard(){
         const badge = isEmergency ? '<span class="badge urgent">طارئ</span>' : '<span class="badge done">مؤكد</span>';
         return `<div class="meet-item">
           <div class="meet-dt"><div class="meet-day">${d.getDate()}</div><div class="meet-mon">${AR_MONTHS[d.getMonth()]}</div></div>
-          <div class="meet-info"><div class="meet-name">${orgEsc(m.title||"")}</div><div class="meet-meta"><span class="ico-i ico-pin"></span>${m.method||"—"}${m.meeting_time?(' · '+m.meeting_time):''} · ${m.meeting_type||""}</div></div>
+          <div class="meet-info"><div class="meet-name">${orgEsc(m.title||"")}</div><div class="meet-meta"><span class="ico-i ico-pin"></span>${orgEsc(m.method||"—")}${m.meeting_time?(' · '+m.meeting_time):''} · ${orgEsc(m.meeting_type||"")}</div></div>
           ${badge}
         </div>`;
       }).join("");

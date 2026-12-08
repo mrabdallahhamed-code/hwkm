@@ -53,7 +53,7 @@ async function loadAuditAdmin(){
     <td>${orgEsc(r.client_name||"—")}</td>
     <td>${svcNameById[r.service_type_id]||"—"}</td>
     <td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>
-    <td><span style="color:${AUDIT_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${r.status}</span></td>
+    <td><span style="color:${AUDIT_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${orgEsc(r.status)}</span></td>
     <td style="font-size:11px">${orgEsc(r.assigned_reviewer_email||"— غير مكلَّف —")}</td>
     <td><button class="btn-xs primary" onclick="event.stopPropagation();openAuditAdminDetail(${r.id})">إدارة</button></td>
   </tr>`).join("");
@@ -207,7 +207,7 @@ async function openAuditAdminDetail(requestId){
 
   const findingsHtml = (findings||[]).length ? findings.map(f => `<div style="background:var(--offwhite);border-radius:8px;padding:10px;margin-bottom:8px">
     <div style="font-size:12px;color:var(--dark)">${orgEsc(f.finding_text)}</div>
-    <div style="font-size:10.5px;color:var(--gray3);margin-top:4px">المسؤول: ${orgEsc(f.responsible_person||"—")} · الموعد: ${f.target_date||"—"}</div>
+    <div style="font-size:10.5px;color:var(--gray3);margin-top:4px">المسؤول: ${orgEsc(f.responsible_person||"—")} · الموعد: ${orgEsc(f.target_date||"—")}</div>
     ${f.client_response ? `<div style="font-size:11px;color:var(--teal);margin-top:6px"><b>رد العميل:</b> ${orgEsc(f.client_response)}</div>` : '<div style="font-size:10px;color:var(--gray3);margin-top:4px">بانتظار رد العميل.</div>'}
     ${canWork ? `<div style="display:flex;gap:6px;margin-top:6px;align-items:center">
       <select class="fs" style="font-size:11px;padding:4px" onchange="updateFindingStatus(${f.id},this.value,${requestId})">
@@ -256,7 +256,7 @@ async function openAuditAdminDetail(requestId){
     </div></div>` : ""}
     <div class="sec-title" style="font-size:13px;margin-top:16px"><span class="ico-i ico-document"></span>التقرير النهائي (ملف مرفوع)</div>
     <div class="card"><div class="card-body">
-      ${r.final_report_url ? `<a href="${r.final_report_url}" target="_blank" style="font-size:12px;color:var(--green);font-weight:700"><span class="ico-i ico-document"></span>عرض التقرير المرفوع</a>` : '<div style="font-size:11px;color:var(--gray3);margin-bottom:8px">لم يُرفع ملف تقرير بعد.</div>'}
+      ${r.final_report_url ? `<a href="${hwkmSafeUrl(r.final_report_url)}" target="_blank" style="font-size:12px;color:var(--green);font-weight:700"><span class="ico-i ico-document"></span>عرض التقرير المرفوع</a>` : '<div style="font-size:11px;color:var(--gray3);margin-bottom:8px">لم يُرفع ملف تقرير بعد.</div>'}
       ${canWork ? `<input type="file" class="fi" id="aad-report-file" style="margin-top:8px"/>
       <button class="btn-xs primary" style="margin-top:6px" onclick="uploadFinalAuditReport(${requestId})">رفع الملف وحفظ نتيجة المراجعة</button>` : ""}
     </div></div>

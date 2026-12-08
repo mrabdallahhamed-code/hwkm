@@ -160,7 +160,7 @@ function renderGaTracker(){
       <div style="font-size:10.5px;color:var(--gray3);margin-bottom:6px">المعيار: ${gaEsc(a.criterion_label||a.criterion_key)}</div>
       <div style="font-size:11px;color:var(--gray3);display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px">
         <span>المنفّذ: ${gaEsc(gaName(a.executor_email))}</span><span>المراقب: ${gaEsc(gaName(a.monitor_email))}</span><span>المعتمِد: ${gaEsc(gaName(a.approver_email))}</span>
-        <span>الموعد: ${a.target_date||"غير محدَّد"}</span>${gaIsOverdue(a) ? '<span style="color:var(--red);font-weight:800">متأخر</span>' : ""}
+        <span>الموعد: ${orgEsc(a.target_date||"غير محدَّد")}</span>${gaIsOverdue(a) ? '<span style="color:var(--red);font-weight:800">متأخر</span>' : ""}
       </div>
       <button class="btn-xs ${a.status!=='مغلق' && gaMyPending(a) ? 'gold' : 'primary'}" onclick="gaOpen(${a.id})">${a.status!=='مغلق' && gaMyPending(a) ? 'مطلوب منك' : 'فتح'}</button>
     </div>`;

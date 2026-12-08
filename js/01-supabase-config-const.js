@@ -1,5 +1,8 @@
 /* دالة تنظيف النصوص تُعرَّف مبكرًا حتى لا تفشل الشاشات التي تُحمَّل قبل ملف التوقيع (js/10) */
 function orgEsc(v){ return String(v ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
+
+// يقبل روابط https وhttp وصور data فقط؛ أي بروتوكول آخر (مثل javascript:) يتحول إلى "#". يُستخدم داخل href وsrc.
+function hwkmSafeUrl(v){ const u = String(v ?? "").trim(); return /^(https?:\/\/|data:image\/(png|jpe?g|gif|webp);base64,)/i.test(u) ? orgEsc(u) : "#"; }
 /* ══════════ SUPABASE CONFIG ══════════ */
 const SUPABASE_URL = "https://omddnkofsdtwfjkxdktt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_SbHWC7JAuyvXypZyJeiWkg_I9Y4gjbj";

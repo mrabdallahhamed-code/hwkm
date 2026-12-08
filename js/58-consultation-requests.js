@@ -93,10 +93,10 @@ async function loadConsultRequests(role){
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
           <div>
             <div style="font-weight:800;font-size:13px;color:var(--dark)">${orgEsc(r.category||"")} <span style="font-size:11px;color:var(--gray3);font-weight:600">— طلب #${r.id}</span></div>
-            <div style="font-size:12px;color:var(--gray3);margin-top:3px">${r.details||""}</div>
+            <div style="font-size:12px;color:var(--gray3);margin-top:3px">${orgEsc(r.details||"")}</div>
             <div style="font-size:10.5px;color:var(--gray3);margin-top:4px">مقدَّم من: ${orgEsc(r.requested_by_name||"—")} · ${r.created_at ? new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory') : ''}</div>
           </div>
-          <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;background:${st.bg};color:${st.color}">${r.status}</span>
+          <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;background:${st.bg};color:${st.color}">${orgEsc(r.status)}</span>
         </div>
         ${actionHtml}
         ${editDeleteHtml}

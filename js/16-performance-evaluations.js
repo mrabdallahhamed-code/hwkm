@@ -433,10 +433,10 @@ async function renderPerfReviewForm(ev){
   body.innerHTML = `<div style="border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(10,22,40,0.08);border:1px solid var(--gray1);max-width:640px">
     <div style="background:linear-gradient(135deg,var(--primary),var(--accent));padding:16px;color:#fff">
       <div style="font-weight:900;font-size:15px">${orgEsc(ev.entity_name||"")}</div>
-      <div style="font-size:11px;opacity:0.85;margin-top:2px">${evaluated_role||ev.entity_type||""} · الفترة: ${ev.period||""}</div>
+      <div style="font-size:11px;opacity:0.85;margin-top:2px">${evaluated_role||ev.entity_type||""} · الفترة: ${orgEsc(ev.period||"")}</div>
     </div>
     <div style="padding:16px;background:#fff">
-      ${ev.auto_context_note ? `<div style="background:#FEF3E2;border-right:3px solid var(--gold);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:11.5px;color:var(--dark);white-space:pre-line;line-height:1.7"><b>مؤشرات آلية من النظام (لا تُصوَّت عليها):</b>\n${ev.auto_context_note}</div>` : ""}
+      ${ev.auto_context_note ? `<div style="background:#FEF3E2;border-right:3px solid var(--gold);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:11.5px;color:var(--dark);white-space:pre-line;line-height:1.7"><b>مؤشرات آلية من النظام (لا تُصوَّت عليها):</b>\n${orgEsc(ev.auto_context_note)}</div>` : ""}
       ${alreadySubmitted ? `<div style="background:#E8F8EF;border-radius:8px;padding:12px;text-align:center;color:var(--green);font-weight:700;font-size:12.5px;margin-bottom:14px"><span class="ico-i ico-check"></span>تم إرسال تقييمك — غير قابل للتعديل.</div>` : ""}
       ${criteria.map((crit,idx) => {
         const mine = mineByCriterion[crit];
@@ -488,7 +488,7 @@ async function renderPerfResultsDetail(ev, isAdmin){
     : "";
 
   body.innerHTML = `<div class="card" style="max-width:640px">
-    <div class="card-head"><span class="card-title">${orgEsc(ev.entity_name||"")} <span style="font-size:11px;color:var(--gray3);font-weight:600">— ${ev.period||""}</span></span>${ev.status==="مكتمل"?'<span class="badge done">مكتمل</span>':'<span class="badge pending">مفتوح للتقييم</span>'}</div>
+    <div class="card-head"><span class="card-title">${orgEsc(ev.entity_name||"")} <span style="font-size:11px;color:var(--gray3);font-weight:600">— ${orgEsc(ev.period||"")}</span></span>${ev.status==="مكتمل"?'<span class="badge done">مكتمل</span>':'<span class="badge pending">مفتوح للتقييم</span>'}</div>
     <div class="card-body">
       ${bars || '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:10px">لا توجد تقييمات مسجّلة من الأعضاء بعد.</div>'}
       ${autoBars ? `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--gray1)">

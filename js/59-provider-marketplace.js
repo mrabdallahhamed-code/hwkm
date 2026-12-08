@@ -217,7 +217,7 @@ async function loadAllRequestsHistory(isPlatformOwner){
         <td>${companyNameById[r.company_id]||"—"}</td>
         <td>${orgEsc(provider ? provider.entity_name : "—")}</td>
         <td>${r.created_at ? new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory') : "—"}</td>
-        <td>${r.status||"—"}</td>
+        <td>${orgEsc(r.status||"—")}</td>
         <td><button class="btn-xs primary" onclick="event.stopPropagation();openServiceTrackingModal(${r.id})"><span class="ico-i ico-search"></span>تتبع/توجيه</button></td>
       </tr>`;
     }).join("");
@@ -249,7 +249,7 @@ async function loadAllRequestsHistory(isPlatformOwner){
       <td>${r.kind}</td>
       <td>${r.label}</td>
       <td>${r.date ? new Date(r.date).toLocaleDateString('ar-SA-u-ca-gregory') : "—"}</td>
-      <td>${r.status||"—"}</td>
+      <td>${orgEsc(r.status||"—")}</td>
       <td><button class="btn-xs primary" onclick="event.stopPropagation();${r.kind==='استشارة'?`openConsultDetailModal(${r.id})`:`openServiceTrackingModal(${r.id})`}">${btnLabel}</button></td>
     </tr>`;
   }).join("");
@@ -261,12 +261,12 @@ function openConsultDetailModal(id){
   if(!r){ box.innerHTML = '<div style="color:var(--gray3)">تعذّر إيجاد تفاصيل هذا الطلب.</div>'; openM("m-consult-detail"); return; }
   box.innerHTML = `
     <div><b>الفئة:</b> ${orgEsc(r.category||"—")}</div>
-    <div><b>التفاصيل:</b> ${r.details||"—"}</div>
+    <div><b>التفاصيل:</b> ${orgEsc(r.details||"—")}</div>
     <div><b>مقدَّم من:</b> ${orgEsc(r.requested_by_name||"—")}</div>
-    <div><b>الحالة:</b> ${r.status||"—"}</div>
+    <div><b>الحالة:</b> ${orgEsc(r.status||"—")}</div>
     ${r.quote_amount ? `<div><b>عرض السعر:</b> ${Number(r.quote_amount).toLocaleString('ar-SA-u-ca-gregory')} ريال${r.quote_notes?(' — '+r.quote_notes):''}</div>` : ""}
-    ${r.quoted_by ? `<div><b>قدَّم العرض:</b> ${r.quoted_by}</div>` : ""}
-    ${r.decision_by ? `<div><b>القرار من:</b> ${r.decision_by}${r.decision_at ? (' — '+new Date(r.decision_at).toLocaleDateString('ar-SA-u-ca-gregory')) : ''}</div>` : ""}
+    ${r.quoted_by ? `<div><b>قدَّم العرض:</b> ${orgEsc(r.quoted_by)}</div>` : ""}
+    ${r.decision_by ? `<div><b>القرار من:</b> ${orgEsc(r.decision_by)}${r.decision_at ? (' — '+new Date(r.decision_at).toLocaleDateString('ar-SA-u-ca-gregory')) : ''}</div>` : ""}
   `;
   openM("m-consult-detail");
 }

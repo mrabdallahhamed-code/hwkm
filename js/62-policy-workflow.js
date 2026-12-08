@@ -81,7 +81,7 @@ async function loadPolicyApprovalStatus(policyId, containerId){
   if(!current){ box.innerHTML = ""; return; }
   if(current.status === "مكتملة" || current.status === "مرفوضة"){
     const isDone = current.status === "مكتملة";
-    box.innerHTML = `<span onclick="openGovernanceApprovalModal(${current.id})" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px;background:${isDone?'#E8F8EF':'#FBEAEA'};color:${isDone?'var(--green)':'var(--red)'};border:1.5px solid ${isDone?'var(--green)':'var(--red)'}"><span class="ico ico-${isDone?'check':'xcircle'}" style="width:13px;height:13px"></span>${current.status}</span>`;
+    box.innerHTML = `<span onclick="openGovernanceApprovalModal(${current.id})" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px;background:${isDone?'#E8F8EF':'#FBEAEA'};color:${isDone?'var(--green)':'var(--red)'};border:1.5px solid ${isDone?'var(--green)':'var(--red)'}"><span class="ico ico-${isDone?'check':'xcircle'}" style="width:13px;height:13px"></span>${orgEsc(current.status)}</span>`;
     return;
   }
   const deadlineDays = Number(currentCompanyPolicyDeadlineDays ?? 14);
@@ -91,7 +91,7 @@ async function loadPolicyApprovalStatus(policyId, containerId){
   const deadlineNote = isLate
     ? `<span style="font-size:10.5px;color:var(--red);font-weight:800">متأخرة ${Math.abs(daysLeft)} يوم</span>`
     : `<span style="font-size:10.5px;color:var(--gray3)">متبقٍ ${daysLeft} يوم</span>`;
-  box.innerHTML = `<span onclick="openGovernanceApprovalModal(${current.id})" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:800;padding:6px 12px;border-radius:20px;background:#FEF3E2;color:var(--gold);border:1.5px solid var(--gold)"><span class="ico ico-dot" style="width:11px;height:11px"></span>${current.status}</span> ${deadlineNote}`;
+  box.innerHTML = `<span onclick="openGovernanceApprovalModal(${current.id})" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:800;padding:6px 12px;border-radius:20px;background:#FEF3E2;color:var(--gold);border:1.5px solid var(--gold)"><span class="ico ico-dot" style="width:11px;height:11px"></span>${orgEsc(current.status)}</span> ${deadlineNote}`;
 }
 
 async function savePolicy(){

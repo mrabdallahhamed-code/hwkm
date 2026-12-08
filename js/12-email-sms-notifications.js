@@ -230,7 +230,7 @@ async function sendInvitationToShareholders(meetingId){
       <div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;padding:20px">
         <h2 style="color:#1A3A6B"><span class="ico-i ico-send"></span>دعوة لحضور ${orgEsc(m.title||"الجمعية العامة")}</h2>
         <p>عزيزي/عزيزتي ${orgEsc(s.name||"")}،</p>
-        <p>يتشرف مجلس إدارة ${orgEsc(company?.name||"الشركة")} بدعوتكم لحضور ${orgEsc(m.title||"الجمعية العامة")} ${m.agm_type||""}، والمنعقدة ${m.method||""} بتاريخ ${m.meeting_date||""} الساعة ${m.meeting_time||""}.</p>
+        <p>يتشرف مجلس إدارة ${orgEsc(company?.name||"الشركة")} بدعوتكم لحضور ${orgEsc(m.title||"الجمعية العامة")} ${orgEsc(m.agm_type||"")}، والمنعقدة ${orgEsc(m.method||"")} بتاريخ ${orgEsc(m.meeting_date||"")} الساعة ${orgEsc(m.meeting_time||"")}.</p>
         ${invitationLink ? `<p><a href="${invitationLink}" target="_blank"><span class="ico-i ico-document"></span>عرض نص الدعوة الرسمية (PDF)</a></p>` : ""}
         ${listedLink ? `<p>لم تسجّل حسابك بالمنصة بعد؟ <a href="${listedLink}" target="_blank">سجّل كمساهم من هنا</a> لتتمكن من التصويت إلكترونيًا.</p>` : ""}
         <p style="color:#8B95A5;font-size:12px;margin-top:20px">هذه رسالة تلقائية من منصّة حوكم.</p>
@@ -256,8 +256,8 @@ async function sendMeetingReminderEmails(meetingId){
     <div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;padding:20px">
       <h2 style="color:#1A3A6B"><span class="ico-i ico-calendar"></span>تذكير باجتماع قادم</h2>
       <p><b>العنوان:</b> ${orgEsc(m.title||"")}</p>
-      <p><b>التاريخ:</b> ${m.meeting_date||"—"} &nbsp; <b>الوقت:</b> ${m.meeting_time||"—"}</p>
-      <p><b>الطريقة:</b> ${m.method||"—"}</p>
+      <p><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")} &nbsp; <b>الوقت:</b> ${orgEsc(m.meeting_time||"—")}</p>
+      <p><b>الطريقة:</b> ${orgEsc(m.method||"—")}</p>
       <p style="color:#8B95A5;font-size:12px;margin-top:20px">هذه رسالة تلقائية من منصّة حوكم.</p>
     </div>`;
 

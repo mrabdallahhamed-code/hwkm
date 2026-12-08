@@ -223,11 +223,11 @@ function renderPoliciesFiltered(){
         </div>
         <div class="pcard-type">${orgEsc(p.policy_type||"—")}${p.approval_level === "جمعية عامة" ? ' · <span style="color:var(--gold)">تحتاج الجمعية العامة</span>' : p.approval_level === "داخلية" ? ' · داخلية' : ""}</div>
         <div class="pcard-dates">
-          <div><small>رُفعت</small><b>${p.submission_date||"—"}</b></div>
+          <div><small>رُفعت</small><b>${orgEsc(p.submission_date||"—")}</b></div>
           ${p.approval_date
-            ? `<div><small>اعتُمدت</small><b style="color:var(--green)">${p.approval_date}</b></div>`
+            ? `<div><small>اعتُمدت</small><b style="color:var(--green)">${orgEsc(p.approval_date)}</b></div>`
             : `<div><small>متوقّع</small><b>${p.target_approval_date||"—"}</b></div>`}
-          <div><small>المراجعة</small><b>${p.review_date||"—"}</b></div>
+          <div><small>المراجعة</small><b>${orgEsc(p.review_date||"—")}</b></div>
         </div>
         <div class="pcard-actions">
           ${downloadBtn(p.file_url)}

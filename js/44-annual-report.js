@@ -235,7 +235,7 @@ async function loadReportsPage(){
   const riskBox = document.getElementById("rep-risks-list");
   if(riskBox){
     riskBox.innerHTML = risks.length ? `<table class="tbl"><thead><tr><th>الخطر</th><th>الفئة</th><th>التأثير</th><th>الاحتمالية</th><th>الحالة</th></tr></thead><tbody>
-      ${risks.map(r => `<tr><td>${orgEsc(r.risk_name||"")}</td><td>${orgEsc(r.category||"—")}</td><td>${r.impact||"—"}</td><td>${r.probability!=null?r.probability+'%':'—'}</td><td>${r.status||"—"}</td></tr>`).join("")}
+      ${risks.map(r => `<tr><td>${orgEsc(r.risk_name||"")}</td><td>${orgEsc(r.category||"—")}</td><td>${r.impact||"—"}</td><td>${r.probability!=null?r.probability+'%':'—'}</td><td>${orgEsc(r.status||"—")}</td></tr>`).join("")}
     </tbody></table>` : '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:10px">لا توجد مخاطر مسجّلة بعد.</div>';
   }
 
@@ -266,7 +266,7 @@ async function loadReportsPage(){
     otherBox.innerHTML = rows.map(r => {
       const badge = r.ok===null ? '<span class="badge info">مرجع</span>' : (r.ok ? '<span class="badge done">جيد ✅</span>' : '<span class="badge pending">يحتاج متابعة</span>');
       return `<tr>
-        <td>${orgEsc(r.title)}</td><td>${r.type}</td><td style="font-size:12px;color:var(--gray3)">${r.summary}</td>
+        <td>${orgEsc(r.title)}</td><td>${r.type}</td><td style="font-size:12px;color:var(--gray3)">${orgEsc(r.summary)}</td>
         <td>${badge}</td>
         <td><button class="btn-xs primary" onclick="go('${r.page}',null)"><span class="ico-i ico-document"></span>عرض التفاصيل</button></td>
       </tr>`;
@@ -332,7 +332,7 @@ async function generateAnnualReportPDF(){
     return `<tr><td>${orgEsc(c.committee_name||"")}</td><td>${orgEsc(c.chairman_name||"—")}</td><td>${memberIds.length}</td><td>${cMeetings.length}</td><td>${avgPct!=null?avgPct+'%':'—'}</td></tr>`;
   }).join("") || '<tr><td colspan="5">لا توجد لجان مسجّلة.</td></tr>';
 
-  const riskRows = risks.map(r => `<tr><td>${orgEsc(r.risk_name||"")}</td><td>${orgEsc(r.category||"—")}</td><td>${r.impact||"—"}</td><td>${r.probability!=null?r.probability+'%':'—'}</td><td>${r.status||"—"}</td></tr>`).join("")
+  const riskRows = risks.map(r => `<tr><td>${orgEsc(r.risk_name||"")}</td><td>${orgEsc(r.category||"—")}</td><td>${r.impact||"—"}</td><td>${r.probability!=null?r.probability+'%':'—'}</td><td>${orgEsc(r.status||"—")}</td></tr>`).join("")
     || '<tr><td colspan="5">لا توجد مخاطر مسجّلة.</td></tr>';
 
   const decisionsList = decisionsThisYear.length

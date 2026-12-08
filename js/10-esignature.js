@@ -61,7 +61,7 @@ async function loadSigning(){
           return `<div class="card">
             <div class="card-body">
               <div style="font-weight:800;font-size:13.5px;color:var(--dark);margin-bottom:2px">${orgEsc(s.document_name||"")}</div>
-              <div style="font-size:11px;color:var(--gray3);margin-bottom:10px">${s.doc_type||"—"} ${s.due_date?(' · موعد: '+s.due_date):''}</div>
+              <div style="font-size:11px;color:var(--gray3);margin-bottom:10px">${orgEsc(s.doc_type||"—")} ${s.due_date?(' · موعد: '+s.due_date):''}</div>
               <div style="background:var(--gray1);border-radius:3px;height:5px;overflow:hidden;margin-bottom:6px">
                 <div style="background:var(--gold);height:100%;width:${pct}%"></div>
               </div>
@@ -100,17 +100,17 @@ function renderSigningArchiveTable(){
     const total = s.signers_total || 0;
     const isComplete = total>0 && signed.length >= total;
     const statusBadge = isComplete ? '<span class="badge done"><span class="ico-i ico-check" style="margin-left:3px"></span>مكتمل</span>' : '<span class="badge pending">قيد التوقيع</span>';
-    const fileLink = s.file_url ? `<a href="${s.file_url}" target="_blank" rel="noopener" title="عرض الملف" style="color:var(--primary);margin-left:10px"><span class="ico ico-document" style="width:16px;height:16px"></span></a>` : "";
+    const fileLink = s.file_url ? `<a href="${hwkmSafeUrl(s.file_url)}" target="_blank" rel="noopener" title="عرض الملف" style="color:var(--primary);margin-left:10px"><span class="ico ico-document" style="width:16px;height:16px"></span></a>` : "";
     const primaryAction = isOfficialDoc
       ? (isComplete ? `<button class="btn-xs" style="background:#FEF3E2;color:var(--gold);border:1px solid var(--gold);border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer" onclick="applyCompanySealToDoc(${s.id})">إضافة الختم</button>`
                     : officialActionHTML(s, signed, window.__myEmailForSigning, false))
       : `<button class="btn-xs gold" onclick="generateSignedDocumentPDF(${s.id},this)">${isComplete ? "تحميل PDF" : "حالة التوقيع"}</button>`;
     return `<tr>
       <td>${fileLink}${orgEsc(s.document_name||"")}</td>
-      <td style="color:var(--gray3);font-size:12px">${s.doc_type||"—"}</td>
+      <td style="color:var(--gray3);font-size:12px">${orgEsc(s.doc_type||"—")}</td>
       <td style="font-size:12px">${signed.length}/${total||"?"}</td>
       <td>${statusBadge}</td>
-      <td style="color:var(--gray3);font-size:12px">${s.due_date||"—"}</td>
+      <td style="color:var(--gray3);font-size:12px">${orgEsc(s.due_date||"—")}</td>
       <td style="display:flex;gap:6px;align-items:center">${primaryAction}<button class="btn-xs" style="background:#FBEAEA;color:var(--red);border:none;border-radius:6px;padding:5px 8px;font-size:11px;cursor:pointer" onclick="deleteSigningDoc(${s.id})" title="حذف"><span class="ico ico-trash" style="width:13px;height:13px"></span></button></td>
     </tr>`;
   }).join("");

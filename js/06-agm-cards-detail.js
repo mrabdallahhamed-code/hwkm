@@ -56,10 +56,10 @@ async function loadShareholderAGMView(agmMeetings){
     curBox.innerHTML = current
       ? `<div class="mc q1" style="cursor:pointer" onclick="openShareholderAGMPopup(${current.id})">
           <div class="mc-bar"></div>
-          <div class="mc-type">جمعية عامة ${current.agm_type||"عادية"} · الحالية</div>
+          <div class="mc-type">جمعية عامة ${orgEsc(current.agm_type||"عادية")} · الحالية</div>
           <div class="mc-title">${orgEsc(current.title||"الجمعية العامة")}</div>
-          <div class="mc-detail"><span class="ico-i ico-calendar"></span>${current.meeting_date||"—"}${current.meeting_time?(" — الساعة "+current.meeting_time):""}</div>
-          <div class="mc-detail"><span class="ico-i ico-pin"></span>${current.method||"—"}</div>
+          <div class="mc-detail"><span class="ico-i ico-calendar"></span>${orgEsc(current.meeting_date||"—")}${current.meeting_time?(" — الساعة "+current.meeting_time):""}</div>
+          <div class="mc-detail"><span class="ico-i ico-pin"></span>${orgEsc(current.method||"—")}</div>
           <div class="mc-actions">
             <button class="btn-xs primary" style="width:100%" onclick="event.stopPropagation();openShareholderAGMPopup(${current.id})"><span class="ico-i ico-folder"></span>عرض التفاصيل</button>
           </div>
@@ -73,10 +73,10 @@ async function loadShareholderAGMView(agmMeetings){
       ? '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:16px;grid-column:1/-1">لا توجد جمعيات عامة أخرى قادمة حاليًا.</div>'
       : others.map(m => `<div class="mc q1" style="cursor:pointer" onclick="openShareholderAGMPopup(${m.id})">
           <div class="mc-bar"></div>
-          <div class="mc-type">جمعية عامة ${m.agm_type||"عادية"}</div>
+          <div class="mc-type">جمعية عامة ${orgEsc(m.agm_type||"عادية")}</div>
           <div class="mc-title">${orgEsc(m.title||"")}</div>
-          <div class="mc-detail"><span class="ico-i ico-calendar"></span>${m.meeting_date||"—"}${m.meeting_time?(" — الساعة "+m.meeting_time):""}</div>
-          <div class="mc-detail"><span class="ico-i ico-pin"></span>${m.method||"—"}</div>
+          <div class="mc-detail"><span class="ico-i ico-calendar"></span>${orgEsc(m.meeting_date||"—")}${m.meeting_time?(" — الساعة "+m.meeting_time):""}</div>
+          <div class="mc-detail"><span class="ico-i ico-pin"></span>${orgEsc(m.method||"—")}</div>
           <div class="mc-actions">
             <button class="btn-xs primary" style="width:100%" onclick="event.stopPropagation();openShareholderAGMPopup(${m.id})"><span class="ico-i ico-folder"></span>عرض التفاصيل</button>
           </div>
@@ -89,10 +89,10 @@ async function loadShareholderAGMView(agmMeetings){
       ? '<div class="sh-empty" style="grid-column:1/-1"><div class="sh-empty-icon"><span class="ico ico-archive" style="width:16px;height:16px"></span></div><div class="sh-empty-text">لا يوجد سجل جمعيات سابقة بعد.</div></div>'
       : past.map(m => `<div class="mc" style="cursor:pointer" onclick="openShareholderAGMPopup(${m.id})">
           <div class="mc-bar" style="background:linear-gradient(90deg,var(--gray2),var(--gray3))"></div>
-          <div class="mc-type">جمعية عامة ${m.agm_type||"عادية"} · منتهية</div>
+          <div class="mc-type">جمعية عامة ${orgEsc(m.agm_type||"عادية")} · منتهية</div>
           <div class="mc-title">${orgEsc(m.title||"الجمعية العامة")}</div>
-          <div class="mc-detail"><span class="ico-i ico-calendar"></span>${m.meeting_date||"—"}</div>
-          <div class="mc-detail"><span class="ico-i ico-pin"></span>${m.method||"—"}</div>
+          <div class="mc-detail"><span class="ico-i ico-calendar"></span>${orgEsc(m.meeting_date||"—")}</div>
+          <div class="mc-detail"><span class="ico-i ico-pin"></span>${orgEsc(m.method||"—")}</div>
           <div class="mc-actions">
             <button class="btn-xs" style="width:100%;background:var(--offwhite);color:var(--dark);border:1px solid var(--gray1)" onclick="event.stopPropagation();openShareholderAGMPopup(${m.id})"><span class="ico-i ico-folder"></span>عرض التفاصيل</button>
           </div>
@@ -115,7 +115,7 @@ async function shareholderAGMDetailHTML(m){
   else statusBadge = '<span class="badge pending">قادمة</span>';
 
   const linkHTML = (m.meeting_link && m.meeting_date >= todayStr)
-    ? `<a href="${m.meeting_link}" target="_blank" rel="noopener" class="btn btn-gold" style="width:100%;text-align:center;display:block;text-decoration:none;margin-bottom:14px"><span class="ico-i ico-link"></span>انضم للاجتماع الآن</a>`
+    ? `<a href="${hwkmSafeUrl(m.meeting_link)}" target="_blank" rel="noopener" class="btn btn-gold" style="width:100%;text-align:center;display:block;text-decoration:none;margin-bottom:14px"><span class="ico-i ico-link"></span>انضم للاجتماع الآن</a>`
     : "";
 
   const calendarHTML = m.meeting_date ? `<div style="display:flex;gap:6px;margin-bottom:16px">
@@ -127,8 +127,8 @@ async function shareholderAGMDetailHTML(m){
     ? `<div class="sh-doc-row">
         <div class="sh-doc-name"><span class="ico-i ico-send"></span>دعوة الجمعية (موقّعة)</div>
         <div style="display:flex;gap:6px;flex-shrink:0">
-          <a class="btn-xs" style="background:var(--gray1);color:var(--primary);border:none;border-radius:6px;padding:5px 12px;font-size:10.5px;cursor:pointer" href="${invitationDoc.file_url}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض</a>
-          <a class="btn-xs primary" href="${invitationDoc.file_url}" download style="border-radius:6px;padding:5px 12px;font-size:10.5px"><span class="ico-i ico-inbox"></span>تحميل</a>
+          <a class="btn-xs" style="background:var(--gray1);color:var(--primary);border:none;border-radius:6px;padding:5px 12px;font-size:10.5px;cursor:pointer" href="${hwkmSafeUrl(invitationDoc.file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض</a>
+          <a class="btn-xs primary" href="${hwkmSafeUrl(invitationDoc.file_url)}" download style="border-radius:6px;padding:5px 12px;font-size:10.5px"><span class="ico-i ico-inbox"></span>تحميل</a>
         </div>
       </div>`
     : `<div style="font-size:12px;color:var(--gray3);background:var(--offwhite);border-radius:8px;padding:10px 12px"><span class="ico-i ico-send"></span>دعوة الجمعية لم تُنشر بعد — ${invitationUnpublished ? 'ستظهر هنا فور إرسالها من إدارة الشركة.' : (invitationProgress ? `وُقّع ${invitationProgress.signed} من ${invitationProgress.total} توقيعات مطلوبة.` : 'لم تُنشأ الدعوة بعد.')} تابعونا قريبًا.</div>`;
@@ -137,8 +137,8 @@ async function shareholderAGMDetailHTML(m){
     ? supDocs.map(d => `<div class="sh-doc-row">
         <div class="sh-doc-name"><span class="ico-i ico-paperclip"></span>${orgEsc(d.document_name||"وثيقة")}</div>
         <div style="display:flex;gap:6px;flex-shrink:0">
-          <a class="btn-xs" style="background:var(--gray1);color:var(--primary);border:none;border-radius:6px;padding:5px 12px;font-size:10.5px;cursor:pointer" href="${d.file_url}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض</a>
-          <a class="btn-xs primary" href="${d.file_url}" download style="border-radius:6px;padding:5px 12px;font-size:10.5px"><span class="ico-i ico-inbox"></span>تحميل</a>
+          <a class="btn-xs" style="background:var(--gray1);color:var(--primary);border:none;border-radius:6px;padding:5px 12px;font-size:10.5px;cursor:pointer" href="${hwkmSafeUrl(d.file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض</a>
+          <a class="btn-xs primary" href="${hwkmSafeUrl(d.file_url)}" download style="border-radius:6px;padding:5px 12px;font-size:10.5px"><span class="ico-i ico-inbox"></span>تحميل</a>
         </div>
       </div>`).join("")
     : '<div style="font-size:11.5px;color:var(--gray3);padding:6px 0">لا توجد مرفقات داعمة حتى الآن.</div>';
@@ -210,10 +210,10 @@ function renderUpcomingAGMCards(upcoming){
     const fileCount = [m.agenda_file_url,m.invitation_file_url,m.minutes_file_url].filter(Boolean).length;
     return `<div class="mc q1" style="cursor:pointer" onclick="openAGMDetailModal(${m.id})">
       <div class="mc-bar"></div>
-      <div class="mc-type">جمعية عامة ${m.agm_type||"عادية"}</div>
+      <div class="mc-type">جمعية عامة ${orgEsc(m.agm_type||"عادية")}</div>
       <div class="mc-title">${orgEsc(m.title||"")}</div>
-      <div class="mc-detail"><span class="ico-i ico-calendar"></span>${m.meeting_date||"—"}${m.meeting_time ? (" — الساعة "+m.meeting_time) : ""}</div>
-      <div class="mc-detail"><span class="ico-i ico-pin"></span>${m.method||"—"}</div>
+      <div class="mc-detail"><span class="ico-i ico-calendar"></span>${orgEsc(m.meeting_date||"—")}${m.meeting_time ? (" — الساعة "+m.meeting_time) : ""}</div>
+      <div class="mc-detail"><span class="ico-i ico-pin"></span>${orgEsc(m.method||"—")}</div>
       ${m.notes ? `<div class="mc-detail"><span class="ico-i ico-edit"></span>${orgEsc(m.notes)}</div>` : ""}
       <div class="mc-actions">
         <button class="btn-xs primary" style="width:100%" onclick="event.stopPropagation();openAGMDetailModal(${m.id})"><span class="ico-i ico-folder"></span>عرض التفاصيل والملفات ${fileCount ? `(${fileCount})` : ''}</button>
@@ -251,7 +251,7 @@ async function renderPastAGMTable(past){
     const votedShares = Object.values(shareholders).reduce((a,b)=>a+b,0);
     const participation = totalShares ? pct(votedShares, totalShares) : "—";
     return `<tr style="cursor:pointer" onclick="openAGMDetailModal(${m.id})">
-      <td>${orgEsc(m.title||"")}</td><td>${m.meeting_date||"—"}</td><td>${m.agm_type||"عادية"}</td>
+      <td>${orgEsc(m.title||"")}</td><td>${orgEsc(m.meeting_date||"—")}</td><td>${orgEsc(m.agm_type||"عادية")}</td>
       <td>${participation}</td>
       <td><span class="badge done">مكتملة</span></td>
       <td><button class="btn-xs primary" onclick="event.stopPropagation();openAGMDetailModal(${m.id})"><span class="ico-i ico-folder"></span>التفاصيل</button></td>
@@ -332,7 +332,7 @@ async function loadTadawulResultsForm(meetingId){
   document.getElementById("agmView-tadawul-shares").value = m?.manual_attendee_shares ?? "";
   const box = document.getElementById("agmView-tadawulTopics");
   box.innerHTML = (topics||[]).map(t => `<div style="background:#fff;border-radius:8px;padding:8px;margin-bottom:6px">
-    <div style="font-size:11.5px;font-weight:700;margin-bottom:6px">${t.topic_text||t.topic||""}</div>
+    <div style="font-size:11.5px;font-weight:700;margin-bottom:6px">${orgEsc(t.topic_text||t.topic||"")}</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
       <div><label style="font-size:10px;color:var(--green)">% موافق</label><input type="number" min="0" max="100" class="fi" style="margin:0" id="tdw-yes-${t.id}" value="${t.manual_yes_pct ?? ''}"/></div>
       <div><label style="font-size:10px;color:var(--red)">% معارض</label><input type="number" min="0" max="100" class="fi" style="margin:0" id="tdw-no-${t.id}" value="${t.manual_no_pct ?? ''}"/></div>

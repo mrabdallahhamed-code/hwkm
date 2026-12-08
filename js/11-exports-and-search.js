@@ -342,7 +342,7 @@ function exportActivityLogPDF(){
   const dateNow = new Date().toLocaleDateString("ar-SA-u-ca-gregory");
   const rows = activityLogCache.map(a => `<tr>
     <td>${new Date(a.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td><td>${orgEsc(a.actor_name||a.actor_email||"—")}</td>
-    <td>${a.action_type||""} ${a.entity_type||""}</td><td>${a.entity_label||"—"}</td><td>${a.details||""}</td>
+    <td>${orgEsc(a.action_type||"")} ${orgEsc(a.entity_type||"")}</td><td>${orgEsc(a.entity_label||"—")}</td><td>${orgEsc(a.details||"")}</td>
   </tr>`).join("");
   w.document.open();
   w.document.write(`

@@ -10,12 +10,12 @@ function meetingCardHTML(m){
     <div class="mc-bar"></div>
     <div class="mc-type">${typeLabel}</div>
     <div class="mc-title">${orgEsc(m.title||"")}</div>
-    <div class="mc-detail"><span class="ico-i ico-calendar"></span>${m.meeting_date||"—"}${m.meeting_time ? (" — من "+m.meeting_time+(m.time_end?(" إلى "+m.time_end):"")) : ""}</div>
-    <div class="mc-detail"><span class="ico-i ico-pin"></span>${m.method||"—"}</div>
+    <div class="mc-detail"><span class="ico-i ico-calendar"></span>${orgEsc(m.meeting_date||"—")}${m.meeting_time ? (" — من "+m.meeting_time+(m.time_end?(" إلى "+m.time_end):"")) : ""}</div>
+    <div class="mc-detail"><span class="ico-i ico-pin"></span>${orgEsc(m.method||"—")}</div>
     ${m.notes ? `<div class="mc-detail"><span class="ico-i ico-edit"></span>${orgEsc(m.notes)}</div>` : ""}
     <div class="mc-actions">
       <button class="btn-xs primary" style="width:100%" onclick="event.stopPropagation();openMeetingDetailModal(${m.id})"><span class="ico-i ico-folder"></span>عرض التفاصيل</button>
-      ${m.meeting_link ? `<a class="btn-xs gold" style="width:100%;margin-top:6px;display:block;text-align:center;text-decoration:none" href="${m.meeting_link}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="ico-i ico-link"></span>انضم للاجتماع</a>` : ""}
+      ${m.meeting_link ? `<a class="btn-xs gold" style="width:100%;margin-top:6px;display:block;text-align:center;text-decoration:none" href="${hwkmSafeUrl(m.meeting_link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span class="ico-i ico-link"></span>انضم للاجتماع</a>` : ""}
     </div>
   </div>`;
 }
@@ -29,8 +29,8 @@ function meetingRequestCardHTML(r){
   return `<div class="mc pending" onclick="openMeetingRequestPopup(${r.id})">
     <span class="mc-pill${isOver?' over':''}">${isOver ? 'انتهت مهلة الرد' : 'بانتظار موافقة الأعضاء'}</span>
     <div class="mc-title">${orgEsc(r.title||"")}</div>
-    <div class="mc-detail"><span class="ico-i ico-calendar"></span>${r.proposed_date||"—"}${r.proposed_time ? (" — من "+r.proposed_time+(r.proposed_time_end?(" إلى "+r.proposed_time_end):"")) : ""}</div>
-    <div class="mc-detail"><span class="ico-i ico-pin"></span>${r.method||"—"}</div>
+    <div class="mc-detail"><span class="ico-i ico-calendar"></span>${orgEsc(r.proposed_date||"—")}${r.proposed_time ? (" — من "+orgEsc(r.proposed_time)+(r.proposed_time_end?(" إلى "+orgEsc(r.proposed_time_end)):"")) : ""}</div>
+    <div class="mc-detail"><span class="ico-i ico-pin"></span>${orgEsc(r.method||"—")}</div>
     ${deadlineDetail}
     <div class="mc-actions">
       ${isOver
@@ -47,9 +47,9 @@ function meetingRequestCardHTML(r){
 function pastMeetingCardHTML(m){
   return `<div class="mc" style="cursor:pointer" onclick="openMeetingDetailModal(${m.id})">
     <div class="mc-bar" style="background:linear-gradient(90deg,var(--gray2),var(--gray3))"></div>
-    <div class="mc-type">${m.meeting_type||""} · منتهٍ</div>
+    <div class="mc-type">${orgEsc(m.meeting_type||"")} · منتهٍ</div>
     <div class="mc-title">${orgEsc(m.title||"")}</div>
-    <div class="mc-detail"><span class="ico-i ico-calendar"></span>${m.meeting_date||"—"}</div>
+    <div class="mc-detail"><span class="ico-i ico-calendar"></span>${orgEsc(m.meeting_date||"—")}</div>
     <div class="mc-actions">
       <button class="btn-xs" style="width:100%;background:var(--offwhite);color:var(--dark);border:1px solid var(--gray1)" onclick="event.stopPropagation();openMeetingDetailModal(${m.id})"><span class="ico-i ico-folder"></span>عرض التفاصيل</button>
     </div>

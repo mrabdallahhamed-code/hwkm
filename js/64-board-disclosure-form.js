@@ -166,7 +166,7 @@ async function openDisclosureForm(){
 
   const banner = document.querySelector("#m-disclosure-form p");
   if(previous){
-    banner.innerHTML = `📝 لديك إفصاح سابق بتاريخ ${new Date(previous.created_at).toLocaleDateString('ar-SA-u-ca-gregory')} — الحالة: <b>${previous.status}</b>. عدّل ما يلزم أدناه ثم أرسل — سيُنشأ إفصاح جديد يحل محله للتوقيع، والسابق يبقى بالسجل.`;
+    banner.innerHTML = `📝 لديك إفصاح سابق بتاريخ ${new Date(previous.created_at).toLocaleDateString('ar-SA-u-ca-gregory')} — الحالة: <b>${orgEsc(previous.status)}</b>. عدّل ما يلزم أدناه ثم أرسل — سيُنشأ إفصاح جديد يحل محله للتوقيع، والسابق يبقى بالسجل.`;
     document.getElementById("df-capacity").value = previous.membership_capacity || "عضو تنفيذي";
     document.getElementById("df-appointment-nature").value = previous.appointment_nature || "مرشح بصفته مساهماً";
     document.getElementById("df-nominator-name").value = previous.nominating_shareholder_name || "";
@@ -550,9 +550,9 @@ async function buildMeetingMinutesHTML(meetingId){
       <p><b>الشركة:</b> ${companyName}</p>
       <p><b>رقم المحضر:</b> (${minuteNo})</p>
       <p><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-      <p><b>النوع:</b> ${m.meeting_type||"—"}</p>
-      <p><b>التاريخ:</b> ${m.meeting_date||"—"}${timeRange}</p>
-      <p><b>طريقة الانعقاد:</b> ${m.method||"—"}</p>
+      <p><b>النوع:</b> ${orgEsc(m.meeting_type||"—")}</p>
+      <p><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")}${timeRange}</p>
+      <p><b>طريقة الانعقاد:</b> ${orgEsc(m.method||"—")}</p>
 
       <h2>أولاً: الحضور والنصاب</h2>
       <p>النصاب المطلوب: <b>${threshold}%</b> (${Math.ceil(totalCount*threshold/100)} من ${totalCount}) — الحاضرون فعليًا: <b>${presentCount}/${totalCount}</b> (${pctPresent.toFixed(0)}%)</p>

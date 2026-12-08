@@ -42,8 +42,8 @@ async function loadMySupportTickets(){
   if(error || !data || data.length===0){ box.innerHTML = '<div style="font-size:11px;color:var(--gray3);text-align:center;padding:10px">لا توجد طلبات سابقة.</div>'; return; }
   box.innerHTML = data.map(t => `<div style="background:var(--offwhite);border-radius:8px;padding:8px 10px;margin-bottom:6px">
     <div style="font-size:12px;font-weight:700">${orgEsc(t.subject)}</div>
-    <div style="font-size:10.5px;color:var(--gray3);margin-top:2px">الحالة: <b style="color:${t.status==='مغلقة'?'var(--green)':'var(--gold)'}">${t.status}</b> · ${new Date(t.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</div>
-    ${t.admin_reply ? `<div style="font-size:11px;color:var(--teal);margin-top:6px"><b>رد الدعم:</b> ${t.admin_reply}</div>` : ""}
+    <div style="font-size:10.5px;color:var(--gray3);margin-top:2px">الحالة: <b style="color:${t.status==='مغلقة'?'var(--green)':'var(--gold)'}">${orgEsc(t.status)}</b> · ${new Date(t.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</div>
+    ${t.admin_reply ? `<div style="font-size:11px;color:var(--teal);margin-top:6px"><b>رد الدعم:</b> ${orgEsc(t.admin_reply)}</div>` : ""}
   </div>`).join("");
 }
 

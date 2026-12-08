@@ -106,9 +106,9 @@ async function notifyBoardOfMeetingRequest(req){
         <p>مرحبًا ${orgEsc(nameByEmail[email]||"")}،</p>
         <p>${requesterName ? `طلب ${requesterName}` : "تم تقديم طلب"} عقد اجتماع بشركة ${orgEsc(company?.name||"")}، ويحتاج موافقتك على الموعد المقترح:</p>
         <p><b>العنوان:</b> ${orgEsc(req.title||"")}<br/>
-           <b>النوع:</b> ${req.meeting_type||""}<br/>
-           <b>الموعد المقترح:</b> ${req.proposed_date||""} ${timeRange}<br/>
-           <b>طريقة الانعقاد:</b> ${req.method||""}</p>
+           <b>النوع:</b> ${orgEsc(req.meeting_type||"")}<br/>
+           <b>الموعد المقترح:</b> ${orgEsc(req.proposed_date||"")} ${timeRange}<br/>
+           <b>طريقة الانعقاد:</b> ${orgEsc(req.method||"")}</p>
         ${req.notes ? `<p><b>ملاحظات:</b> ${orgEsc(req.notes)}</p>` : ""}
         <p><a href="${appLink}" target="_blank" style="background:#B8972A;color:#0D2447;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">افتح المنصة للرد على الطلب</a></p>
         <p style="color:#8B95A5;font-size:12px;margin-top:20px">هذه رسالة تلقائية من منصّة حوكم.</p>
@@ -134,7 +134,7 @@ async function openMeetingRequestPopup(requestId){
   const approvedCount = revs.filter(r=>r.response==="موافقة").length;
   const altCount = revs.filter(r=>r.response==="تعديل الموعد").length;
   const altList = revs.filter(r=>r.response==="تعديل الموعد").map(r=>
-    `<div style="font-size:10.5px;color:var(--gray3)">↳ ${orgEsc(r.reviewer_name||r.reviewer_email)}: يقترح ${r.alt_date||"—"}${r.alt_time?(' — '+r.alt_time):''}${r.notes?(' ('+r.notes+')'):''}</div>`
+    `<div style="font-size:10.5px;color:var(--gray3)">↳ ${orgEsc(r.reviewer_name||r.reviewer_email)}: يقترح ${orgEsc(r.alt_date||"—")}${r.alt_time?(' — '+r.alt_time):''}${r.notes?(' ('+r.notes+')'):''}</div>`
   ).join("");
   const timeRange = req.proposed_time ? (' — من '+req.proposed_time+(req.proposed_time_end?(' إلى '+req.proposed_time_end):'')) : '';
   let deadlineHTML = "";
@@ -148,9 +148,9 @@ async function openMeetingRequestPopup(requestId){
 
   body.innerHTML = `
     <div style="font-weight:800;font-size:15px;color:var(--dark)">${orgEsc(req.title||"")}</div>
-    <div style="font-size:11px;color:var(--gray3);font-weight:600;margin-bottom:10px">${req.meeting_type||""}</div>
+    <div style="font-size:11px;color:var(--gray3);font-weight:600;margin-bottom:10px">${orgEsc(req.meeting_type||"")}</div>
     ${deadlineHTML}
-    <div style="font-size:13px;color:var(--dark);margin:6px 0"><span class="ico-i ico-calendar"></span>الموعد المقترح: <b>${req.proposed_date||"—"}</b>${timeRange} &nbsp;·&nbsp; 📍 ${req.method||"—"}</div>
+    <div style="font-size:13px;color:var(--dark);margin:6px 0"><span class="ico-i ico-calendar"></span>الموعد المقترح: <b>${orgEsc(req.proposed_date||"—")}</b>${timeRange} &nbsp;·&nbsp; 📍 ${orgEsc(req.method||"—")}</div>
     ${req.notes ? `<div style="font-size:12px;color:var(--gray3);margin-bottom:8px"><span class="ico-i ico-edit"></span>${orgEsc(req.notes)}</div>` : ""}
     <div style="font-size:11.5px;color:var(--gray3);margin-bottom:8px"><span class="ico-i ico-check"></span>موافقون: ${approvedCount} &nbsp;·&nbsp; 🔁 مقترحون موعدًا آخر: ${altCount}</div>
     ${altList}
@@ -164,10 +164,10 @@ async function openMeetingRequestPopup(requestId){
     </div>
     <div id="rt-form-${req.id}" style="display:none;margin-top:10px;padding:10px;background:var(--offwhite);border-radius:8px">
       <div class="row2">
-        <div class="fg"><label style="font-size:11px">التاريخ الجديد</label><input type="date" class="fi" id="rt-date-${req.id}" value="${req.proposed_date||""}"/></div>
-        <div class="fg"><label style="font-size:11px">من الساعة</label><input type="time" class="fi" id="rt-time-${req.id}" value="${req.proposed_time||""}"/></div>
+        <div class="fg"><label style="font-size:11px">التاريخ الجديد</label><input type="date" class="fi" id="rt-date-${req.id}" value="${orgEsc(req.proposed_date||"")}"/></div>
+        <div class="fg"><label style="font-size:11px">من الساعة</label><input type="time" class="fi" id="rt-time-${req.id}" value="${orgEsc(req.proposed_time||"")}"/></div>
       </div>
-      <div class="fg"><label style="font-size:11px">إلى الساعة</label><input type="time" class="fi" id="rt-end-${req.id}" value="${req.proposed_time_end||""}"/></div>
+      <div class="fg"><label style="font-size:11px">إلى الساعة</label><input type="time" class="fi" id="rt-end-${req.id}" value="${orgEsc(req.proposed_time_end||"")}"/></div>
       <div style="font-size:11px;color:var(--gray3);margin:6px 0">عند تغيير الموعد تُصفَّر الردود ويُطلب من الأعضاء الموافقة من جديد.</div>
       <button class="btn-xs primary" onclick="saveMeetingRequestTime(${req.id})">حفظ الموعد الجديد</button>
     </div>` : ""}

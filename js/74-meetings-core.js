@@ -13,10 +13,10 @@ function fileCell(id, field, url){
 function renderMeetingRow(m){
   return `<tr>
     <td>${orgEsc(m.title || "")}</td>
-    <td>${m.meeting_type || "—"}</td>
-    <td>${m.meeting_date || "—"}</td>
-    <td>${m.meeting_time || "—"}</td>
-    <td>${m.method || "—"}</td>
+    <td>${orgEsc(m.meeting_type || "—")}</td>
+    <td>${orgEsc(m.meeting_date || "—")}</td>
+    <td>${orgEsc(m.meeting_time || "—")}</td>
+    <td>${orgEsc(m.method || "—")}</td>
     <td>${orgEsc(m.notes || "—")}</td>
     <td>${fileCell(m.id,'agenda_file_url',m.agenda_file_url)}</td>
     <td>${fileCell(m.id,'minutes_file_url',m.minutes_file_url)}</td>

@@ -360,9 +360,9 @@ async function loadAppointRequests(){
             <span style="font-weight:700;color:var(--dark)">${orgEsc(r.candidate_name||"")}</span>
           </div>
         </td>
-        <td style="font-size:12px;color:var(--gray3)">${r.request_type||"—"}</td>
-        <td style="font-size:12.5px;font-weight:600">${r.proposed_position||"—"}</td>
-        <td style="font-size:12px;color:var(--gray3)">${r.specialization||"—"}</td>
+        <td style="font-size:12px;color:var(--gray3)">${orgEsc(r.request_type||"—")}</td>
+        <td style="font-size:12.5px;font-weight:600">${orgEsc(r.proposed_position||"—")}</td>
+        <td style="font-size:12px;color:var(--gray3)">${orgEsc(r.specialization||"—")}</td>
         <td style="font-size:12px;color:var(--gray3)">${r.created_at ? new Date(r.created_at).toLocaleDateString("ar-SA-u-ca-gregory") : "—"}</td>
         <td>
           <select onchange="updateRequestStatus(${r.id}, this.value)" style="font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;background:${st.bg};color:${st.color};border:1.5px solid ${st.border}">

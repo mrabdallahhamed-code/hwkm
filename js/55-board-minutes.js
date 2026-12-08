@@ -31,7 +31,7 @@ async function loadMinutesTable(meetings, tbodyId, emptyText){
           <button class="btn-xs" style="background:none;border:none;color:var(--gray3);font-size:10px;cursor:pointer" onclick="linkMeetingToSigningDoc(${m.id})"><span class="ico-i ico-link"></span>تغيير الربط</button>`;
       }
       return `<tr>
-        <td>${orgEsc(m.title||"")}</td><td>${m.meeting_type||"—"}</td><td>${m.meeting_date||"—"}</td><td>${m.meeting_time||"—"}</td>
+        <td>${orgEsc(m.title||"")}</td><td>${orgEsc(m.meeting_type||"—")}</td><td>${orgEsc(m.meeting_date||"—")}</td><td>${orgEsc(m.meeting_time||"—")}</td>
         <td>${statusBadge}</td>
         <td>${actionBtn}</td>
       </tr>`;
@@ -79,12 +79,12 @@ async function generateSignedMinutesPDF(meetingId){
     </style></head><body>
     <h1><span class="ico-i ico-scroll"></span>محضر اجتماع موقّع إلكترونيًا</h1>
     <p class="meta"><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-    <p class="meta"><b>النوع:</b> ${m.meeting_type||"—"}</p>
-    <p class="meta"><b>التاريخ:</b> ${m.meeting_date||"—"} ${m.meeting_time?(' — الساعة '+m.meeting_time):''}</p>
-    <p class="meta"><b>طريقة الانعقاد:</b> ${m.method||"—"}</p>
+    <p class="meta"><b>النوع:</b> ${orgEsc(m.meeting_type||"—")}</p>
+    <p class="meta"><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")} ${m.meeting_time?(' — الساعة '+m.meeting_time):''}</p>
+    <p class="meta"><b>طريقة الانعقاد:</b> ${orgEsc(m.method||"—")}</p>
     ${m.notes ? `<p class="meta"><b>ملاحظات:</b> ${orgEsc(m.notes)}</p>` : ""}
     <div class="stamp"><span class="ico-i ico-check"></span>تم توقيع هذا المحضر إلكترونيًا من ${doc?.signers_done||0} من ${doc?.signers_total||'?'} من الأعضاء المخوّلين، بتاريخ ${dateNow}.</div>
-    ${m.minutes_file_url ? `<p class="files" style="margin-top:20px"><span class="ico-i ico-paperclip"></span><a href="${m.minutes_file_url}" target="_blank">فتح ملف المحضر الأصلي</a></p>` : ""}
+    ${m.minutes_file_url ? `<p class="files" style="margin-top:20px"><span class="ico-i ico-paperclip"></span><a href="${hwkmSafeUrl(m.minutes_file_url)}" target="_blank">فتح ملف المحضر الأصلي</a></p>` : ""}
     <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
     </body></html>
   `);
@@ -141,7 +141,7 @@ async function openMeetingDetailModal(id){
   const linkBox = document.getElementById("mdView-linkBtn");
   if(m.meeting_link){
     linkBox.style.display = "block";
-    linkBox.innerHTML = `<a href="${m.meeting_link}" target="_blank" rel="noopener" class="btn btn-gold" style="width:100%;text-align:center;display:block;text-decoration:none"><span class="ico-i ico-link"></span>انضم للاجتماع الآن</a>`;
+    linkBox.innerHTML = `<a href="${hwkmSafeUrl(m.meeting_link)}" target="_blank" rel="noopener" class="btn btn-gold" style="width:100%;text-align:center;display:block;text-decoration:none"><span class="ico-i ico-link"></span>انضم للاجتماع الآن</a>`;
   } else if(/عن بُعد|هجين/.test(m.method||"") && (getCurrentRole()==="مدير النظام" || (typeof gaIsPlatformOwner==="function" && gaIsPlatformOwner()))){
     linkBox.style.display = "block";
     linkBox.innerHTML = `<button class="btn btn-gold" style="width:100%" onclick="generateLinkForMeeting(${m.id})"><span class="ico-i ico-link"></span>توليد رابط الاجتماع</button><div style="font-size:11px;color:var(--gray3);margin-top:4px;text-align:center">لا يوجد رابط لهذا الاجتماع بعد</div>`;
@@ -235,8 +235,8 @@ async function loadMeetingSupportingDocs(meetingId){
   box.innerHTML = data.map(d => `<div class="sh-doc-row">
       <div class="sh-doc-name"><span class="ico-i ico-paperclip"></span>${orgEsc(d.document_name||"وثيقة")}</div>
       <div style="display:flex;gap:6px">
-        <a class="btn-xs" style="background:var(--gray1);color:var(--primary);border:none" href="${d.file_url}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض</a>
-        <a class="btn-xs primary" href="${d.file_url}" download><span class="ico-i ico-inbox"></span>تحميل</a>
+        <a class="btn-xs" style="background:var(--gray1);color:var(--primary);border:none" href="${hwkmSafeUrl(d.file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض</a>
+        <a class="btn-xs primary" href="${hwkmSafeUrl(d.file_url)}" download><span class="ico-i ico-inbox"></span>تحميل</a>
         <button class="btn-xs" style="background:#FDE8E8;color:var(--red);border:none" onclick="deleteMeetingSupportingDoc(${d.id},${meetingId})"><span class="ico ico-trash" style="width:16px;height:16px"></span></button>
       </div>
     </div>`).join("");

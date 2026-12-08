@@ -15,7 +15,7 @@ async function sendPolicyApprovalReminder(policyId){
     <div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;padding:20px">
       <h2 style="color:#1A3A6B"><span class="ico-i ico-columns"></span>تذكير بمراجعة سياسة معلّقة</h2>
       <p><b>السياسة:</b> ${orgEsc(p.policy_name||"")}</p>
-      <p><b>المرحلة الحالية:</b> ${p.status||"—"}</p>
+      <p><b>المرحلة الحالية:</b> ${orgEsc(p.status||"—")}</p>
       <p>الرجاء الدخول للمنصة ومراجعة السياسة والتصويت عليها.</p>
       <p style="color:#8B95A5;font-size:12px;margin-top:20px">هذه رسالة تلقائية من منصّة حوكم.</p>
     </div>`;
@@ -319,11 +319,11 @@ async function loadMatrixApprovalStatus(){
   const { data: approvals } = await sb.from("governance_approvals").select("*").eq("company_id", currentCompanyId).eq("document_type","matrix").order("created_at",{ascending:false}).limit(1);
   const current = (approvals||[])[0];
   if(!current || current.status === "مكتملة" || current.status === "مرفوضة"){
-    box.innerHTML = current ? `<div style="font-size:11.5px;color:${current.status==='مكتملة'?'var(--green)':'var(--red)'}">آخر دورة اعتماد: ${current.status}. <span style="cursor:pointer;text-decoration:underline;color:var(--primary)" onclick="openGovernanceApprovalModal(${current.id})">عرض التفاصيل</span></div>` : "";
+    box.innerHTML = current ? `<div style="font-size:11.5px;color:${current.status==='مكتملة'?'var(--green)':'var(--red)'}">آخر دورة اعتماد: ${orgEsc(current.status)}. <span style="cursor:pointer;text-decoration:underline;color:var(--primary)" onclick="openGovernanceApprovalModal(${current.id})">عرض التفاصيل</span></div>` : "";
     return;
   }
   box.innerHTML = `<div style="background:#FEF3E2;border:2px solid var(--gold);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--gold);cursor:pointer" onclick="openGovernanceApprovalModal(${current.id})">
-    🟡 دورة اعتماد جارية — الحالة: <b>${current.status}</b> — اضغط لعرض التفاصيل والمشاركة
+    🟡 دورة اعتماد جارية — الحالة: <b>${orgEsc(current.status)}</b> — اضغط لعرض التفاصيل والمشاركة
   </div>`;
 }
 
@@ -353,7 +353,7 @@ async function openGovernanceApprovalModal(approvalId){
   const body = document.getElementById("ga-body");
 
   let html = `<div class="sec-title" style="font-size:13px"><span class="ico-i ico-document"></span>نسخة الوثيقة</div>
-    <a href="${approval.document_snapshot_url}" target="_blank" style="font-size:12px;color:var(--primary);font-weight:700"><span class="ico-i ico-document"></span>عرض النسخة الحالية (PDF)</a>`;
+    <a href="${hwkmSafeUrl(approval.document_snapshot_url)}" target="_blank" style="font-size:12px;color:var(--primary);font-weight:700"><span class="ico-i ico-document"></span>عرض النسخة الحالية (PDF)</a>`;
 
   // Board-wide vote — matrix only. Policies skip straight to the ordered approval chain below.
   if(isMatrix){
@@ -853,7 +853,7 @@ async function renderApprovalStatus(type, containerId){
   if(req.status === "معتمد"){
     box.innerHTML = `<div style="background:#E8F8EF;border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div style="font-size:12.5px"><b style="color:var(--green)"><span class="ico-i ico-check"></span>تمت موافقة ${getGovernanceBodyLabel()}</b> بتاريخ ${req.approved_at?new Date(req.approved_at).toLocaleDateString('ar-SA-u-ca-gregory'):"—"} — انتقل الملف تلقائيًا لصفحة التوقيع الإلكتروني.</div>
-      <a href="${req.pdf_url}" target="_blank" class="btn-xs primary" style="text-decoration:none"><span class="ico-i ico-document"></span>عرض الملف</a>
+      <a href="${hwkmSafeUrl(req.pdf_url)}" target="_blank" class="btn-xs primary" style="text-decoration:none"><span class="ico-i ico-document"></span>عرض الملف</a>
     </div>`;
     return;
   }
@@ -863,7 +863,7 @@ async function renderApprovalStatus(type, containerId){
       <b style="color:#8B6F1F;font-size:12.5px">⏳ بانتظار موافقة ${getGovernanceBodyLabel()} (${votedCount}/${totalBoard})</b>
       <div style="display:flex;gap:6px">
         <button class="btn-xs" style="background:#E8F0FA;color:var(--primary);border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer" onclick="sendApprovalReminder(${req.id})"><span class="ico-i ico-warning"></span>تذكير</button>
-        <a href="${req.pdf_url}" target="_blank" class="btn-xs primary" style="text-decoration:none"><span class="ico-i ico-document"></span>عرض الملف</a>
+        <a href="${hwkmSafeUrl(req.pdf_url)}" target="_blank" class="btn-xs primary" style="text-decoration:none"><span class="ico-i ico-document"></span>عرض الملف</a>
       </div>
     </div>
     ${amIBoardMember && !iAlreadyVoted ? `<button class="btn btn-gold" style="width:100%" onclick="castApprovalVote(${req.id})"><span class="ico-i ico-check"></span>الموافقة على هذا الطلب</button>` : ""}

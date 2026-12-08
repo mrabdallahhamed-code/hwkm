@@ -209,7 +209,7 @@ async function loadMyVoteHistory(){
   const nm = String(sh.name).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
   tbody.innerHTML = [...byMeeting.entries()].map(([mid, m]) => `<tr>
     <td>${orgEsc(m.title || "—")}</td>
-    <td>${m.meeting_date || "—"}</td>
+    <td>${orgEsc(m.meeting_date || "—")}</td>
     <td style="text-align:center"><button class="btn-xs primary" onclick="openVoterSignedCard('${nm}', ${Number(mid)})"><span class="ico-i ico-document"></span>عرض بطاقة التصويت</button></td>
   </tr>`).join("");
 }
@@ -574,7 +574,7 @@ async function loadGovAssessments(){
     const { finalScore } = computeGovScores(a);
     const interp = finalScore!=null ? maturityInterpretation(finalScore) : null;
     return `<tr>
-      <td>${a.period||"—"}</td><td>${a.assessed_by_type||"—"}</td><td>${a.assessment_date||"—"}</td>
+      <td>${orgEsc(a.period||"—")}</td><td>${orgEsc(a.assessed_by_type||"—")}</td><td>${orgEsc(a.assessment_date||"—")}</td>
       <td>${finalScore!=null?finalScore.toFixed(1)+"/5":"—"}</td>
       <td>${interp?`<span style="color:${interp.color};font-weight:700;font-size:11px">${interp.label}</span>`:"—"}</td>
       <td><button class="btn-xs primary" onclick="viewGovAssessment(${a.id})">عرض/تعديل</button> <button class="btn-xs" onclick="govGapReport(${a.id})">تقرير الفجوات</button></td>

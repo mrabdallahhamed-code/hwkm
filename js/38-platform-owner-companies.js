@@ -121,12 +121,12 @@ async function loadManageCompanies(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
         <div>
           <div style="font-weight:800;font-size:13.5px;color:var(--dark)">${orgEsc(c.name)}</div>
-          <div style="font-size:11px;color:var(--gray3);margin-top:2px">${c.company_type||"—"} · الوحدات: ${modules.length?modules.join("، "):"الأساسية فقط"}</div>
+          <div style="font-size:11px;color:var(--gray3);margin-top:2px">${orgEsc(c.company_type||"—")} · الوحدات: ${modules.length?modules.join("، "):"الأساسية فقط"}</div>
           <div style="font-size:10.5px;color:var(--gray3);margin-top:2px">رقم ${c.id} · أُنشئت ${c.created_at ? new Date(c.created_at).toLocaleString("ar-SA-u-ca-gregory") : "—"}${isDup ? ' <span style="color:var(--red);font-weight:800">· اسم مكرَّر — راجعها واحذف الزائدة</span>' : ""}</div>
         </div>
         ${inTrial ? `<span class="badge pending"><span class="ico-i ico-package"></span>تجربة — متبقٍ ${daysLeft} يوم</span>` : c.trial_ends_at ? `<span class="badge urgent"><span class="ico-i ico-warning"></span>انتهت التجربة</span>` : hasPlan ? `<span class="badge done"><span class="ico-i ico-check"></span>مشترك${c.subscription_package ? " — " + orgEsc(c.subscription_package) : ""}${c.subscription_ends_at ? " · حتى " + new Date(c.subscription_ends_at).toLocaleDateString("ar-SA-u-ca-gregory") : ""}</span>${c.subscription_price != null ? ` <span class="pd-chip">${Number(c.subscription_price).toLocaleString("en-US")} ر.س / ${CYCLE_AR[c.billing_cycle]||""}</span>` : ""}${isOwner ? ` <button class="btn-xs" style="margin-inline-start:6px" onclick="renewSubscription(${c.id})">${c.subscription_ends_at ? "🔄 تجديد" : "📅 تحديد مدة الاشتراك"}</button>` : ""}` : `<span class="badge urgent"><span class="ico-i ico-warning"></span>غير مفعَّل — بلا تجربة ولا اشتراك</span>`}
       </div>
-      ${c.pending_subscription_approval ? `<div style="background:#FEF3E2;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:11px;color:var(--gold);font-weight:700"><span class="ico-i ico-dot"></span>اعتماد أولي من ${c.staff_activated_by||"—"} — بانتظار الاعتماد النهائي
+      ${c.pending_subscription_approval ? `<div style="background:#FEF3E2;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:11px;color:var(--gold);font-weight:700"><span class="ico-i ico-dot"></span>اعتماد أولي من ${orgEsc(c.staff_activated_by||"—")} — بانتظار الاعتماد النهائي
         ${(currentUserProfile && currentUserProfile.is_platform_admin===true) ? `<button class="btn-xs" style="background:#E8F8EF;color:var(--green);border:none;border-radius:6px;padding:4px 10px;font-size:10.5px;cursor:pointer;margin-right:8px" onclick="finalApproveSubscription(${c.id})"><span class="ico-i ico-check"></span>اعتماد نهائي</button>` : ""}
       </div>` : ""}
       ${(inTrial || (c.trial_ends_at && !inTrial)) ? `<div style="display:flex;gap:6px;margin-top:10px">
@@ -284,10 +284,10 @@ async function loadCompanyRequestsReview(){
     : pending.map(r => `<div class="card" style="margin-bottom:14px">
         <div class="card-body">
           <div style="font-weight:800;font-size:13.5px;color:var(--dark)">${orgEsc(r.company_name)}</div>
-          <div style="font-size:11.5px;color:var(--gray3);margin-top:4px">النوع: ${r.company_type} · س.ت: ${r.cr_number||"—"} ${r.cr_date?(' · تاريخ: '+r.cr_date):''}</div>
+          <div style="font-size:11.5px;color:var(--gray3);margin-top:4px">النوع: ${orgEsc(r.company_type)} · س.ت: ${r.cr_number||"—"} ${r.cr_date?(' · تاريخ: '+r.cr_date):''}</div>
           <div style="font-size:11.5px;color:var(--gray3);margin-top:2px">المسؤول: ${r.responsible_person||"—"} · ${r.responsible_phone||""} · ${orgEsc(r.responsible_email||"")}</div>
           <div style="font-size:10.5px;color:var(--gray3);margin-top:4px">مقدَّم من: ${orgEsc(r.requested_by_name||r.requested_by_email)} · ${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</div>
-          ${r.staff_approved_by ? `<div style="font-size:11px;color:var(--gold);font-weight:700;margin-top:6px"><span class="ico-i ico-dot"></span>اعتماد أولي من ${r.staff_approved_by} — بانتظار الاعتماد النهائي</div>` : ""}
+          ${r.staff_approved_by ? `<div style="font-size:11px;color:var(--gold);font-weight:700;margin-top:6px"><span class="ico-i ico-dot"></span>اعتماد أولي من ${orgEsc(r.staff_approved_by)} — بانتظار الاعتماد النهائي</div>` : ""}
           <div style="display:flex;gap:6px;margin-top:10px">
             <button class="btn-xs" style="background:#E8F8EF;color:var(--green);border:none;border-radius:6px;padding:6px 14px;font-size:11px;cursor:pointer" onclick="openApproveCompanyModal(${r.id})">${isFullOwner ? '✅ موافقة نهائية وإنشاء الشركة' : (r.staff_approved_by ? '✅ تم اعتمادك مسبقًا' : '✅ اعتماد أولي')}</button>
             <button class="btn-xs" style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:6px 14px;font-size:11px;cursor:pointer" onclick="rejectCompanyRequest(${r.id})"><span class="ico-i ico-xcircle"></span>رفض</button>
@@ -302,7 +302,7 @@ async function loadCompanyRequestsReview(){
         const st = COMPANY_REQUEST_STATUS_STYLE[r.status] || COMPANY_REQUEST_STATUS_STYLE["قيد المراجعة"];
         return `<tr>
           <td>${orgEsc(r.company_name)}</td><td>${orgEsc(r.requested_by_name||r.requested_by_email)}</td><td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>
-          <td><span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px;background:${st.bg};color:${st.color}">${r.status}</span></td>
+          <td><span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:8px;background:${st.bg};color:${st.color}">${orgEsc(r.status)}</span></td>
         </tr>`;
       }).join("");
     }

@@ -33,7 +33,7 @@ async function viewMeetingAgenda(meetingId){
       <h1>جدول الأعمال</h1>
       <p><b>الشركة:</b> ${companyName}</p>
       <p><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-      <p><b>التاريخ:</b> ${m.meeting_date||"—"} &nbsp; <b>الوقت:</b> ${timeRange}</p>
+      <p><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")} &nbsp; <b>الوقت:</b> ${timeRange}</p>
       ${(topics && topics.length) ? `<ol>${topics.map(t=>`<li>${orgEsc(t.topic_text)}</li>`).join("")}</ol>` : "<p>لم تُحدَّد بنود بعد.</p>"}
     </body></html>`;
   const w = openPrintWindow();
@@ -69,11 +69,11 @@ async function generateAndUploadMeetingInvitation(meetingId){
       <h1>دعوة اجتماع ${scopeLabel}</h1>
       <p><b>الشركة:</b> ${companyName}</p>
       <p><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-      <p><b>النوع:</b> ${m.meeting_type||"—"}</p>
-      <p><b>التاريخ:</b> ${m.meeting_date||"—"}</p>
+      <p><b>النوع:</b> ${orgEsc(m.meeting_type||"—")}</p>
+      <p><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")}</p>
       <p><b>الوقت:</b> ${timeRange}</p>
-      <p><b>طريقة الانعقاد:</b> ${m.method||"—"}</p>
-      ${m.meeting_link ? `<p><b>رابط الانضمام:</b> ${m.meeting_link}</p>` : ""}
+      <p><b>طريقة الانعقاد:</b> ${orgEsc(m.method||"—")}</p>
+      ${m.meeting_link ? `<p><b>رابط الانضمام:</b> ${hwkmSafeUrl(m.meeting_link)}</p>` : ""}
       <h2>جدول الأعمال</h2>
       ${(topics && topics.length) ? `<ol>${topics.map(t=>`<li>${orgEsc(t.topic_text)}</li>`).join("")}</ol>` : "<p>سيُحدَّد جدول الأعمال لاحقًا.</p>"}
     </body>

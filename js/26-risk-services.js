@@ -158,7 +158,7 @@ async function loadRisks(){
       <div class="card-body" style="display:flex;flex-direction:column;flex:1">
         <div style="font-weight:800;font-size:13.5px;color:var(--dark)">${orgEsc(s.name)}</div>
         <div style="font-size:11.5px;color:var(--gray3);margin-top:6px;line-height:1.6;flex:1">${orgEsc(s.description||"")}</div>
-        ${s.duration_estimate ? `<div style="font-size:11px;color:var(--primary);margin-top:8px">⏱️ ${s.duration_estimate}</div>` : ""}
+        ${s.duration_estimate ? `<div style="font-size:11px;color:var(--primary);margin-top:8px">⏱️ ${orgEsc(s.duration_estimate)}</div>` : ""}
         <button class="btn btn-gold" style="width:100%;margin-top:12px;font-size:11.5px" onclick="openNewRiskRequest(${s.id},'${orgEsc(s.name.replace(/'/g,""))}')">🚀 ابدأ تقييم المخاطر</button>
       </div>
     </div>`).join("");
@@ -170,7 +170,7 @@ async function loadRisks(){
   tbody.innerHTML = requests.map(r => `<tr style="cursor:pointer" onclick="openRiskRequestDetail(${r.id})">
     <td>${svcNameById[r.service_type_id]||"—"}</td>
     <td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>
-    <td><span style="color:${RISK_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${r.status}</span></td>
+    <td><span style="color:${RISK_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${orgEsc(r.status)}</span></td>
     <td><button class="btn-xs primary" onclick="event.stopPropagation();openRiskRequestDetail(${r.id})">عرض</button></td>
   </tr>`).join("");
 }
@@ -289,7 +289,7 @@ async function openRiskRequestDetail(requestId){
         ${i<4 ? `<div style="flex:1;height:3px;background:${i<statusIdx?'var(--green)':'var(--gray1)'};margin:0 2px"></div>` : ""}
       </div>`;
     }).join("")}
-  </div><div style="text-align:center;font-size:11px;font-weight:700;color:${RISK_STATUS_COLOR[r.status]}">${r.status}</div>`;
+  </div><div style="text-align:center;font-size:11px;font-weight:700;color:${RISK_STATUS_COLOR[r.status]}">${orgEsc(r.status)}</div>`;
 
   const itemsHtml = (items||[]).length ? items.map(it => {
     const lvl = riskLevelInfo(it.likelihood, it.impact);
@@ -299,7 +299,7 @@ async function openRiskRequestDetail(requestId){
         <span style="background:${lvl.color};color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap">${lvl.label}</span>
       </div>
       <div style="font-size:10.5px;color:var(--gray3);margin-top:4px">الفئة: ${orgEsc(it.category||"—")} · المصدر: ${it.source||"—"} · الاحتمالية: ${it.likelihood??"—"}/5 · التأثير: ${it.impact??"—"}/5</div>
-      ${it.treatment_plan ? `<div style="font-size:11px;color:var(--teal);margin-top:6px"><b>خطة المعالجة:</b> ${it.treatment_plan}</div>` : ""}
+      ${it.treatment_plan ? `<div style="font-size:11px;color:var(--teal);margin-top:6px"><b>خطة المعالجة:</b> ${orgEsc(it.treatment_plan)}</div>` : ""}
       <div style="font-size:10.5px;color:var(--gray3);margin-top:4px">المسؤول: ${it.responsible_person||"—"} · الموعد المستهدف: ${it.target_close_date||"—"} · الحالة: <b style="color:${it.action_status==='مكتمل'?'var(--green)':'var(--gold)'}">${it.action_status}</b></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn-xs sec" onclick="openGovLinkPicker('risk',${it.id})">🔗 ربط بسياسة أو قرار</button><div class="glinks" id="glk-risk-${it.id}" data-glinks="risk:${it.id}"></div></div>
     </div>`;
@@ -345,7 +345,7 @@ async function openRiskRequestDetail(requestId){
     <div class="sec-title" style="font-size:13px;margin-top:14px"><span class="ico-i ico-pin"></span>المخاطر المسجَّلة وخطط المعالجة</div>
     ${itemsHtml}
     <div class="sec-title" style="font-size:13px;margin-top:14px"><span class="ico-i ico-paperclip"></span>الملفات</div>
-    <div class="card"><div class="card-body">${filesHtml}${(r.report_content && (r.status === "تقرير نهائي جاهز" || r.status === "مغلق") && !r.pending_final_approval) ? `<button class="btn btn-gold" style="width:100%;margin-top:8px" onclick="riskReportView(${requestId})">📄 عرض تقرير المخاطر / طباعة PDF</button>` : ""}${r.final_report_url ? `<a href="${r.final_report_url}" target="_blank" style="display:block;font-size:12px;color:var(--green);font-weight:700;margin-top:8px"><span class="ico-i ico-document"></span>تحميل التقرير النهائي</a>` : ""}</div></div>
+    <div class="card"><div class="card-body">${filesHtml}${(r.report_content && (r.status === "تقرير نهائي جاهز" || r.status === "مغلق") && !r.pending_final_approval) ? `<button class="btn btn-gold" style="width:100%;margin-top:8px" onclick="riskReportView(${requestId})">📄 عرض تقرير المخاطر / طباعة PDF</button>` : ""}${r.final_report_url ? `<a href="${hwkmSafeUrl(r.final_report_url)}" target="_blank" style="display:block;font-size:12px;color:var(--green);font-weight:700;margin-top:8px"><span class="ico-i ico-document"></span>تحميل التقرير النهائي</a>` : ""}</div></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-size:12.5px;font-weight:800"><span class="ico-i ico-message"></span> رسائل إضافية لفريق المخاطر</summary>
     <div class="card" style="margin-top:8px"><div class="card-body">
       <div id="risk-chat-box" style="max-height:220px;overflow-y:auto;margin-bottom:10px">${chatHtml}</div>

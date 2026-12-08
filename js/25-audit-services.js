@@ -20,7 +20,7 @@ async function loadAudit(){
       <div class="card-body" style="display:flex;flex-direction:column;flex:1">
         <div style="font-weight:800;font-size:13.5px;color:var(--dark)">${orgEsc(s.name)}</div>
         <div style="font-size:11.5px;color:var(--gray3);margin-top:6px;line-height:1.6;flex:1">${orgEsc(s.description||"")}</div>
-        ${s.duration_estimate ? `<div style="font-size:11px;color:var(--primary);margin-top:8px">⏱️ ${s.duration_estimate}</div>` : ""}
+        ${s.duration_estimate ? `<div style="font-size:11px;color:var(--primary);margin-top:8px">⏱️ ${orgEsc(s.duration_estimate)}</div>` : ""}
         <button class="btn btn-gold" style="width:100%;margin-top:12px;font-size:11.5px" onclick="openNewAuditRequest(${s.id},'${orgEsc(s.name.replace(/'/g,""))}')"><span class="ico-i ico-edit"></span>اطلب الخدمة الآن</button>
       </div>
     </div>`).join("");
@@ -36,7 +36,7 @@ async function loadAudit(){
     return `<tr style="cursor:pointer" onclick="openAuditRequestDetail(${r.id})">
     <td>${svcNameById[r.service_type_id]||"—"}</td>
     <td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>
-    <td><span style="color:${AUDIT_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${r.status}</span></td>
+    <td><span style="color:${AUDIT_STATUS_COLOR[r.status]||'var(--gray3)'};font-weight:700;font-size:11.5px">${orgEsc(r.status)}</span></td>
     <td>${resultBadge}</td>
     <td><button class="btn-xs primary" onclick="event.stopPropagation();openAuditRequestDetail(${r.id})">عرض</button></td>
   </tr>`;
@@ -120,15 +120,15 @@ async function openAuditRequestDetail(requestId){
         ${i<4 ? `<div style="flex:1;height:3px;background:${i<statusIdx?'var(--green)':'var(--gray1)'};margin:0 2px"></div>` : ""}
       </div>`;
     }).join("")}
-  </div><div style="text-align:center;font-size:11px;font-weight:700;color:${AUDIT_STATUS_COLOR[r.status]}">${r.status}</div>`;
+  </div><div style="text-align:center;font-size:11px;font-weight:700;color:${AUDIT_STATUS_COLOR[r.status]}">${orgEsc(r.status)}</div>`;
 
   const findingsHtml = (findings||[]).length ? findings.map(f => `<div style="background:var(--offwhite);border-radius:8px;padding:10px;margin-bottom:8px">
     <div style="font-size:11px;font-weight:700;color:var(--primary)"><span class="ico-i ico-pin"></span>ملاحظة المراجع</div>
     <div style="font-size:12px;color:var(--dark);margin:4px 0">${orgEsc(f.finding_text)}</div>
-    <div style="font-size:10px;color:${f.status==='مغلقة'?'var(--green)':'var(--gray3)'};margin-bottom:6px">الحالة: ${f.status}</div>
+    <div style="font-size:10px;color:${f.status==='مغلقة'?'var(--green)':'var(--gray3)'};margin-bottom:6px">الحالة: ${orgEsc(f.status)}</div>
     ${(()=>{ if(f.status==='مغلقة'||!f.target_date) return ""; const d = Math.round((new Date(f.target_date) - new Date(new Date().toDateString()))/86400000); return d<0 ? `<div style="font-size:11px;color:var(--red);font-weight:800;margin-bottom:6px">متأخرة ${-d} يوم عن الموعد</div>` : d<=14 ? `<div style="font-size:11px;color:#B8610A;font-weight:700;margin-bottom:6px">يحين موعدها بعد ${d} يوم</div>` : ""; })()}
     <textarea class="fi" id="finding-resp-${f.id}" rows="2" placeholder="اكتب ردك أو الإجراء التصحيحي..." style="font-size:11.5px">${orgEsc(f.client_response||"")}</textarea>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input class="fi" id="finding-own-${f.id}" placeholder="المسؤول عن التنفيذ" value="${orgEsc(f.responsible_person||"")}" style="flex:1;min-width:140px;margin:0;font-size:11.5px"><input class="fi" type="date" id="finding-date-${f.id}" value="${f.target_date||""}" title="الموعد المستهدف للتنفيذ" style="width:150px;margin:0;font-size:11.5px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input class="fi" id="finding-own-${f.id}" placeholder="المسؤول عن التنفيذ" value="${orgEsc(f.responsible_person||"")}" style="flex:1;min-width:140px;margin:0;font-size:11.5px"><input class="fi" type="date" id="finding-date-${f.id}" value="${orgEsc(f.target_date||"")}" title="الموعد المستهدف للتنفيذ" style="width:150px;margin:0;font-size:11.5px"></div>
     <button class="btn-xs primary" style="margin-top:6px" onclick="submitFindingResponse(${f.id},${requestId})">إرسال الرد</button>
   </div>`).join("") : '<div style="font-size:11.5px;color:var(--gray3)">لا توجد ملاحظات بعد.</div>';
 
@@ -185,7 +185,7 @@ async function openAuditRequestDetail(requestId){
     <div class="sec-title" style="font-size:13px"><span class="ico-i ico-pin"></span>الملاحظات والإجراءات التصحيحية</div>
     ${findingsHtml}
     <div class="sec-title" style="font-size:13px;margin-top:14px"><span class="ico-i ico-paperclip"></span>الملفات</div>
-    <div class="card"><div class="card-body">${filesHtml}${(r.report_content && finalOK) ? `<button class="btn btn-gold" style="width:100%;margin-top:8px" onclick="auditReportView(${requestId})">📄 عرض تقرير المراجعة / طباعة PDF</button>` : ""}${(r.final_report_url && finalOK) ? `<a href="${r.final_report_url}" target="_blank" style="display:block;font-size:12px;color:var(--green);font-weight:700;margin-top:8px"><span class="ico-i ico-document"></span>تحميل التقرير النهائي</a>` : ""}</div></div>
+    <div class="card"><div class="card-body">${filesHtml}${(r.report_content && finalOK) ? `<button class="btn btn-gold" style="width:100%;margin-top:8px" onclick="auditReportView(${requestId})">📄 عرض تقرير المراجعة / طباعة PDF</button>` : ""}${(r.final_report_url && finalOK) ? `<a href="${hwkmSafeUrl(r.final_report_url)}" target="_blank" style="display:block;font-size:12px;color:var(--green);font-weight:700;margin-top:8px"><span class="ico-i ico-document"></span>تحميل التقرير النهائي</a>` : ""}</div></div>
     <details style="margin-top:14px"><summary style="cursor:pointer;font-size:12.5px;font-weight:800"><span class="ico-i ico-message"></span> رسائل إضافية لفريق المراجعة</summary>
     <div class="card" style="margin-top:8px"><div class="card-body">
       <div id="audit-chat-box" style="max-height:220px;overflow-y:auto;margin-bottom:10px">${chatHtml}</div>

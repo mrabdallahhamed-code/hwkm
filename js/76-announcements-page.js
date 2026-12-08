@@ -14,7 +14,7 @@ async function pickAgmAnnouncementType(type){
   if(!meetings || meetings.length===0){
     sel.innerHTML = '<option value="">لا توجد جمعيات مدرجة بعد — أنشئ جمعية أولًا من صفحة "الجمعية العامة"</option>';
   } else {
-    sel.innerHTML = meetings.map(m => `<option value="${m.id}">${orgEsc(m.title||"جمعية")} — ${m.meeting_date||""}</option>`).join("");
+    sel.innerHTML = meetings.map(m => `<option value="${m.id}">${orgEsc(m.title||"جمعية")} — ${orgEsc(m.meeting_date||"")}</option>`).join("");
   }
   document.getElementById("agmPickerTitle").textContent =
     `اختر الجمعية العامة — إعلان ${type}`;
@@ -47,13 +47,13 @@ async function loadAnnouncementsPageList(){
     return `<div class="card" style="margin-bottom:10px">
     <div class="card-body" style="display:flex;align-items:center;justify-content:space-between">
       <div>
-        <div style="font-weight:800;font-size:12.5px">${a.announcement_type}${a.meetings?` — ${a.meetings.title||''}`:''}</div>
+        <div style="font-weight:800;font-size:12.5px">${orgEsc(a.announcement_type)}${a.meetings?` — ${orgEsc(a.meetings.title||'')}`:''}</div>
         <div style="font-size:11px;color:var(--gray3)">${new Date(a.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}
           ${isListedCo ? (a.confirmed_on_tadawul ? '<span style="color:var(--green)"> · ✅ مؤكَّد بتداول</span>' : '<span style="color:var(--gray3)"> · ⏳ بانتظار التأكيد</span>') : ''}
         </div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
-        <a href="${a.file_url}" target="_blank" class="btn-xs primary"><span class="ico-i ico-inbox"></span>عرض</a>
+        <a href="${hwkmSafeUrl(a.file_url)}" target="_blank" class="btn-xs primary"><span class="ico-i ico-inbox"></span>عرض</a>
         ${needsTadawulConfirm ? `<button class="btn-xs" style="background:#E8F8EF;color:var(--green);border:none;border-radius:6px;padding:5px 10px;font-size:10.5px;cursor:pointer" onclick="confirmTadawulAnnouncement(${a.id});setTimeout(loadAnnouncementsPageList,400)"><span class="ico-i ico-check"></span>تأكيد النشر</button>` : `<label style="font-size:10.5px;display:flex;align-items:center;gap:4px"><input type="checkbox" ${a.show_on_public_site?'checked':''} onchange="toggleAnnouncementPublicSite(${a.id},this.checked)"/> 🌐 عام</label>`}
       </div>
     </div>

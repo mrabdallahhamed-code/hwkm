@@ -209,11 +209,11 @@ async function loadTadawulAnnouncementsList(meetingId){
   if(!data || data.length===0){ box.innerHTML = ""; return; }
   box.innerHTML = data.map(a => `<div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:8px;padding:8px;margin-top:6px">
     <div style="font-size:11px">
-      <b>${a.announcement_type}</b> — ${new Date(a.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}
+      <b>${orgEsc(a.announcement_type)}</b> — ${new Date(a.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}
       ${a.confirmed_on_tadawul ? '<span style="color:var(--green)"><span class="ico-i ico-check"></span>مؤكَّد بتداول</span>' : '<span style="color:var(--gray3)">⏳ بانتظار التأكيد</span>'}
     </div>
     <div style="display:flex;gap:6px;align-items:center">
-      <a href="${a.file_url}" target="_blank" class="btn-xs primary"><span class="ico-i ico-inbox"></span>عرض</a>
+      <a href="${hwkmSafeUrl(a.file_url)}" target="_blank" class="btn-xs primary"><span class="ico-i ico-inbox"></span>عرض</a>
       ${!a.confirmed_on_tadawul ? `<button class="btn-xs" style="background:#E8F8EF;color:var(--green);border:none;border-radius:6px;padding:3px 8px;font-size:10px;cursor:pointer" onclick="confirmTadawulAnnouncement(${a.id})"><span class="ico-i ico-check"></span>تأكيد النشر بتداول</button>` : ""}
       ${a.confirmed_on_tadawul ? `<label style="font-size:10px;display:flex;align-items:center;gap:4px"><input type="checkbox" ${a.show_on_public_site?'checked':''} onchange="toggleAnnouncementPublicSite(${a.id},this.checked)"/> 🌐 موقعنا العام</label>` : ""}
     </div>
@@ -244,7 +244,7 @@ async function openAGMDetailModal(id){
   const linkBox = document.getElementById("agmView-linkBtn");
   if(m.meeting_link){
     linkBox.style.display = "block";
-    linkBox.innerHTML = `<a href="${m.meeting_link}" target="_blank" rel="noopener" class="btn btn-gold" style="width:100%;text-align:center;display:block;text-decoration:none"><span class="ico-i ico-link"></span>انضم للاجتماع الآن</a>`;
+    linkBox.innerHTML = `<a href="${hwkmSafeUrl(m.meeting_link)}" target="_blank" rel="noopener" class="btn btn-gold" style="width:100%;text-align:center;display:block;text-decoration:none"><span class="ico-i ico-link"></span>انضم للاجتماع الآن</a>`;
   } else {
     linkBox.style.display = "none";
   }
@@ -286,7 +286,7 @@ async function openAGMDetailModal(id){
         ? (invitationFullySigned ? (m.invitation_published_at ? '<span class="file-card-status ok"><span class="ico-i ico-check"></span>موقّعة ومنشورة للمساهمين</span>' : '<span class="file-card-status ok"><span class="ico-i ico-check"></span>موقّعة — لم تُنشر للمساهمين بعد (اضغط «إرسال الدعوة»)</span>') : '<span class="file-card-status pending"><span class="ico-i ico-dot"></span>بانتظار اكتمال التوقيع</span>')
         : '<span class="file-card-status muted">لم تُولَّد بعد</span>',
       actions: invitationDoc
-        ? `<a class="btn btn-outline" style="font-size:11px;padding:6px 14px" href="${invitationDoc.file_url}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>عرض/تحميل</a>`
+        ? `<a class="btn btn-outline" style="font-size:11px;padding:6px 14px" href="${hwkmSafeUrl(invitationDoc.file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>عرض/تحميل</a>`
           + (invitationFullySigned
               ? `<button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="sendInvitationToShareholders(${m.id})"><span class="ico-i ico-send"></span>${m.invitation_published_at ? 'إعادة إرسال الدعوة للمساهمين' : 'نشر وإرسال الدعوة للمساهمين'}</button>`
               : `<span style="font-size:11px;color:var(--gray3);align-self:center">يُفعَّل زر الإرسال بعد اكتمال التوقيعات</span>`)
@@ -295,7 +295,7 @@ async function openAGMDetailModal(id){
     {
       icon:"📋", title:"محضر الجمعية (رفع يدوي، PDF فقط)",
       status: m.minutes_file_url ? '<span class="file-card-status ok"><span class="ico-i ico-check"></span>مرفوع</span>' : '<span class="file-card-status muted">لم يُرفع بعد</span>',
-      actions: (m.minutes_file_url ? `<a class="btn btn-outline" style="font-size:11px;padding:6px 14px" href="${m.minutes_file_url}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>تحميل</a>` : "")
+      actions: (m.minutes_file_url ? `<a class="btn btn-outline" style="font-size:11px;padding:6px 14px" href="${hwkmSafeUrl(m.minutes_file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>تحميل</a>` : "")
         + `<label class="btn ${m.minutes_file_url?'btn-ghost':'btn-gold'}" style="font-size:11px;padding:6px 14px;cursor:pointer"><span class="ico-i ico-paperclip"></span>${m.minutes_file_url?'استبدال':'رفع ملف'}<input type="file" accept=".pdf" style="display:none" onchange="uploadMeetingFile(${m.id},'minutes_file_url',this);setTimeout(()=>openAGMDetailModal(${m.id}),400)"></label>`
         + (m.minutes_file_url ? `<button class="btn btn-ghost" style="font-size:11px;padding:6px 14px;color:var(--red)" onclick="deleteMeetingFile(${m.id},'minutes_file_url');setTimeout(()=>openAGMDetailModal(${m.id}),400)"><span class="ico ico-trash" style="width:16px;height:16px"></span></button>` : "")
     },
@@ -323,7 +323,7 @@ async function openAGMDetailModal(id){
         <div class="file-card-icon">${c.icon}</div>
         <div class="file-card-title">${orgEsc(c.title)}</div>
       </div>
-      ${c.status ? `<div>${c.status}</div>` : ""}
+      ${c.status ? `<div>${orgEsc(c.status)}</div>` : ""}
       <div class="file-card-actions">${c.actions}</div>
     </div>`).join("");
 
@@ -357,7 +357,7 @@ async function loadAGMSupportingDocs(meetingId){
   box.innerHTML = data.map(d => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:12px">
     <span>${orgEsc(d.document_name||"وثيقة")}</span>
     <span style="display:flex;gap:6px">
-      <a class="btn-xs primary" href="${d.file_url}" target="_blank" rel="noopener"><span class="ico ico-inbox" style="width:16px;height:16px"></span></a>
+      <a class="btn-xs primary" href="${hwkmSafeUrl(d.file_url)}" target="_blank" rel="noopener"><span class="ico ico-inbox" style="width:16px;height:16px"></span></a>
       <button style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer" onclick="deleteAGMSupportingDoc(${d.id},${meetingId})"><span class="ico ico-trash" style="width:16px;height:16px"></span></button>
     </span>
   </div>`).join("");

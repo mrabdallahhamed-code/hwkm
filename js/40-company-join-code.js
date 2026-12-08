@@ -282,10 +282,10 @@ async function loadPendingInvites(){
   if(!data || data.length===0){ if(card) card.style.display = "none"; return; }
   if(card) card.style.display = "block";
   box.innerHTML = data.map(inv => {
-    const link = `${window.location.origin}${window.location.pathname}?invite=${inv.invite_code}`;
+    const link = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(inv.invite_code||'')}`;
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray1)">
       <div>
-        <div style="font-size:12px;font-weight:700">${inv.invite_code} <span style="color:var(--gray3);font-weight:500">— ${inv.suggested_role}</span></div>
+        <div style="font-size:12px;font-weight:700">${orgEsc(inv.invite_code)} <span style="color:var(--gray3);font-weight:500">— ${orgEsc(inv.suggested_role)}</span></div>
         <div style="font-size:10px;color:var(--gray3)">${new Date(inv.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</div>
       </div>
       <div style="display:flex;gap:6px">

@@ -31,7 +31,7 @@ async function openNewBoardTermModal(){
   const { data: agms } = await sb.from("meetings").select("id,title,meeting_date")
     .eq("company_id", currentCompanyId).eq("meeting_type","الجمعية العامة").order("meeting_date",{ascending:false});
   agmSel.innerHTML = '<option value="">— اختر —</option>' +
-    (agms||[]).map(a => `<option value="${a.id}" data-date="${a.meeting_date||''}">${orgEsc(a.title||'')} — ${a.meeting_date||'—'}</option>`).join("");
+    (agms||[]).map(a => `<option value="${a.id}" data-date="${orgEsc(a.meeting_date||'')}">${orgEsc(a.title||'')} — ${orgEsc(a.meeting_date||'—')}</option>`).join("");
   agmSel.onchange = () => {
     const opt = agmSel.selectedOptions[0];
     if(opt && opt.dataset.date) document.getElementById("bt-term-start").value = opt.dataset.date;
@@ -178,7 +178,7 @@ async function loadMembers(){
       <div class="mem-av" style="background:${bg}">${initial}</div>
       <div class="mem-name">${orgEsc(m.name || "")}</div><div class="mem-role">${m.position_level || "عضو"} — ${orgEsc(m.position || "")}</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:4px 0">
-        <span class="badge info">${status}</span>${execBadge}${committeeBadge}
+        <span class="badge info">${orgEsc(status)}</span>${execBadge}${committeeBadge}
       </div>
       <div style="display:flex;justify-content:center;margin:2px 0">${disclosureBadge}</div>
       <div style="display:flex;justify-content:center;margin:2px 0">${claimBadge}</div>

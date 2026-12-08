@@ -71,11 +71,11 @@ function renderSimpleDecisionsList(context){
         </div>
       </div>
       <div class="dcard-meta">
-        <span><span class="ico-i ico-calendar"></span><small>التاريخ</small> <b>${d.decision_date}</b></span>
-        ${showTracking && d.target_date ? `<span><span class="ico-i ico-clock"></span><small>الموعد المستهدف</small> <b>${d.target_date}</b></span>` : ""}
+        <span><span class="ico-i ico-calendar"></span><small>التاريخ</small> <b>${orgEsc(d.decision_date)}</b></span>
+        ${showTracking && d.target_date ? `<span><span class="ico-i ico-clock"></span><small>الموعد المستهدف</small> <b>${orgEsc(d.target_date)}</b></span>` : ""}
         ${d.signed_at ? `<span><span class="ico-i ico-user"></span><small>وقّعه</small> <b>${orgEsc(d.signed_by_name||'')}</b> — ${new Date(d.signed_at).toLocaleDateString('ar-SA-u-ca-gregory')}</span>` : ""}
       </div>
-      ${d.signed_at && d.signature_image ? `<img src="${d.signature_image}" style="height:44px;align-self:flex-start"/>` : ""}
+      ${d.signed_at && d.signature_image ? `<img src="${hwkmSafeUrl(d.signature_image)}" style="height:44px;align-self:flex-start"/>` : ""}
       <div class="dcard-actions">
         ${d.signed_at ? "" : `<button class="btn-xs gold" onclick="openSimpleDecisionSignModal(${d.id})"><span class="ico-i ico-signature"></span>توقيع القرار</button>`}
         ${showTracking && actualStatus !== "منجز" ? `
@@ -236,7 +236,7 @@ function renderDecisionTrackingList(){
     const actualStatus = computeDecisionStatus(d);
     const statusColors = { "لم يبدأ": ["#F1F1F1","var(--gray3)"], "قيد التنفيذ": ["#FEF3E2","var(--gold)"], "منجز": ["#E8F8EF","var(--green)"], "متأخر": ["#FBEAEA","var(--red)"] };
     const [bg,fg] = statusColors[actualStatus] || statusColors["لم يبدأ"];
-    const meetingLabel = d._meeting ? `${d._meeting.meeting_type||"اجتماع"} — ${d._meeting.meeting_date||""}` : "—";
+    const meetingLabel = d._meeting ? `${orgEsc(d._meeting.meeting_type||"اجتماع")} — ${orgEsc(d._meeting.meeting_date||"")}` : "—";
     const isResponsible = currentUserProfile && d.responsible_email === currentUserProfile.email;
 
     const stCls = {"لم يبدأ":"st-new","قيد التنفيذ":"st-prog","منجز":"st-done","متأخر":"st-late"}[actualStatus]||"st-new";
@@ -249,7 +249,7 @@ function renderDecisionTrackingList(){
         <div class="dcard-src">من: ${meetingLabel}</div>
         <div class="dcard-meta">
           <span><span class="ico-i ico-user"></span><small>المسؤول</small> <b>${who}</b></span>
-          <span><span class="ico-i ico-calendar"></span><small>الموعد</small> <b>${d.target_date || "غير محدَّد"}</b></span>
+          <span><span class="ico-i ico-calendar"></span><small>الموعد</small> <b>${orgEsc(d.target_date || "غير محدَّد")}</b></span>
         </div>
         <div class="dcard-actions">
           ${canManage ? `<button class="btn-xs sec" onclick="openDecisionAssignModal(${d.id})"><span class="ico-i ico-edit"></span>تحديد المسؤول/الموعد</button>` : ""}

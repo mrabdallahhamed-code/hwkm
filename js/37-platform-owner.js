@@ -181,7 +181,7 @@ async function loadPlatformTeam(){
   if(!data || data.length===0){ tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">لا يوجد فريق منصة معيّن بعد.</td></tr>'; return; }
   tbody.innerHTML = data.map(u => `<tr>
     <td>${orgEsc(u.full_name||"—")}</td><td style="font-size:11px">${orgEsc(u.email)}</td>
-    <td><span style="background:#EAF0F8;color:var(--primary);font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px">${u.platform_team_module}</span></td>
+    <td><span style="background:#EAF0F8;color:var(--primary);font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px">${orgEsc(u.platform_team_module)}</span></td>
     <td>
       <button class="btn-xs" style="background:#EAF0F8;color:var(--primary);border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;cursor:pointer;margin-left:4px" onclick="openUserPermissionOverridesModal('${orgEsc(u.email)}','${orgEsc((u.full_name||u.email).replace(/'/g,""))}', null)"><span class="ico-i ico-wrench"></span>صلاحيات</button>
       <button class="btn-xs" style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:3px 8px;font-size:10.5px;cursor:pointer" onclick="removePlatformTeamModule('${orgEsc(u.email)}','${orgEsc((u.full_name||u.email).replace(/'/g,""))}')">إزالة</button>
@@ -304,7 +304,7 @@ async function loadPlatformActivity(){
   const companyNameById = {}; (companies||[]).forEach(c=>{ companyNameById[c.id]=c.name; });
   tbody.innerHTML = logs.map(l => `<tr>
     <td>${companyNameById[l.company_id]||"—"}</td>
-    <td style="font-size:11.5px">${l.action_type||""} — ${l.entity_type||""} — ${l.entity_label||""}</td>
+    <td style="font-size:11.5px">${orgEsc(l.action_type||"")} — ${orgEsc(l.entity_type||"")} — ${orgEsc(l.entity_label||"")}</td>
     <td style="font-size:11px">${orgEsc(l.actor_name||l.actor_email||"—")}</td>
     <td style="font-size:12.5px;white-space:nowrap">${new Date(l.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td>
   </tr>`).join("");

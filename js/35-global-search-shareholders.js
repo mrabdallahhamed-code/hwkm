@@ -86,9 +86,9 @@ async function loadShareholders(){
     tbody.innerHTML = shareholdersCache.map(s => {
       const pct = companyTotal ? ((Number(s.shares_count)||0)/companyTotal*100).toFixed(2) : "—";
       return `<tr>
-        <td>${orgEsc(s.name||"")}${s.shareholder_type==='كيان اعتباري'?' <span style="background:#EAF0F8;color:var(--primary);font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:5px"><span class="ico-i ico-building"></span>كيان اعتباري</span>':''}</td><td>${s.nationality||"—"}</td><td>${s.place_of_residence||"—"}</td><td>${s.profession||"—"}</td><td>${s.certificate_number||"—"}</td>
+        <td>${orgEsc(s.name||"")}${s.shareholder_type==='كيان اعتباري'?' <span style="background:#EAF0F8;color:var(--primary);font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:5px"><span class="ico-i ico-building"></span>كيان اعتباري</span>':''}</td><td>${orgEsc(s.nationality||"—")}</td><td>${orgEsc(s.place_of_residence||"—")}</td><td>${orgEsc(s.profession||"—")}</td><td>${orgEsc(s.certificate_number||"—")}</td>
         <td>${(Number(s.shares_count)||0).toLocaleString('ar-SA-u-ca-gregory')}</td><td>${pct!=="—"?pct+"%":"—"}</td>
-        <td>${s.paid_value!=null?Number(s.paid_value).toLocaleString('ar-SA-u-ca-gregory'):"—"}</td><td>${s.ownership_transfer_date||"—"}</td>
+        <td>${s.paid_value!=null?Number(s.paid_value).toLocaleString('ar-SA-u-ca-gregory'):"—"}</td><td>${orgEsc(s.ownership_transfer_date||"—")}</td>
         <td>
           <button class="btn-xs primary" onclick="editShareholder(${s.id})"><span class="ico-i ico-edit"></span>تعديل</button>
           <button class="btn-xs" style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:4px" onclick="deleteShareholder(${s.id})"><span class="ico-i ico-trash"></span>حذف</button>
@@ -153,8 +153,8 @@ async function loadShareTransfers(){
         (t.transfer_type === ASSIGN_NOTICE_OPEN ? ` <button class="btn-xs primary" onclick="closeAssignNotice(${t.id})">إغلاق الإخطار</button>` : "");
     }
     return `<tr>
-    <td>${t.transfer_date||"—"}</td><td>${nameOf(t.from_shareholder_id)}</td><td>${isNotice ? "—" : nameOf(t.to_shareholder_id)}</td>
-    <td>${(Number(t.shares_count)||0).toLocaleString('ar-SA-u-ca-gregory')}</td><td>${t.transfer_type||"—"}</td><td style="font-size:11px;color:var(--gray3)">${orgEsc(t.notes||"")}${extra}</td>
+    <td>${orgEsc(t.transfer_date||"—")}</td><td>${nameOf(t.from_shareholder_id)}</td><td>${isNotice ? "—" : nameOf(t.to_shareholder_id)}</td>
+    <td>${(Number(t.shares_count)||0).toLocaleString('ar-SA-u-ca-gregory')}</td><td>${orgEsc(t.transfer_type||"—")}</td><td style="font-size:11px;color:var(--gray3)">${orgEsc(t.notes||"")}${extra}</td>
   </tr>`; }).join("");
 }
 

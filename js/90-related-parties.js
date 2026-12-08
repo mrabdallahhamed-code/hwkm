@@ -21,7 +21,7 @@ function rptCanBoard(){
   const r = getCurrentRole() || "";
   return rptPlatformAdmin() || r === "مدير النظام" || r === "سكرتير المجلس" || r === "رئيس مجلس" || /مجلس/.test(r);
 }
-function rptMoney(n, cur){ return (n == null || n === "") ? "—" : Number(n).toLocaleString("ar-SA-u-nu-latn") + " " + (cur || "ريال"); }
+function rptMoney(n, cur){ return (n == null || n === "") ? "—" : Number(n).toLocaleString("ar-SA-u-nu-latn") + " " + orgEsc(cur || "ريال"); }
 function rptDate(d){ return d ? orgEsc(String(d).slice(0, 10)) : "—"; }
 function rptPush(row, action, note){
   const h = Array.isArray(row.history) ? row.history.slice() : [];

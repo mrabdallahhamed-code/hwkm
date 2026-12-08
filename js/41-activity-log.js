@@ -67,9 +67,9 @@ function renderActivityLogFiltered(){
   tbody.innerHTML = list.map(a => `<tr>
     <td style="font-size:12.5px;color:var(--gray3);white-space:nowrap">${new Date(a.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td>
     <td>${orgEsc(a.actor_name||a.actor_email||"—")}</td>
-    <td>${ACTIVITY_TYPE_ICONS[a.action_type]||''} ${a.action_type||""} ${a.entity_type||""}</td>
-    <td>${a.entity_label||"—"}</td>
-    <td style="font-size:12px;color:var(--gray3)">${a.details||""}</td>
+    <td>${ACTIVITY_TYPE_ICONS[a.action_type]||''} ${orgEsc(a.action_type||"")} ${orgEsc(a.entity_type||"")}</td>
+    <td>${orgEsc(a.entity_label||"—")}</td>
+    <td style="font-size:12px;color:var(--gray3)">${orgEsc(a.details||"")}</td>
   </tr>`).join("");
 }
 
@@ -94,8 +94,8 @@ async function loadPendingShareholderVerifications(){
   card.style.display = "block";
   list.innerHTML = data.map(r => `<div style="background:var(--offwhite);border-radius:8px;padding:10px;margin-bottom:8px">
     <div style="font-weight:700;font-size:12.5px">${orgEsc(r.requester_name||"—")}</div>
-    <div style="font-size:11px;color:var(--gray3)">${orgEsc(r.requester_email)} · رقم الهوية: ${orgEsc(r.national_id||"—")} · عدد الأسهم المدّعى: ${r.claimed_shares||"—"}</div>
-    ${r.proof_file_url ? `<a href="${r.proof_file_url}" target="_blank" style="font-size:11.5px;color:var(--primary);font-weight:700"><span class="ico-i ico-paperclip"></span>عرض ملف الإثبات</a>` : '<div style="font-size:11px;color:var(--red)">لا يوجد ملف إثبات</div>'}
+    <div style="font-size:11px;color:var(--gray3)">${orgEsc(r.requester_email)} · رقم الهوية: ${orgEsc(r.national_id||"—")} · عدد الأسهم المدّعى: ${orgEsc(r.claimed_shares||"—")}</div>
+    ${r.proof_file_url ? `<a href="${hwkmSafeUrl(r.proof_file_url)}" target="_blank" style="font-size:11.5px;color:var(--primary);font-weight:700"><span class="ico-i ico-paperclip"></span>عرض ملف الإثبات</a>` : '<div style="font-size:11px;color:var(--red)">لا يوجد ملف إثبات</div>'}
     <div style="display:flex;gap:6px;margin-top:8px">
       <button class="btn-xs" style="background:#E8F8EF;color:var(--green);border:none;border-radius:6px;padding:6px 14px;font-size:11px;cursor:pointer" onclick="approveShareholderVerification(${r.id})"><span class="ico-i ico-check"></span>اعتماد</button>
       <button class="btn-xs" style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:6px 14px;font-size:11px;cursor:pointer" onclick="rejectShareholderVerification(${r.id})"><span class="ico-i ico-xcircle"></span>رفض</button>

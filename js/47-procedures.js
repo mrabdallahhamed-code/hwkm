@@ -226,7 +226,7 @@ function procRender(){
         <div style="flex:1;min-width:220px"><b style="font-size:12.5px">${orgEsc(p.title)}</b>
           <span style="background:${st[0]};color:${st[1]};border-radius:10px;padding:1px 10px;font-size:10.5px;font-weight:800;margin-inline-start:8px">${orgEsc(p.status)}</span>
           <div class="glinks" id="glk-procedure-${p.id}" data-glinks="procedure:${p.id}" style="margin:4px 0"></div>
-          <div style="font-size:11px;color:var(--gray3)">النسخة ${p.version}.0 · ${n} خطوات · المصدر: ${orgEsc(p.source)}${p.status === "معتمد" && p.approved_at ? " · اعتُمد " + procFmt(p.approved_at) : ""}</div></div>
+          <div style="font-size:11px;color:var(--gray3)">النسخة ${orgEsc(p.version)}.0 · ${n} خطوات · المصدر: ${orgEsc(p.source)}${p.status === "معتمد" && p.approved_at ? " · اعتُمد " + procFmt(p.approved_at) : ""}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn-xs primary" onclick="openProcedure(${p.id})">تعديل / عرض</button>
           <button class="btn-xs" onclick="openGovLinkPicker('procedure',${p.id})">🔗 ربط</button>
@@ -404,7 +404,7 @@ async function procOpenApproval(id){
   const last = p.based_on && p.based_on.last_rejection ? `<div style="font-size:11.5px;color:var(--red);margin-top:8px">آخر إعادة للتعديل: ${orgEsc(p.based_on.last_rejection.by)} — ${orgEsc(p.based_on.last_rejection.reason)}</div>` : "";
   const m = document.getElementById("m-proc-approval");
   document.getElementById("mpa-body").innerHTML = `<div style="font-weight:800;margin-bottom:8px">${orgEsc(p.title)} — <span style="color:var(--gray3)">${orgEsc(p.department)}</span></div>
-    <div style="font-size:11.5px;margin-bottom:10px">الحالة: <b>${orgEsc(p.status)}</b> · النسخة ${p.version}.0</div>${rows}${last}`;
+    <div style="font-size:11.5px;margin-bottom:10px">الحالة: <b>${orgEsc(p.status)}</b> · النسخة ${orgEsc(p.version)}.0</div>${rows}${last}`;
   openM("m-proc-approval");
 }
 async function procSign(id, i){
@@ -464,7 +464,7 @@ function procPdfHTML(p, company){
   return `<div style="page-break-after:always;padding-bottom:6px">
     <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #D4AF37;padding-bottom:8px;margin-bottom:12px">
       <div><div style="font-size:19px;font-weight:800;color:#1A3A6B">${orgEsc(p.title)}</div><div style="font-size:12px;color:#5b6678">${orgEsc(company)} — ${orgEsc(p.department)}</div></div>
-      <div style="font-size:12px;color:#5b6678;line-height:1.8"><div><b style="color:${col}">الحالة: ${ok ? "معتمد" : orgEsc(p.status === "قيد الاعتماد" ? "قيد الاعتماد" : "مسودة (غير معتمدة)")}</b></div><div>رقم النسخة: ${p.version}.0</div>
+      <div style="font-size:12px;color:#5b6678;line-height:1.8"><div><b style="color:${col}">الحالة: ${ok ? "معتمد" : orgEsc(p.status === "قيد الاعتماد" ? "قيد الاعتماد" : "مسودة (غير معتمدة)")}</b></div><div>رقم النسخة: ${orgEsc(p.version)}.0</div>
       <div>${ok ? "تاريخ الاعتماد: " + procFmt(p.approved_at) : "تاريخ التصدير: " + procFmt(new Date())}</div>${ok && chain.length ? `<div>اعتمده: ${chain.map(c => orgEsc(c.signed_by || "")).filter(Boolean).join("، ")}</div>` : ""}</div></div>
     ${p.purpose ? `<div style="font-size:12px;margin-bottom:10px"><b>الغرض:</b> ${orgEsc(p.purpose)}</div>` : ""}
     <table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};width:26px">#</th><th style="${th}">الخطوة</th><th style="${th}">المسؤول</th><th style="${th}">يسلّم</th><th style="${th}">يستلم</th><th style="${th}">المدخلات</th><th style="${th}">المخرجات</th><th style="${th}">الزمن</th></tr></thead>

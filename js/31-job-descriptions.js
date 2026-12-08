@@ -265,9 +265,9 @@ async function generateJobDescriptionDoc(){
     </style></head><body>
       <h1>بطاقة توصيف وظيفي</h1>
       <table class="meta">
-        <tr><td class="label">المسمى الوظيفي</td><td>${orgEsc(pos?.position_title||"")}</td><td class="label">كود الوظيفة</td><td>${c.code}</td></tr>
-        <tr><td class="label">الإدارة</td><td>${orgEsc(c.department)}</td><td class="label">القطاع</td><td>${c.sector}</td></tr>
-        <tr><td class="label">الشركة</td><td>${orgEsc(company?.name||"")}</td><td class="label">المسمى الوظيفي للمدير المباشر</td><td>${c.manager}</td></tr>
+        <tr><td class="label">المسمى الوظيفي</td><td>${orgEsc(pos?.position_title||"")}</td><td class="label">كود الوظيفة</td><td>${orgEsc(c.code)}</td></tr>
+        <tr><td class="label">الإدارة</td><td>${orgEsc(c.department)}</td><td class="label">القطاع</td><td>${orgEsc(c.sector)}</td></tr>
+        <tr><td class="label">الشركة</td><td>${orgEsc(company?.name||"")}</td><td class="label">المسمى الوظيفي للمدير المباشر</td><td>${orgEsc(c.manager)}</td></tr>
       </table>
       <h2>الهدف من الوظيفة</h2><ul>${bulletLines(c.purpose).map(t=>`<li>${t}</li>`).join("")}</ul>
       <h2>المهام والمسؤوليات الوظيفية</h2><ul>${bulletLines(c.tasks).map(t=>`<li>${t}</li>`).join("")}</ul>
@@ -300,12 +300,12 @@ function renderJobDescriptionFinalSection(jd){
   }
   if(jd.signing_doc_id){
     box.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <a class="btn btn-outline" style="font-size:11px;padding:8px 16px" href="${jd.final_file_url}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض المستند</a>
-      <span style="font-size:11.5px;color:var(--gray3)">حالة التوقيع: ${jd.status}</span>
+      <a class="btn btn-outline" style="font-size:11px;padding:8px 16px" href="${hwkmSafeUrl(jd.final_file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض المستند</a>
+      <span style="font-size:11.5px;color:var(--gray3)">حالة التوقيع: ${orgEsc(jd.status)}</span>
     </div>`;
   } else {
     box.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn btn-outline" style="font-size:11px;padding:8px 16px" href="${jd.final_file_url}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض المستند</a>
+      <a class="btn btn-outline" style="font-size:11px;padding:8px 16px" href="${hwkmSafeUrl(jd.final_file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-eye"></span>عرض المستند</a>
       <button class="btn btn-gold" style="font-size:11px;padding:8px 16px" onclick="sendJobDescriptionForSigning()">🔏 إرسال للتوقيع</button>
     </div>`;
   }

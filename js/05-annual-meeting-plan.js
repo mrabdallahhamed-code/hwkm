@@ -56,8 +56,8 @@ async function loadMeetingPlans(){
       <div class="plan-pin"><span class="ico ico-pin" style="width:16px;height:16px"></span></div>
       <div class="plan-badge">${converted ? "✅ تحوّل لاجتماع" : "مخطط له"}</div>
       <div class="plan-title">${planItemLabel(it.seq_number)}</div>
-      <div class="plan-period"><span class="ico-i ico-calendar"></span>${it.planned_period||"— لم يُحدَّد بعد"}</div>
-      <div class="plan-type">${currentMeetingPlan.frequency} · ${currentMeetingPlan.year||""}</div>
+      <div class="plan-period"><span class="ico-i ico-calendar"></span>${orgEsc(it.planned_period||"— لم يُحدَّد بعد")}</div>
+      <div class="plan-type">${orgEsc(currentMeetingPlan.frequency)} · ${orgEsc(currentMeetingPlan.year||"")}</div>
       <div class="plan-actions">
         ${converted
           ? `<button class="plan-edit" style="flex:1" onclick="openMeetingDetailModal(${it.linked_meeting_id})"><span class="ico-i ico-folder"></span>عرض الاجتماع</button>`
@@ -192,7 +192,7 @@ function downloadMeetingPlanPDF(){
   const companyName = document.getElementById("reportCompanyName1")?.textContent
     || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
   const rows = currentMeetingPlanItems.map(it => `
-    <tr><td>${planItemLabel(it.seq_number)}</td><td>${it.planned_period||"—"}</td><td>${it.status||"مخطط له"}</td></tr>
+    <tr><td>${planItemLabel(it.seq_number)}</td><td>${orgEsc(it.planned_period||"—")}</td><td>${orgEsc(it.status||"مخطط له")}</td></tr>
   `).join("");
   const html = `<html><head><meta charset="UTF-8"><title>الخطة السنوية للاجتماعات</title>
     <style>
@@ -204,7 +204,7 @@ function downloadMeetingPlanPDF(){
     </style></head><body>
       <h1>الخطة السنوية للاجتماعات</h1>
       <p><b>الشركة:</b> ${companyName}</p>
-      <p><b>الدورية:</b> ${currentMeetingPlan.frequency} &nbsp; <b>السنة:</b> ${currentMeetingPlan.year||"—"}</p>
+      <p><b>الدورية:</b> ${orgEsc(currentMeetingPlan.frequency)} &nbsp; <b>السنة:</b> ${orgEsc(currentMeetingPlan.year||"—")}</p>
       <table><thead><tr><th>الاجتماع</th><th>الموعد التقريبي</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>
     </body></html>`;
   const w = openPrintWindow();

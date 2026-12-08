@@ -81,11 +81,11 @@ function renderArchiveDocs(){
             <div style="width:38px;height:38px;border-radius:10px;background:${color};display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">${icon}</div>
             <div style="flex:1;min-width:0">
               <div style="font-size:14px;font-weight:800;color:var(--dark);word-break:break-word">${orgEsc(d.document_name||"")}</div>
-              <div style="font-size:12px;color:var(--gray3);margin-top:3px"><span class="ico-i ico-calendar"></span>${d.upload_date||"—"}</div>
+              <div style="font-size:12px;color:var(--gray3);margin-top:3px"><span class="ico-i ico-calendar"></span>${orgEsc(d.upload_date||"—")}</div>
             </div>
           </div>
           <div style="display:flex;gap:6px;margin-top:12px">
-            ${d.file_url ? `<a class="btn-xs primary" style="flex:1;text-align:center" href="${d.file_url}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>تحميل</a>` : '<span style="flex:1;text-align:center;font-size:10.5px;color:var(--gray3)">لا يوجد ملف</span>'}
+            ${d.file_url ? `<a class="btn-xs primary" style="flex:1;text-align:center" href="${hwkmSafeUrl(d.file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>تحميل</a>` : '<span style="flex:1;text-align:center;font-size:10.5px;color:var(--gray3)">لا يوجد ملف</span>'}
             <button style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:6px 10px;font-size:11px;cursor:pointer" onclick="deleteArchiveDoc(${d.id})"><span class="ico ico-trash" style="width:16px;height:16px"></span></button>
           </div>
         </div>
@@ -199,8 +199,8 @@ async function openEditCompanyModal(){
   document.getElementById("mco-llc-single-owner").checked = !!c.llc_single_owner;
   document.getElementById("mco-trial-row").style.display = "none";
   document.getElementById("mco-delete-btn").style.display = (currentUserProfile && currentUserProfile.is_platform_admin === true) ? "inline-flex" : "none";
-  document.getElementById("mco-letterhead-current").innerHTML = c.letterhead_url ? `✅ مرفوعة حاليًا — <a href="${c.letterhead_url}" target="_blank">عرض</a> (ارفع ملف جديد لاستبدالها)` : "لم تُرفع بعد";
-  document.getElementById("mco-seal-current").innerHTML = c.seal_url ? `✅ مرفوع حاليًا — <a href="${c.seal_url}" target="_blank">عرض</a> (ارفع ملف جديد لاستبداله)` : "لم يُرفع بعد";
+  document.getElementById("mco-letterhead-current").innerHTML = c.letterhead_url ? `✅ مرفوعة حاليًا — <a href="${hwkmSafeUrl(c.letterhead_url)}" target="_blank">عرض</a> (ارفع ملف جديد لاستبدالها)` : "لم تُرفع بعد";
+  document.getElementById("mco-seal-current").innerHTML = c.seal_url ? `✅ مرفوع حاليًا — <a href="${hwkmSafeUrl(c.seal_url)}" target="_blank">عرض</a> (ارفع ملف جديد لاستبداله)` : "لم يُرفع بعد";
   toggleShareNominalField();
   openM("m-company");
 }

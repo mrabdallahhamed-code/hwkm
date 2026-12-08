@@ -386,8 +386,8 @@ async function loadIndicatorsReport(){
 
   box.innerHTML = `
     <div style="background:linear-gradient(135deg,var(--primary),var(--primary2));border-radius:12px;padding:14px 18px;margin-bottom:18px;color:#fff;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <div><b>التقرير المالي والتشغيلي — ${r.period_label||"—"}</b>${r.submitted_day_of_month ? `<div style="font-size:11px;opacity:0.85;margin-top:2px">رُفع في اليوم ${r.submitted_day_of_month} من الشهر — درجة الانضباط: ${r.timeliness_score}%</div>` : ""}</div>
-      ${r.source_file_url ? `<a href="${r.source_file_url}" target="_blank" style="color:#fff;font-size:11px;text-decoration:underline"><span class="ico-i ico-document"></span>الملف الأصلي</a>` : ""}
+      <div><b>التقرير المالي والتشغيلي — ${orgEsc(r.period_label||"—")}</b>${r.submitted_day_of_month ? `<div style="font-size:11px;opacity:0.85;margin-top:2px">رُفع في اليوم ${r.submitted_day_of_month} من الشهر — درجة الانضباط: ${r.timeliness_score}%</div>` : ""}</div>
+      ${r.source_file_url ? `<a href="${hwkmSafeUrl(r.source_file_url)}" target="_blank" style="color:#fff;font-size:11px;text-decoration:underline"><span class="ico-i ico-document"></span>الملف الأصلي</a>` : ""}
     </div>
 
     ${sectionCard("١) لوحة مؤشرات الأداء الرئيسية — المستهدف مقابل الفعلي والانحراف", kpiRows ? `<table class="tbl"><thead><tr><th>المؤشر</th><th>المستهدف</th><th>الفعلي</th><th>الشهر السابق</th><th>نفس الشهر بالعام السابق</th><th>الانحراف</th></tr></thead><tbody>${kpiRows}</tbody></table>` : "")}

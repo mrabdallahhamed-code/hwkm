@@ -30,8 +30,8 @@ async function loadReviewSection(){
     const abst = revs.filter(v=>v.decision==="متحفظ").length;
     const mine = myEmail ? revs.find(v => v.reviewer_email === myEmail) : null;
     return `<div style="border:1px solid var(--gray1);border-radius:10px;padding:12px;margin-bottom:12px">
-      <div style="font-weight:800;font-size:13px;color:var(--dark)">${orgEsc(r.candidate_name||"")} — ${r.proposed_position||r.request_type||""}</div>
-      <div style="font-size:11px;color:var(--gray3);margin:4px 0 8px">${r.request_type||""} · ${r.justification?('"'+r.justification+'"'):''}</div>
+      <div style="font-weight:800;font-size:13px;color:var(--dark)">${orgEsc(r.candidate_name||"")} — ${orgEsc(r.proposed_position||r.request_type||"")}</div>
+      <div style="font-size:11px;color:var(--gray3);margin:4px 0 8px">${orgEsc(r.request_type||"")} · ${r.justification?('"'+orgEsc(r.justification)+'"'):''}</div>
       <div style="font-size:11px;color:var(--gray3);margin-bottom:8px">آراء الأعضاء حتى الآن: <span style="color:var(--green)"><span class="ico-i ico-check"></span>${yes}</span> · <span style="color:var(--red)"><span class="ico-i ico-xcircle"></span>${no}</span> · <span style="color:var(--orange)"><span class="ico-i ico-warning"></span>${abst}</span></div>
       <textarea id="review-notes-${r.id}" placeholder="ملاحظاتك (اختياري)" style="width:100%;border:1px solid var(--gray1);border-radius:8px;padding:8px;font-family:'Tajawal',sans-serif;font-size:12px;resize:none;margin-bottom:8px" rows="2">${orgEsc(mine ? (mine.notes||"") : "")}</textarea>
       <div style="display:flex;gap:6px">
@@ -358,12 +358,12 @@ async function generateShareholderVotePDF(overrideName, overrideShares){
   preview.innerHTML = `
     <div style="text-align:center;font-weight:800;font-size:14px;margin-bottom:6px">بطاقة تصويت</div>
     <div><b>الرقم:</b> ${card_number}</div>
-    <div><b>الجمعية العامة ${m?.agm_type || "العادية"} لشركة ${companyName}</b></div>
-    <div>المنعقدة ${m?.method || "—"} في يوم ${arabicDayName(m?.meeting_date)} الموافق ${m?.meeting_date || "—"} في تمام الساعة (${m?.meeting_time || "—"})</div>
+    <div><b>الجمعية العامة ${orgEsc(m?.agm_type || "العادية")} لشركة ${companyName}</b></div>
+    <div>المنعقدة ${orgEsc(m?.method || "—")} في يوم ${arabicDayName(m?.meeting_date)} الموافق ${orgEsc(m?.meeting_date || "—")} في تمام الساعة (${orgEsc(m?.meeting_time || "—")})</div>
     <div style="margin-top:6px"><b>اسم المساهم:</b> ${shareholder_name}</div>
     <div>عدد الأسهم أصالة (${shares_own}) — عدد الأسهم وكالة (${shares_proxy}) — مجموع الأسهم (${shares_total})</div>
     <div style="margin-top:8px"><b>بنود جدول الأعمال:</b></div>
-    ${agendaRows.length ? agendaRows.map((r,i)=>`<div>${i+1}. ${r.topic} — <span style="font-weight:700">${r.result || "لم يُصوَّت بعد"}</span></div>`).join("") : '<div style="color:var(--gray3)">لا توجد بنود مسجَّلة لهذا الاجتماع بعد.</div>'}
+    ${agendaRows.length ? agendaRows.map((r,i)=>`<div>${i+1}. ${orgEsc(r.topic)} — <span style="font-weight:700">${r.result || "لم يُصوَّت بعد"}</span></div>`).join("") : '<div style="color:var(--gray3)">لا توجد بنود مسجَّلة لهذا الاجتماع بعد.</div>'}
   `;
 
   if(overrideName){
