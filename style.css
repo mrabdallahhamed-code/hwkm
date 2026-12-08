@@ -1501,9 +1501,11 @@ td.empty-cell:before{content:"🗂️";display:block;font-size:30px;opacity:.55;
 #sidebar .nav-group-children .nav-item{padding:9px 18px 9px 18px;padding-right:30px}
 #sidebar .ni-text{font-size:14.5px}
 #sidebar .ni-icon.ico{width:19px;height:19px;min-width:19px}
-#sidebar .nav-single .nav-item{padding:11px 18px;margin:4px 10px 0;border-radius:10px;border-right:none;background:rgba(255,255,255,.06)}
-#sidebar .nav-single .nav-item .ni-text{font-weight:800;color:var(--gold3)}
-#sidebar .nav-single .nav-item.active{background:rgba(180,146,63,.2)}
+#sidebar .nav-single .nav-item{padding:11px 18px 9px;margin:0;border-radius:0;border-right:3px solid transparent;background:none}
+#sidebar .nav-single .nav-item:hover{background:rgba(255,255,255,.06)}
+#sidebar .nav-single .nav-item .ni-icon{display:none}
+#sidebar .nav-single .nav-item .ni-text{font-size:14px;font-weight:800;color:var(--gold3)}
+#sidebar .nav-single .nav-item.active{background:none;border-right-color:var(--gold2)}
 /* صفحة القسم: بطاقات ما تحته */
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .hub-card{display:flex;align-items:center;gap:14px;text-align:right;font-family:inherit;background:#fff;border:1px solid var(--gray1);border-top:3px solid var(--gold);border-radius:14px;padding:18px;cursor:pointer;transition:transform .15s,box-shadow .15s}
