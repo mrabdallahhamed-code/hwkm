@@ -1725,3 +1725,10 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 #p-committees .meet-cards>div[style*="grid-column"]:only-child,#p-committees .card>div[style*="text-align:center"]:only-child{padding:8px 4px!important}
 #p-committees .sec-title{margin-top:14px!important}
 #p-committees .sec-title:first-child{margin-top:0!important}
+
+/* ===== دفعة تجميل: خريطة المخاطر أهدأ، أزرار الحذف بلا احمرار، الهيكل قابل للتمرير ===== */
+.rr-panel{background:#0F2138!important;box-shadow:0 8px 24px rgba(15,33,56,.2)!important}
+.rr-panel:before{display:none!important}
+.rr-cell{filter:saturate(.62) brightness(.97)}
+button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E3028!important;border:1px solid #E6E0D0!important}
+#orgTreeContainer{overflow-x:auto;max-width:100%}
