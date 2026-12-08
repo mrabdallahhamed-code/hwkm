@@ -171,7 +171,7 @@ async function applyRolePermissions(){
   loadNotifications();
   if(!window._notifIntervalStarted){
     window._notifIntervalStarted = true;
-    setInterval(loadNotifications, 60000); // refresh every minute for a "live" feel
+    setInterval(loadNotifications, 180000); // كل 3 دقائق: يقلل الطلبات الخلفية؛ يتحدث فوراً عند فتح الجرس أو أي حفظ
   }
 }
 
