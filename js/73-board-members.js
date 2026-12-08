@@ -2,11 +2,7 @@
 let membersCache = [];
 let disclosuresCache = [];
 const memberColors = [
-  "linear-gradient(135deg,var(--primary),var(--accent))",
-  "linear-gradient(135deg,#8B2FC9,#B56AE8)",
-  "linear-gradient(135deg,var(--teal),#29B8A8)",
-  "linear-gradient(135deg,#C0392B,#E85D50)",
-  "linear-gradient(135deg,var(--gold),var(--gold3))"
+  "#0F2138", "#1B5E4A", "#8A6A22", "#7A2E2E", "#2D5F5A", "#3B4A6B"
 ];
 
 /* ══════════ BOARD TERM RENEWAL — full-board transition tied to an AGM election ══════════

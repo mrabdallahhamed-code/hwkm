@@ -1619,3 +1619,4 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 .btn[style*="border:1.5px solid #0F2138"]:hover{background:#0F2138!important;color:#fff!important}
 .btn[style*="border:1.5px solid #0F2138"] .ico-i{color:#8A6A22}
 .btn[style*="border:1.5px solid #0F2138"]:hover .ico-i{color:#E3C77A}
+.mem-av{color:#fff;font-size:22px;width:60px;height:60px;box-shadow:0 0 0 3px #fff,0 0 0 5px #E3C77A,0 6px 14px rgba(15,33,56,.18);margin-bottom:14px}
