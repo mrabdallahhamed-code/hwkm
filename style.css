@@ -1119,7 +1119,7 @@ div[style*="linear-gradient(135deg,var(--primary),var(--primary2))"][style*="bor
 @media(max-width:700px){.pd-trial{flex-direction:column;align-items:flex-start}.pd-trial-days{text-align:right}}
 
 /* ── إعادة تصميم لوحة المالك ── */
-.pd-hero{background:linear-gradient(135deg,#0F2138 0%,#1D3E64 100%);border-radius:18px;padding:22px 26px 20px;color:#fff;margin-bottom:6px;position:relative;overflow:hidden}
+.pd-hero{background:linear-gradient(135deg,#2C5F94 0%,#3F7AB3 100%);border-radius:18px;padding:22px 26px 20px;color:#fff;margin-bottom:6px;position:relative;overflow:hidden}
 .pd-hero::after{content:"";position:absolute;left:-60px;top:-80px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.05)}
 .pd-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative;z-index:1}
 .pd-hero-title{font-size:21px;font-weight:900}.pd-hero-sub{font-size:12.5px;opacity:.75;margin-top:3px}
