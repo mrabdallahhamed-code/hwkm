@@ -1583,3 +1583,6 @@ td.empty-cell:before{content:"🗂️";display:block;font-size:30px;opacity:.55;
 #p-dashboard .kpi:hover{border-color:#C9B27A;transform:none}
 @media(max-width:700px){#hwkmTourBtn .hwkm-tour-lbl{display:none}#hwkmTourBtn{width:44px;height:44px;padding:0!important;display:flex!important;align-items:center;justify-content:center;bottom:84px!important;font-size:20px!important}}
 @media(max-width:700px){#p-dashboard:not(.dash-full) .kpi-ins{position:static;margin:0 0 6px;display:inline-block}#p-dashboard:not(.dash-full) .kpi{display:flex;flex-direction:column}#p-dashboard:not(.dash-full) .kpi .kpi-ins{order:-1;align-self:flex-start}}
+#p-dashboard .kpi,#p-dashboard:not(.dash-full) .kpi{border-right:4px solid #B4923F;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}
+#p-dashboard .kpi:hover,#p-dashboard:not(.dash-full) .kpi:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(15,33,56,.12);border-color:#C9B27A;border-right-color:#B4923F;background:linear-gradient(135deg,#fff 0%,#FBF4E2 100%)}
+#p-dashboard .kpi:active,#p-dashboard:not(.dash-full) .kpi:active{transform:translateY(-1px);background:linear-gradient(135deg,#FBF4E2 0%,#F3E6BF 100%)}
