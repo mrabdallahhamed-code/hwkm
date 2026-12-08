@@ -285,7 +285,7 @@ function computeTrialExpired(c){
 }
 function applySubscriptionLock(expired){
   currentCompanyExpiredRaw = !!expired;
-  currentCompanyLocked = !!expired && !(currentUserProfile && currentUserProfile.is_platform_admin === true);
+  currentCompanyLocked = !!expired && !(currentUserProfile && currentUserProfile.is_platform_admin === true) && !(typeof hwkmIsExplorer === 'function' && hwkmIsExplorer());
   try{ document.body.classList.toggle("sub-locked", currentCompanyLocked); }catch(e){}
 }
 const MODULE_PAGE_MAP = { audit: 'internal_audit', risks: 'risk_management' };
@@ -305,7 +305,7 @@ function subDaysLeft(){
 }
 function renderTrialBanner(){
   let banner = document.getElementById("trialBanner");
-  if(currentCompanyLocked){ const b0 = document.getElementById("trialBanner"); if(b0) b0.remove(); updateBannerOffset(); return; }
+  if(currentCompanyLocked || (typeof hwkmIsExplorer === "function" && hwkmIsExplorer())){ const b0 = document.getElementById("trialBanner"); if(b0) b0.remove(); updateBannerOffset(); return; }
   const isAdmin = getCurrentRole() === "مدير النظام" || !!(currentUserProfile && currentUserProfile.is_platform_admin === true);
   let msg = "", warn = false;
   if(currentCompanyTrialEndsAt){

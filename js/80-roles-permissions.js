@@ -96,7 +96,7 @@ async function applyRolePermissions(){
   const avEl = document.getElementById('sidebarUserAv');
   const displayName = currentUserProfile ? (currentUserProfile.full_name || currentUserProfile.email || "مستخدم") : "مستخدم";
   if(nameEl) nameEl.textContent = displayName;
-  if(roleEl) roleEl.textContent = isPlatformAdmin ? "المؤسس" : (isPlatformTeamMember ? `فريق حوكم — ${teamModule}` : (hasNoCompany ? "بانتظار ربط شركة" : role));
+  if(roleEl) roleEl.textContent = isPlatformAdmin ? "المؤسس" : (isPlatformTeamMember ? `فريق حوكم — ${teamModule}` : (hwkmIsExplorer() ? ("مستكشف مهني — " + String(currentUserProfile.account_type||"").replace(/^مستكشف مهني\s*[—-]\s*/,"")) : (hasNoCompany ? "بانتظار ربط شركة" : role)));
   if(avEl) avEl.textContent = displayName.trim().charAt(0) || "م";
 
   const btnAddCompany = document.getElementById('btnAddCompany');
@@ -128,7 +128,6 @@ async function applyRolePermissions(){
   document.getElementById('platformOverviewNavGroup').style.display = 'none';
   document.getElementById('companyNavGroups').style.display = 'block';
 
-  { const __ms = document.getElementById('navMySub'); if(__ms) __ms.style.display = hwkmIsExplorer() ? 'none' : ''; }
   if(hasNoCompany && !isPlatformAdmin && !isPlatformTeamMember){
     // No company yet: hide every other section and force the "request a company" page —
     // this account has nothing to see until an owner request is approved.
@@ -147,6 +146,7 @@ async function applyRolePermissions(){
   document.getElementById('companyRequestNavGroup').style.display = isPlatformAdmin ? 'block' : 'none';
   document.querySelectorAll('.nav-item').forEach(item=>{ item.style.display = ''; });
   await refreshCompanyTypeVisibility();
+  { const __ms = document.getElementById('navMySub'); if(__ms) __ms.style.display = hwkmIsExplorer() ? 'none' : ''; }
 
   if(isPlatformTeamMember && !teamHas(teamModule,'حوكمة')){
     // Narrow specialty inside a company: hide every nav item outside their own module and the
