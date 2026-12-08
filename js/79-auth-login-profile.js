@@ -255,7 +255,9 @@ async function handleAuth(){
     if(!national_id){ showLoginMsg("الرجاء إدخال رقم الهوية", false); return; }
     if(!phone_number){ showLoginMsg("الرجاء إدخال رقم الجوال", false); return; }
     if(listedCompanyContext && account_type === "مساهم" && !shares_count){ showLoginMsg("الرجاء إدخال عدد الأسهم", false); return; }
-    { const __pp = await hwkmPasswordProblem(password, email); if(__pp){ showLoginMsg(__pp, false); return; } }
+    // تسجيل محاولة التسجيل المرفوضة حتى يراها فريق المبيعات ويتواصل مع صاحبها (لا تُحفظ كلمة المرور)
+    const logSignupFail = (reason) => { try{ sb.rpc("log_signup_failure", { p_email: email, p_name: full_name, p_phone: phone_number, p_type: account_type, p_reason: reason }).then(()=>{}, ()=>{}); }catch(_){} };
+    { const __pp = await hwkmPasswordProblem(password, email); if(__pp){ logSignupFail(__pp); showLoginMsg(__pp, false); return; } }
 
     // The company code is only remembered in the account's metadata here. While the email is
     // unconfirmed there is no session, so the join request is made on the first signed-in visit
@@ -269,7 +271,7 @@ async function handleAuth(){
     signupMeta.hwkm_profile = { account_type, full_name, national_id, phone_number };
     const { data: signUpData, error } = await sb.auth.signUp({ email, password, options: { data: signupMeta, captchaToken } });
     tsReset("tsLoginBox");
-    if(error){ showLoginMsg(hwkmAuthErrorAr(error), false); return; }
+    if(error){ const __m = hwkmAuthErrorAr(error); if(!/مسجّل بحساب موجود/.test(__m)) logSignupFail(__m); showLoginMsg(__m, false); return; }
     if(signUpData && signUpData.user && Array.isArray(signUpData.user.identities) && signUpData.user.identities.length === 0){
       showLoginMsg("هذا البريد الإلكتروني مسجّل بحساب موجود مسبقًا — الرجاء تسجيل الدخول بدل إنشاء حساب جديد.", false);
       return;
