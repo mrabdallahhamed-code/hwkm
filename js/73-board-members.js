@@ -168,10 +168,10 @@ async function loadMembers(){
     const disclosed = !!(memberDisclosure && memberDisclosure.status === "موقّع");
     const claimed = !!m.claimed_by_email;
     const metaTxt = [status, execTxt].concat(m.committee_member === "نعم" ? ["عضو لجنة"] : []).join(" · ");
-    const missing = [].concat(disclosed ? [] : ["الإفصاح"], claimed ? [] : ["ربط الحساب (لا يصوّت قبله)"]);
+    const missing = [].concat(disclosed ? [] : ["الإفصاح"], claimed ? [] : ["ربط الحساب"]);
     const stateBadge = missing.length
-      ? `<span class="badge urgent" title="${orgEsc(m.claimed_by_email || "")}"><span class="ico-i ico-warning"></span>ينقصه: ${missing.join(" + ")}</span>`
-      : `<span class="badge done" title="${orgEsc(m.claimed_by_email || "")}"><span class="ico-i ico-check"></span>مكتمل</span>`;
+      ? `<div class="mem-alert" title="${claimed ? "" : "لا يستطيع التصويت قبل ربط حسابه"}"><span class="mem-alert-dot"></span><div><div class="mem-alert-t">يحتاج إجراء</div><div class="mem-alert-s">${missing.join(" · ")}</div></div></div>`
+      : `<div class="mem-alert ok" title="${orgEsc(m.claimed_by_email || "")}"><span class="mem-alert-dot"></span><div><div class="mem-alert-t">مكتمل</div><div class="mem-alert-s">الإفصاح والحساب</div></div></div>`;
     return `<div class="memcard">
       <div class="mem-av" style="background:${bg}">${initial}</div>
       <div class="mem-name">${orgEsc(m.name || "")}</div><div class="mem-role">${m.position_level || "عضو"} — ${orgEsc(m.position || "")}</div>
