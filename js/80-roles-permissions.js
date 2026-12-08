@@ -143,7 +143,7 @@ async function applyRolePermissions(){
 
   // Sidebar shows every item/group otherwise — access is enforced per-page in go()
   document.getElementById('adminNavGroup').style.display = 'block';
-  document.getElementById('companyRequestNavGroup').style.display = isPlatformAdmin ? 'block' : 'none';
+  document.getElementById('companyRequestNavGroup').style.display = 'none';
   document.querySelectorAll('.nav-item').forEach(item=>{ item.style.display = ''; });
   await refreshCompanyTypeVisibility();
   { const __ms = document.getElementById('navMySub'); if(__ms) __ms.style.display = hwkmIsExplorer() ? 'none' : ''; }
