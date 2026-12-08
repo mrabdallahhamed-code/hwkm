@@ -132,6 +132,20 @@ async function go(id, el){
   closeSidebar();
   try{ refreshNavGroupsVisibility(); syncNavOpen(); renderMobileTabbar(); }catch(e){}
   if(blocked) return;
+  /* بلا شركة محددة: رسالة واضحة بدل خطأ قاعدة البيانات الخام */
+  try{
+    const NEEDS_CO = ['members','governance','meetings','committees','agm','risks','compliance','signing','procedures','relatedparty','structure','permissions','voting','circulation','audit','govassess','consultants','perf','decisiontracking','managerdecisions','ownerdecisions','appoint','reports','archive','users','mysub'];
+    const pgEl = document.getElementById('p-'+id);
+    let nb = document.getElementById('hwkmNoCoMsg');
+    if(nb) nb.remove();
+    if(pgEl && NEEDS_CO.indexOf(id) > -1 && (typeof currentCompanyId === 'undefined' || currentCompanyId === null || currentCompanyId === 'null' || currentCompanyId === '')){
+      nb = document.createElement('div'); nb.id = 'hwkmNoCoMsg';
+      nb.style.cssText = 'background:#FAF7F0;border:1px solid #E6E0D0;border-radius:10px;padding:16px;margin:12px 0;text-align:right;color:#0F2138;font-size:13.5px;line-height:1.9';
+      nb.innerHTML = '<b>اختر شركتك أولاً</b><br>لا توجد شركة محددة حالياً. اختر شركتك من شريط الشركات في الأعلى، أو قدّم طلب إدراج شركة جديدة.<br><button class="btn btn-gold" style="margin-top:8px" onclick="go(\'companyrequest\')">طلب إدراج شركة</button>';
+      pgEl.insertBefore(nb, pgEl.firstChild);
+      return;
+    }
+  }catch(e){}
   if(id==='hub') renderNavHub();
   if(id==='dashboard') loadDashboard();
   if(id==='companyrequest') loadCompanyRequestPage();
