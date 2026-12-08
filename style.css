@@ -1562,3 +1562,24 @@ td.empty-cell:before{content:"🗂️";display:block;font-size:30px;opacity:.55;
 
 /* لوحة الشركة: تظهر البطاقات والأرقام معًا بعد اكتمال تحميلها (بدل الظهور رقمًا بعد رقم) */
 #p-dashboard.dash-loading > :not(.cd-hero){ opacity: 0; pointer-events: none; }
+
+/* ══ تصميم v2 — لوحة التحكم: هوية واحدة (كحلي + بيج + ذهبي للتمييز) ══ */
+.sidebar{background:#0F2138;border-left:1px solid rgba(180,146,63,.18);box-shadow:none}
+.topbar{background:#FFFFFF;border-bottom:1px solid #E6E0D0;box-shadow:none}
+.topbar .btn-ghost,.topbar .notif-btn{background:#F4F0E6;color:#0F2138}
+.topbar .btn-ghost:hover,.topbar .notif-btn:hover{background:#EBE5D4;color:#0F2138}
+.topbar .menu-btn{color:#0F2138}
+#p-dashboard .cd-hero{background:#fff;color:var(--dark);border:1px solid #E6E0D0;border-right:4px solid #B4923F;border-radius:12px;box-shadow:none}
+#p-dashboard .cd-hero::before,#p-dashboard .cd-hero::after{display:none}
+#p-dashboard .cd-hero-hi,#p-dashboard .cd-hero-meta{color:var(--gray3);opacity:1}
+#p-dashboard .cd-hero-name{color:var(--primary)}
+#p-dashboard .cd-pill{background:#FBF8F1;border:1px solid #E6E0D0;border-top:1px solid #E6E0D0;color:var(--dark)}
+#p-dashboard .cd-pill span{opacity:1;color:var(--gray3)}
+#p-dashboard .cd-pill.red{background:#FBE9E9;border-color:#EBC9C9;color:#7A2E2E}
+#p-dashboard .cd-pill.amber{background:#FFF3DC;border-color:#F0DBA8;color:#7A4E08}
+#p-dashboard .cd-pill.ok{background:#E8F3EE;border-color:#BFDCCF;color:#1B5E4A}
+#p-dashboard .cd-pill.red span,#p-dashboard .cd-pill.amber span,#p-dashboard .cd-pill.ok span{color:inherit}
+#p-dashboard .kpi,#p-dashboard:not(.dash-full) .kpi{background:#fff;border:1px solid #E6E0D0;border-top-width:1px;border-radius:12px;box-shadow:none}
+#p-dashboard .kpi:hover{border-color:#C9B27A;transform:none}
+@media(max-width:700px){#hwkmTourBtn .hwkm-tour-lbl{display:none}#hwkmTourBtn{width:44px;height:44px;padding:0!important;display:flex!important;align-items:center;justify-content:center;bottom:84px!important;font-size:20px!important}}
+@media(max-width:700px){#p-dashboard:not(.dash-full) .kpi-ins{position:static;margin:0 0 6px;display:inline-block}#p-dashboard:not(.dash-full) .kpi{display:flex;flex-direction:column}#p-dashboard:not(.dash-full) .kpi .kpi-ins{order:-1;align-self:flex-start}}

@@ -196,7 +196,7 @@ function hwkmTourInit(){
     if(!loggedIn){ if(btn) btn.remove(); return; }
     if(!btn){
       btn = document.createElement("button"); hwkmTourCss(); btn.id = "hwkmTourBtn"; btn.type = "button";
-      btn.title = "اضغط لبدء جولة تعريفية تشرح لك أقسام المنصة"; btn.textContent = "🧭 جولة تعريفية بالمنصة";
+      btn.title = "اضغط لبدء جولة تعريفية تشرح لك أقسام المنصة"; btn.innerHTML = "<span>🧭</span><span class=\"hwkm-tour-lbl\"> جولة تعريفية بالمنصة</span>"; btn.setAttribute("aria-label","جولة تعريفية بالمنصة");
       btn.setAttribute("style", "position:fixed;left:16px;bottom:18px;z-index:9000;background:#B8972A;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(13,36,71,.3)");
       btn.onclick = startGuidedTour;
       document.body.appendChild(btn);
