@@ -120,7 +120,7 @@ h1,h2,h3,h4{font-weight:900;letter-spacing:0;}
 }
 .logo-text-wrap{flex:1;}
 .logo-name{font-size:18.5px;font-weight:900;color:var(--gold3);letter-spacing:0.5px;}
-.logo-tagline{font-size:9.5px;color:var(--gray2);margin-top:1px;letter-spacing:0.3px;}
+.logo-tagline{font-size:11px;color:#B9C3D1;margin-top:1px;letter-spacing:0.2px;}
 
 .nav-group{padding:13px 0 5px;}
 .nav-group-label{
@@ -1752,3 +1752,7 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .pd-hero-k{background:#fff!important;border-top:3px solid #B4923F!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .pd-hero-k b{color:#0F2138!important}
 .pd-hero-k span{color:#5B6472!important;opacity:1!important}
+
+/* الشريط الجانبي: ذهبي أخف للأقسام المغلقة، وخلفية خفيفة للقسم المفتوح */
+#sidebar .nav-group-header.collapsed:not(.has-active) .nav-group-label{color:#B8A874;font-weight:700}
+#sidebar .nav-group-header:not(.collapsed){background:rgba(255,255,255,.07)}
