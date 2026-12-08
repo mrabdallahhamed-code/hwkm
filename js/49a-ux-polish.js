@@ -76,10 +76,11 @@ function renderStartHere(c){
     const page = document.getElementById("p-dashboard"); if(!page) return;
     let card = document.getElementById("startHereCard");
     const steps = [
-      { done: (c.members || 0) > 0,  label: "أضف أعضاء مجلس الإدارة", go: "members" },
-      { done: (c.policies || 0) > 0, label: "أنشئ سياسة واعتمدها", go: "governance" },
-      { done: (c.meetings || 0) > 0, label: "جدول اجتماعك الأول", go: "meetings" },
-      { done: (c.signing || 0) > 0,  label: "أرسل مستندًا للتوقيع الإلكتروني", go: "signing" }
+      { done: (c.members || 0) > 0,   label: "1. أضف أعضاء مجلس الإدارة", go: "members" },
+      { done: (c.meetings || 0) > 0,  label: "2. جدول أول اجتماع", go: "meetings" },
+      { done: (c.decisions || 0) > 0, label: "3. سجّل أول قرار", go: "decisiontracking" },
+      { done: (c.policies || 0) > 0,  label: "4. أنشئ سياسة واعتمدها", go: "governance" },
+      { done: (c.signing || 0) > 0,   label: "5. أرسل مستندًا للتوقيع", go: "signing" }
     ];
     const doneN = steps.filter(s => s.done).length;
     let off = false; try{ off = localStorage.getItem(startHereKey()) === "1"; }catch(e){}

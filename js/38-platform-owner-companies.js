@@ -449,3 +449,15 @@ async function explorerAction(email, activate){
   if(error){ alert('تعذّر التنفيذ: '+error.message); return; }
   loadExplorers();
 }
+
+
+/* تقدم الشركات — قراءة فقط للمالك: أين توقفت كل شركة */
+async function loadCompanyProgress(){
+  const tb = document.getElementById('progressTbody'); if(!tb) return;
+  const { data, error } = await sb.rpc('list_company_progress');
+  if(error){ tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#b91c1c;font-size:12px;padding:14px">تعذّر التحميل: '+orgEsc(error.message)+'</td></tr>'; return; }
+  const fmt = d => { if(!d) return 'لم يدخل'; const n = Math.floor((Date.now()-new Date(d).getTime())/86400000); return n<=0 ? 'اليوم' : ('قبل '+n+' يوم'); };
+  const stop = r => !r.members ? ['لم يضف أعضاء المجلس','#b91c1c'] : !r.meetings ? ['لم يعقد أول اجتماع','#b45309'] : !r.decisions ? ['لم يسجّل قرارًا','#b45309'] : !r.policies ? ['لم ينشئ سياسة','#b45309'] : !r.signing ? ['لم يجرّب التوقيع','#a16207'] : ['أكمل الخطوات','#15803d'];
+  tb.innerHTML = (data||[]).map(r => { const st = stop(r);
+    return '<tr><td style="font-weight:700">'+orgEsc(r.name)+'</td><td>'+orgEsc(String(r.created||''))+'</td><td>'+r.users+'</td><td>'+fmt(r.last_login)+'</td><td>'+r.members+'</td><td>'+r.meetings+'</td><td>'+r.decisions+'</td><td>'+r.policies+'</td><td>'+r.signing+'</td><td style="color:'+st[1]+';font-weight:700">'+st[0]+'</td></tr>'; }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--gray3);padding:14px">لا شركات</td></tr>';
+}

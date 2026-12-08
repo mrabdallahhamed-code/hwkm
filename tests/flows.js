@@ -682,10 +682,10 @@ function ok(name, cond, extra) {
     const res = {}; const q = (id) => document.getElementById(id);
     try{ localStorage.removeItem(startHereKey()); }catch(e){}
     renderStartHere({ members: 0, policies: 0, meetings: 0, signing: 0 });
-    res.empty = !!q("startHereCard") && q("startHereCard").querySelectorAll("button[data-go]").length === 4 && q("startHereCard").textContent.includes("0 من 4");
+    res.empty = !!q("startHereCard") && q("startHereCard").querySelectorAll("button[data-go]").length === 5 && q("startHereCard").textContent.includes("0 من 5");
     renderStartHere({ members: 2, policies: 1, meetings: 0, signing: 0 });
-    res.partial = q("startHereCard") && q("startHereCard").textContent.includes("2 من 4");
-    renderStartHere({ members: 2, policies: 1, meetings: 3, signing: 1 });
+    res.partial = q("startHereCard") && q("startHereCard").textContent.includes("2 من 5");
+    renderStartHere({ members: 2, policies: 1, meetings: 3, signing: 1, decisions: 1 });
     res.gone = !q("startHereCard");
     renderStartHere({ members: 0, policies: 0, meetings: 0, signing: 0 });
     q("startHereHide").click(); res.hidden = !q("startHereCard");
@@ -702,7 +702,7 @@ function ok(name, cond, extra) {
     res.barPatched = window.__uxFetchPatched === true;
     return res;
   });
-  ok("قائمة «ابدأ من هنا»: تظهر بأربع خطوات، وتتحدث بالتقدم، وتختفي عند الاكتمال، ويمكن إخفاؤها", f12.empty && f12.partial && f12.gone && f12.hidden && f12.stayHidden, f12);
+  ok("قائمة «ابدأ من هنا»: تظهر بخمس خطوات، وتتحدث بالتقدم، وتختفي عند الاكتمال، ويمكن إخفاؤها", f12.empty && f12.partial && f12.gone && f12.hidden && f12.stayHidden, f12);
   ok("النوافذ تُعرَّف كحوارات لقارئات الشاشة، وEsc تغلقها", f12.dialogRole && f12.escClosed, f12);
   ok("أزرار الإغلاق الأيقونية تأخذ اسمًا مقروءًا، ومؤشر التحميل العام مفعَّل", f12.closeLabel && f12.barPatched, f12);
 

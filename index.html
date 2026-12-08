@@ -387,6 +387,7 @@ window.hwkmLoadHeavyLibs = function(){
     <div class="nav-item" onclick="go('platformcompanies',this)"><span class="ni-icon ico ico-building"></span><span class="ni-text">الشركات</span></div>
     <div class="nav-item" onclick="go('platformusers',this)"><span class="ni-icon ico ico-shield"></span><span class="ni-text">إدارة الصلاحيات</span></div>
     <div class="nav-item" onclick="go('platformactivity',this)"><span class="ni-icon ico ico-scroll"></span><span class="ni-text">سجل النشاط</span></div>
+    <div class="nav-item" onclick="go('companyprogress',this)"><span class="ni-icon ico ico-barchart"></span><span class="ni-text">تقدم الشركات</span></div>
     <div class="nav-item" onclick="go('explorers',this)"><span class="ni-icon ico ico-users"></span><span class="ni-text">المستكشفون</span></div>
     <div class="nav-item" onclick="go('adminrequests',this)"><span class="ni-icon ico ico-inbox"></span><span class="ni-text">إدارة الطلبات</span></div>
   </div>
@@ -2279,6 +2280,19 @@ window.hwkmLoadHeavyLibs = function(){
       <table class="tbl">
         <thead><tr><th>الشركة</th><th>الحدث</th><th>بواسطة</th><th>الوقت</th></tr></thead>
         <tbody id="platformActivityTbody"><tr><td colspan="4" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">جارِ التحميل...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="p-companyprogress" class="page content">
+  <div class="sec-title"><span class="ico-i ico-barchart"></span>تقدم الشركات</div>
+  <div style="font-size:12.5px;color:var(--gray3);margin-bottom:12px;line-height:1.9">أين توقفت كل شركة؟ الخطوات بالترتيب: أعضاء المجلس ثم الاجتماع الأول ثم قرار ثم سياسة ثم توقيع. الشركة المتوقفة تحتاج اتصالاً منك.</div>
+  <div class="card">
+    <div class="card-body" style="padding:0;overflow-x:auto">
+      <table class="tbl">
+        <thead><tr><th>الشركة</th><th>انضمت</th><th>المستخدمون</th><th>آخر دخول</th><th>الأعضاء</th><th>الاجتماعات</th><th>القرارات</th><th>السياسات</th><th>التوقيع</th><th>أين توقفت</th></tr></thead>
+        <tbody id="progressTbody"><tr><td colspan="10" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">جارِ التحميل...</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -4259,7 +4273,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/52-circulation-resolutions.js?v=3"></script>
 <script src="js/20-gap-report.js?v=1"></script>
 <script src="js/21-cr-verification.js?v=2"></script>
-<script src="js/22-dashboard-alerts.js?v=13"></script>
+<script src="js/22-dashboard-alerts.js?v=14"></script>
 <script src="js/23-support-export.js?v=1"></script>
 <script src="js/24-corrective-actions.js?v=1"></script>
 <script src="js/25-audit-services.js?v=3"></script>
@@ -4275,12 +4289,12 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/35-global-search-shareholders.js?v=4"></script>
 <script src="js/36-company-onboarding.js?v=1"></script>
 <script src="js/37-platform-owner.js?v=4"></script>
-<script src="js/38-platform-owner-companies.js?v=4"></script>
+<script src="js/38-platform-owner-companies.js?v=5"></script>
 <script src="js/39-phone-verification.js?v=1"></script>
 <script src="js/40-company-join-code.js?v=2"></script>
 <script src="js/41-activity-log.js?v=1"></script>
-<script src="js/42-users-permissions.js?v=5"></script>
-<script src="js/43-company-switching.js?v=6"></script>
+<script src="js/42-users-permissions.js?v=6"></script>
+<script src="js/43-company-switching.js?v=7"></script>
 <script src="js/44-annual-report.js?v=3"></script>
 <script src="js/15-audit-back-office.js?v=21"></script>
 <script src="js/58-consultation-requests.js?v=2"></script>
@@ -4288,12 +4302,12 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/16-performance-evaluations.js?v=35"></script>
 <script src="js/45-decisions.js?v=2"></script>
 <script src="js/46-governance-links.js?v=1"></script>
-<script src="js/17-criteria-banks-admin.js?v=53"></script>
+<script src="js/17-criteria-banks-admin.js?v=54"></script>
 <script src="js/47-procedures.js?v=1"></script>
 <script src="js/90-related-parties.js?v=1"></script>
 <script src="js/48-policy-comments.js?v=1"></script>
-<script src="js/49-ui-dialogs.js?v=14"></script>
-<script src="js/49a-ux-polish.js?v=4"></script>
+<script src="js/49-ui-dialogs.js?v=15"></script>
+<script src="js/49a-ux-polish.js?v=5"></script>
 <script src="js/18-board-member-review.js?v=4"></script>
 <script src="js/66-agm-attendance.js?v=1"></script>
 <script src="js/67-pdf-canvas-builder.js?v=1"></script>

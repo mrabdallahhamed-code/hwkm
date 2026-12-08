@@ -160,6 +160,7 @@ async function go(id, el){
   if(id==='platformusers') loadPlatformUsers();
   if(id==='platformactivity') loadPlatformActivity();
   if(id==='explorers') loadExplorers();
+  if(id==='companyprogress') loadCompanyProgress();
   if(id==='members') loadMembers();
   if(id==='governance') loadPolicies();
   if(id==='announcements') loadAnnouncementsPageList();
