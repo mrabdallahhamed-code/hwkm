@@ -232,9 +232,11 @@ function renderPoliciesFiltered(){
         <div class="pcard-actions">
           ${downloadBtn(p.file_url)}
           <button class="btn-xs sec" onclick="editPolicy(${p.id})"><span class="ico-i ico-edit"></span>تعديل</button>
-          <button class="btn-xs sec" onclick="openPolicyHistoryModal(${p.id})"><span class="ico-i ico-clock"></span>السجل</button>
-          <button class="btn-xs sec" onclick="openPolComments(${p.id})">الملاحظات <span id="polcom-n-${p.id}"></span></button>
-          <button class="btn-xs sec" onclick="openGovLinkPicker('policy',${p.id})">🔗 ربط</button>
+          <details class="pcard-more"><summary class="btn-xs sec">المزيد ▾</summary><div class="pcard-more-body">
+            <button class="btn-xs sec" onclick="openPolicyHistoryModal(${p.id})"><span class="ico-i ico-clock"></span>السجل</button>
+            <button class="btn-xs sec" onclick="openPolComments(${p.id})">الملاحظات <span id="polcom-n-${p.id}"></span></button>
+            <button class="btn-xs sec" onclick="openGovLinkPicker('policy',${p.id})">🔗 ربط</button>
+          </div></details>
         </div>
         <div class="glinks" id="glk-policy-${p.id}" data-glinks="policy:${p.id}"></div>
         <button class="btn-xs gold pol-cta" onclick="startPolicyGovernanceApproval(${p.id})"><span class="ico-i ico-upload"></span>بدء دورة اعتماد وتوقيع</button>

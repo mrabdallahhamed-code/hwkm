@@ -1697,3 +1697,26 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 
 /* ===== توازن البطاقات في وضع «كل المؤشرات»: 3 أعمدة × صفّين بدل 5+1 ===== */
 @media(min-width:901px){#p-dashboard.active.dash-full .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ===== توحيد لوحة إدارة حوكم مع الهوية (كحلي + ذهبي) — بلا تدرجات خضراء/ملونة ===== */
+.pd-hero{background:#0F2138!important;border-radius:14px}
+.pd-hero::before,.pd-hero::after{display:none!important}
+.pd-hero-k{border-top:3px solid #B4923F!important;background:rgba(255,255,255,.07)!important}
+.pd-hero-k b{color:#fff!important}
+.pd-act,.pd-act.red,.pd-act.amber,.pd-act.ok{background:#fff!important;border:1px solid #E6E0D0!important;border-right:4px solid #B4923F!important;border-radius:12px!important}
+.pd-act:hover{transform:translateY(-3px);background:linear-gradient(160deg,#fff,#FBF4E2)!important}
+.pd-act .pd-act-ico,.pd-act.red .pd-act-ico,.pd-act.amber .pd-act-ico,.pd-act.ok .pd-act-ico{background:#F6F3EC!important;color:#0F2138!important}
+.pd-act-n,.pd-act.red .pd-act-n,.pd-act.amber .pd-act-n{color:#0F2138!important}
+.pd-act.red{border-right-color:#8E3028!important}
+
+/* ===== بطاقة السياسة: أزرار ثانوية داخل «المزيد» ===== */
+.pcard-more{position:relative;display:inline-block}
+.pcard-more>summary{list-style:none;cursor:pointer}
+.pcard-more>summary::-webkit-details-marker{display:none}
+.pcard-more-body{position:absolute;inset-inline-start:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid #E6E0D0;border-radius:10px;box-shadow:0 10px 26px rgba(15,33,56,.14);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:130px}
+.pcard-more-body .btn-xs{width:100%;justify-content:flex-start}
+
+/* ===== الاجتماعات: الأقسام الفارغة تصبح شريطاً رفيعاً ===== */
+#p-meetings .meet-cards>div[style*="grid-column"]:only-child{padding:8px 4px!important;font-size:12px}
+#p-meetings .sec-title{margin-top:14px!important}
+#p-meetings .sec-title:first-child{margin-top:0!important}
