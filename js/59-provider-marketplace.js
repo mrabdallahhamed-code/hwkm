@@ -214,7 +214,7 @@ async function loadAllRequestsHistory(isPlatformOwner){
     tbody.innerHTML = rows.map(r => {
       const provider = providersCache.find(p => p.id === r.provider_id);
       return `<tr style="cursor:pointer" onclick="openServiceTrackingModal(${r.id})">
-        <td>${companyNameById[r.company_id]||"—"}</td>
+        <td>${orgEsc(companyNameById[r.company_id]||"—")}</td>
         <td>${orgEsc(provider ? provider.entity_name : "—")}</td>
         <td>${r.created_at ? new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory') : "—"}</td>
         <td>${orgEsc(r.status||"—")}</td>

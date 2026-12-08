@@ -49,7 +49,7 @@ async function loadAuditAdmin(){
   const svcNameById = {}; (services||[]).forEach(s=>{ svcNameById[s.id]=s.name; });
 
   tbody.innerHTML = requests.map(r => `<tr style="cursor:pointer" onclick="openAuditAdminDetail(${r.id})">
-    <td>${companyNameById[r.company_id]||"—"}</td>
+    <td>${orgEsc(companyNameById[r.company_id]||"—")}</td>
     <td>${orgEsc(r.client_name||"—")}</td>
     <td>${orgEsc(svcNameById[r.service_type_id]||"—")}</td>
     <td>${new Date(r.created_at).toLocaleDateString('ar-SA-u-ca-gregory')}</td>

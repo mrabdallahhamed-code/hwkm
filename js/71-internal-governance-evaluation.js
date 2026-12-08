@@ -56,7 +56,7 @@ async function loadGovEval(){
   listBox.innerHTML = Object.keys(groups).map(cat => {
     const rows = groups[cat].map(it => {
       const st = statusStyle[it._status] || statusStyle["غير مطبّق"];
-      const linkNote = it.linked_policy_id ? `🔗 مرتبط بسياسة: ${policiesById[it.linked_policy_id]?.policy_name||""}`
+      const linkNote = it.linked_policy_id ? `🔗 مرتبط بسياسة: ${orgEsc(policiesById[it.linked_policy_id]?.policy_name||"")}`
         : (it.linked_permission_item_id ? `🔗 مرتبط ببند صلاحية` : "");
       return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--gray1);gap:8px">
         <div>

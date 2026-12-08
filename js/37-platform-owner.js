@@ -245,7 +245,7 @@ async function loadPlatformUsers(){
   tbody.innerHTML = memberships.map(m => `<tr id="pm-row-${m.id}">
     <td>${orgEsc(nameByEmail[m.email]||"—")}</td>
     <td style="font-size:11px">${orgEsc(m.email)}</td>
-    <td>${companyNameById[m.company_id]||"—"}</td>
+    <td>${orgEsc(companyNameById[m.company_id]||"—")}</td>
     <td>
       <span id="pm-role-view-${m.id}">${ROLE_STYLE[m.role]?.icon||""} ${orgEsc(m.role||"—")}</span>
       <span id="pm-role-edit-${m.id}" style="display:none">
@@ -303,7 +303,7 @@ async function loadPlatformActivity(){
 
   const companyNameById = {}; (companies||[]).forEach(c=>{ companyNameById[c.id]=c.name; });
   tbody.innerHTML = logs.map(l => `<tr>
-    <td>${companyNameById[l.company_id]||"—"}</td>
+    <td>${orgEsc(companyNameById[l.company_id]||"—")}</td>
     <td style="font-size:11.5px">${orgEsc(l.action_type||"")} — ${orgEsc(l.entity_type||"")} — ${orgEsc(l.entity_label||"")}</td>
     <td style="font-size:11px">${orgEsc(l.actor_name||l.actor_email||"—")}</td>
     <td style="font-size:12.5px;white-space:nowrap">${new Date(l.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td>
