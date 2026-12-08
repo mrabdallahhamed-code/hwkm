@@ -1615,3 +1615,7 @@ td.empty-cell,.empty{background:#FBF8F1;border:1px dashed #D9D2BE;border-radius:
 .sec-title{white-space:normal}
 .topbar .tb-left{flex-shrink:0;min-width:0}.topbar .page-title,.topbar .page-sub{white-space:nowrap}
 .topbar .btn,.topbar .btn-ghost{padding-inline:9px!important;font-size:11.5px!important}
+.btn[style*="border:1.5px solid #0F2138"]{transition:background .15s,color .15s}
+.btn[style*="border:1.5px solid #0F2138"]:hover{background:#0F2138!important;color:#fff!important}
+.btn[style*="border:1.5px solid #0F2138"] .ico-i{color:#8A6A22}
+.btn[style*="border:1.5px solid #0F2138"]:hover .ico-i{color:#E3C77A}

@@ -97,7 +97,7 @@ async function loadStructure(){
   const byT = {}; structureCache.forEach(r => { if(r.position_title) byT[r.position_title] = r; });
   const deptOf = r => { let c = byT[r.parent_position], n = 0; while(c && n++ < 12){ if(c.unit_type === "department") return c.position_title; c = byT[c.parent_position]; } return ""; };
   const btns = s => `<button class="btn-xs primary" onclick="editStructure(${s.id})"><span class="ico-i ico-edit"></span>تعديل</button>
-      <button class="btn-xs" style="background:#FDF5DC;color:var(--gold);border:1px solid #F0D8A0;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:4px" onclick="openJobDescriptionModal(${s.id})"><span class="ico-i ico-document"></span>الوصف الوظيفي</button>
+      <button class="btn-xs" style="background:#fff;color:#0F2138;border:1.5px solid #0F2138;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:4px" onclick="openJobDescriptionModal(${s.id})"><span class="ico-i ico-document"></span>الوصف الوظيفي</button>
       <button class="btn-xs" style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:4px" onclick="deletePosition(${s.id})"><span class="ico-i ico-trash"></span>حذف</button>`;
   const personRows = [];
   structureCache.filter(s => !s.is_body && !s.unit_type).forEach(s => {
