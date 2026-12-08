@@ -923,8 +923,13 @@ async function loadDashboard(){
 function enhanceDashboardKpis(c){
   const put = (valId, st, why, act, valText, icon) => {
     const v = document.getElementById(valId); const k = v ? v.closest(".kpi") : null; if(!k) return;
-    if(valText !== undefined){ v.textContent = valText; v.classList.toggle("kpi-val-na", valText === "غير مقيَّم" || valText === "لا بيانات"); }
-    else v.classList.remove("kpi-val-na");
+    if(valText !== undefined){
+      const isNa = valText === "غير مقيَّم" || valText === "لا بيانات";
+      v.textContent = isNa ? "لم يبدأ بعد" : valText; v.classList.toggle("kpi-val-na", isNa);
+      const m = /^\s*(\d{1,3})(?:\.\d+)?\s*%/.exec(String(valText));
+      if(m){ k.style.setProperty("--pct", Math.min(100, +m[1]) + "%"); k.classList.add("kpi-has-bar"); }
+      else { k.style.removeProperty("--pct"); k.classList.remove("kpi-has-bar"); }
+    } else { v.classList.remove("kpi-val-na"); k.classList.remove("kpi-has-bar"); }
     const foot = k.querySelector(".kpi-foot"); if(foot) foot.style.display = "none";
     let ins = k.querySelector(".kpi-ins"); if(!ins){ ins = document.createElement("div"); ins.className = "kpi-ins"; k.appendChild(ins); }
     const lbl = {good:"جيد", watch:"يحتاج متابعة", crit:"حرج", na:"غير مقيَّم"}[st];

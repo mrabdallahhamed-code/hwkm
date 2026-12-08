@@ -98,10 +98,11 @@ function renderStartHere(c){
       `</div>` +
       `<div style="height:4px;background:#EEF1F5;border-radius:4px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${pct}%;background:#B8972A"></div></div>` +
       `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px">` +
-      steps.map(s =>
+      (window.innerWidth <= 700 ? steps.filter(s => !s.done).slice(0,1) : steps).map(s =>
         `<button type="button" data-go="${s.go}" style="text-align:right;font-family:inherit;font-size:12.5px;padding:7px 12px;border-radius:9px;cursor:pointer;border:1px solid ${s.done ? "#cfe8d8" : "#e3e8f0"};background:${s.done ? "#F3FBF6" : "#fff"};color:${s.done ? "#1B7F4B" : "#0D2447"};font-weight:700">` +
         `${s.done ? "✓ " : "○ "}${s.label}</button>`).join("") +
       `</div>`;
+    if(window.innerWidth <= 700 && steps.length - doneN > 1){ const more = document.createElement("div"); more.style.cssText="font-size:11.5px;color:#7A90B0;margin-top:6px"; more.textContent = "الخطوة التالية فقط — باقي " + (steps.length - doneN - 1) + " خطوات تظهر بعد إنجازها"; card.appendChild(more); }
     card.querySelectorAll("button[data-go]").forEach(b => { b.onclick = () => go(b.getAttribute("data-go"), null); });
     const hide = card.querySelector("#startHereHide");
     if(hide) hide.onclick = () => { try{ localStorage.setItem(startHereKey(), "1"); }catch(e){} card.remove(); };
