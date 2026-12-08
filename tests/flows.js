@@ -1277,6 +1277,29 @@ function ok(name, cond, extra) {
   ok("لا يُرسل الإفصاح قبل إقرار الامتناع", f36.blocked, f36);
   ok("الإقرار والتعاملات تُحفظ مع الإفصاح، ومن لا تعامل له يرى رسالة واضحة", f36.snap && f36.empty, f36);
 
+  /* ───────── مسار 37) إشعار المالك بكل تسجيل جديد ───────── */
+  console.log("مسار 37) إشعار تسجيل جديد لمالك المنصة");
+  const f37 = await pg.evaluate(async () => {
+    const res = {}; window.__fakeUser = { email: "owner@test.sa" }; currentCompanyId = 1;
+    document.body.insertAdjacentHTML("beforeend", '<div id="notifList"></div><span id="notifDot"></span><div id="notifPanel" style="display:none"></div>');
+    __db.company_requests = [];
+    __db.signup_events = [{ id: 1, email: "new1@test.sa", full_name: "مسجّل جديد", account_type: "موظف", acknowledged: false }, { id: 2, email: "old@test.sa", acknowledged: true }];
+    currentUserProfile = Object.assign({}, currentUserProfile || {}, { is_platform_admin: true, email: "owner@test.sa" });
+    await loadNotifications(true);
+    const t = document.getElementById("notifList").innerText;
+    res.shows = t.includes("new1@test.sa") && !t.includes("old@test.sa");
+    await hwkmAckSignup(1);
+    res.acked = __db.signup_events[0].acknowledged === true;
+    res.gone = !document.getElementById("notifList").innerText.includes("new1@test.sa");
+    currentUserProfile.is_platform_admin = false; __db.signup_events[0].acknowledged = false;
+    await loadNotifications(true);
+    res.hiddenFromOthers = !document.getElementById("notifList").innerText.includes("new1@test.sa");
+    return res;
+  });
+  ok("المالك يرى التسجيلات الجديدة غير المعتمدة فقط", f37.shows, f37);
+  ok("الضغط على الإشعار يعتمده ويختفي", f37.acked && f37.gone, f37);
+  ok("غير المالك لا يرى إشعارات التسجيل", f37.hiddenFromOthers, f37);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

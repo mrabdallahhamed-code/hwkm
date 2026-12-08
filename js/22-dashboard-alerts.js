@@ -10,6 +10,9 @@ function govRegAlert(level, o){
   return { severity: binding ? "high" : "medium", cta: o.cta, page: o.page, text: (binding ? "مخالفة محتملة — " : "توصية — ") + o.text + ` (لائحة حوكمة الشركات ${o.art})` };
 }
 /* ══════════ لوحة التحكم والإشعارات والتنبيهات (منقول من ملف 04 دون تغيير سلوك) ══════════ */
+async function hwkmAckSignup(id){
+  try { await sb.from("signup_events").update({ acknowledged: true }).eq("id", id); await loadNotifications(true); } catch(e){}
+}
 function toggleNotifPanel(){
   const panel = document.getElementById("notifPanel");
   if(!panel) return;
@@ -49,6 +52,11 @@ async function loadNotifications(force){
   if(isPlatformAdmin){
     const { data: reqs } = await sb.from("company_requests").select("*").eq("status", "قيد المراجعة");
     (reqs||[]).forEach(r => { items.push({ icon:"🏢", text:`طلب إدراج شركة جديد: "${r.company_name}" ينتظر مراجعتك`, page:"companyrequests" }); });
+    // تسجيلات المستخدمين الجدد (يراها مالك المنصة فقط؛ تختفي بعد الضغط عليها)
+    try {
+      const { data: su } = await sb.from("signup_events").select("*").eq("acknowledged", false).order("id", { ascending: false }).limit(20);
+      (su||[]).forEach(r => { items.push({ icon:"🆕", ack: r.id, text:`تسجيل جديد: ${r.full_name || r.email}${r.account_type ? " (" + r.account_type + ")" : ""} — ${r.email}`, page:"adminrequests" }); });
+    } catch(e){}
   }
 
     return items; });
@@ -152,7 +160,7 @@ async function loadNotifications(force){
     return;
   }
   list.innerHTML = items.map(it => `
-    <div onclick="document.getElementById('notifPanel').style.display='none';go('${it.page}',null)" style="display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer" onmouseover="this.style.background='var(--offwhite)'" onmouseout="this.style.background='transparent'">
+    <div onclick="${it.ack ? "hwkmAckSignup(" + Number(it.ack) + ");" : ""}document.getElementById('notifPanel').style.display='none';go('${it.page}',null)" style="display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer" onmouseover="this.style.background='var(--offwhite)'" onmouseout="this.style.background='transparent'">
       <span style="font-size:15px">${it.icon}</span>
       <span style="font-size:12px;color:var(--dark);line-height:1.6">${orgEsc(it.text)}</span>
     </div>`).join("");
