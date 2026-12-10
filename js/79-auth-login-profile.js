@@ -497,8 +497,8 @@ async function loadCurrentUserProfile(){
   // a shareholder/board-member record somewhere (and gets auto-linked at signup), the platform
   // view should never default them into "belonging" to that company. They explicitly pick a
   // company from the switcher only when they actually need to look at one.
-  const isPlatformAdminAccount = currentUserProfile && currentUserProfile.is_platform_admin === true;
-  const isTeamMemberAccount = currentUserProfile && currentUserProfile.platform_team_module && !isPlatformAdminAccount;
+  const isPlatformAdminAccount = hwkmIsPlatformAdmin();
+  const isTeamMemberAccount = hwkmIsTeamMember();
   const preferred = (currentUserProfile && !isPlatformAdminAccount && !isTeamMemberAccount) ? currentUserProfile.company_id : null;
   if(isPlatformAdminAccount || isTeamMemberAccount) viewingPlatformOverview = true;
   const joinBtn = document.getElementById("btnJoinByCode");

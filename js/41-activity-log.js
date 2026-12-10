@@ -15,14 +15,14 @@ const _platformAccessLogged = new Set();
 function logPlatformStaffAccess(){
   try{
     if(!currentCompanyId || !currentUserProfile) return;
-    const isStaff = currentUserProfile.is_platform_admin === true || !!currentUserProfile.platform_team_module;
+    const isStaff = hwkmIsStaff();
     if(!isStaff) return;
     if((userMemberships || []).some(m => m.company_id === currentCompanyId)) return;
     const key = String(currentCompanyId);
     if(_platformAccessLogged.has(key)) return;
     _platformAccessLogged.add(key);
-    const who = currentUserProfile.is_platform_admin === true ? "إدارة حوكم" : ("فريق المنصة — " + currentUserProfile.platform_team_module);
-    logActivity("دخول", "دخول فريق المنصة", who, "دخول فريق المنصة إلى بيانات الشركة للدعم أو الإدارة");
+    const who = hwkmStaffLabel();
+    logActivity("دخول", "دخول فريق حوكم", who, "دخول فريق حوكم إلى بيانات الشركة للدعم أو الإدارة");
   }catch(e){}
 }
 

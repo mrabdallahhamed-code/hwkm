@@ -10,7 +10,7 @@ const CONSULT_STATUS_STYLE = {
 };
 
 function isPlatformPrivilegedUser(){
-  return !!(currentUserProfile && (currentUserProfile.is_platform_admin === true || currentUserProfile.platform_team_module));
+  return hwkmIsStaff();
 }
 
 async function loadConsultantsPage(){

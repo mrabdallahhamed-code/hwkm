@@ -27,6 +27,13 @@ function teamFullPages(v){ return teamModules(v).map(x => PLATFORM_TEAM_FULL_PAG
 // Governance staff are the one exception — full access everywhere, same as a real "مدير النظام".
 const GOVERNANCE_VIEW_ONLY_PAGES = ['governance','govassess','structure','members','permissions','reports','dashboard','appoint','perf'];
 
+/* صفة «فريق حوكم» الموحّدة: مدير المنصة وأعضاء فريقها يُعاملون موظفين للمنصة في كل مكان من هنا فقط */
+function hwkmIsPlatformAdmin(){ return !!(currentUserProfile && currentUserProfile.is_platform_admin === true); }
+function hwkmIsTeamMember(){ return !!(currentUserProfile && currentUserProfile.platform_team_module && !hwkmIsPlatformAdmin()); }
+function hwkmIsStaff(){ return hwkmIsPlatformAdmin() || hwkmIsTeamMember(); }
+/* الاسم الذي يراه العميل: «إدارة حوكم» للمدير و«فريق حوكم» لأعضاء الفريق (بدون ذكر التخصص أو الأسماء) */
+function hwkmStaffLabel(){ return hwkmIsPlatformAdmin() ? "إدارة حوكم" : (hwkmIsTeamMember() ? "فريق حوكم" : ""); }
+
 function getCurrentRole(){
   // Platform owners manage every tenant on the platform — whatever company they're currently
   // viewing, they need the same full access a real "مدير النظام" of that company would have

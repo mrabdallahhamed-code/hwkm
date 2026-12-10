@@ -1,7 +1,7 @@
 async function loadCompanies(preferredCompanyId){
   const sel = document.getElementById("companySwitcher");
-  const isPlatformAdmin = currentUserProfile && currentUserProfile.is_platform_admin === true;
-  const isTeamMember = currentUserProfile && currentUserProfile.platform_team_module && !isPlatformAdmin;
+  const isPlatformAdmin = hwkmIsPlatformAdmin();
+  const isTeamMember = hwkmIsTeamMember();
   const seesAllCompanies = isPlatformAdmin || isTeamMember;
 
   // Regular users now see every company they hold a membership in (could be more than one);

@@ -51,7 +51,7 @@ async function openUserPermissionOverridesModal(email, displayName, scopeCompany
 }
 
 const PLATFORM_LEVEL_PAGE_TITLES = {
-  platformdashboard: "لوحة تحكم المنصة", platformcompanies: "الشركات", platformusers: "فريق المنصة والمستخدمين",
+  platformdashboard: "لوحة تحكم المنصة", platformcompanies: "الشركات", platformusers: "فريق حوكم والمستخدمين",
   platformactivity: "سجل نشاط المنصة", explorers: "المستكشفون المهنيون", companyprogress: "تقدم الشركات", adminrequests: "إدارة الطلبات",
   companyrequests: "طلبات إدراج الشركات", managecompanies: "إدارة الشركات", auditadmin: "إدارة طلبات المراجعة الداخلية", riskadmin: "إدارة طلبات المخاطر"
 };
@@ -141,7 +141,7 @@ async function loadUsers(){
     const n = document.createElement("div");
     n.id = "entityVerifyNote";
     n.style.cssText = "font-size:11.5px;color:var(--gold);background:var(--offwhite);border-radius:8px;padding:8px 12px;margin:6px 0";
-    n.textContent = "⏳ نوع الكيان (مساهمة مدرجة) قيد التحقق من فريق المنصة. تُفعَّل ميزات الشركات المدرجة (رابط توثيق المساهمين) بعد التوثيق. للتسريع تواصل معنا وأرسل صورة السجل التجاري.";
+    n.textContent = "⏳ نوع الكيان (مساهمة مدرجة) قيد التحقق من فريق حوكم. تُفعَّل ميزات الشركات المدرجة (رابط توثيق المساهمين) بعد التوثيق. للتسريع تواصل معنا وأرسل صورة السجل التجاري.";
     linkBtn.parentNode.insertBefore(n, linkBtn);
   }
   if(listedVerified) loadPendingShareholderVerifications();
