@@ -512,9 +512,9 @@ async function buildMeetingMinutesHTML(meetingId){
   }catch(e){}
 
   /* أسماء الأعضاء بحسب البريد (للمسؤول عن التنفيذ) وبحسب الرقم (لمن أناب عنه) */
-  const { data: allMembers } = await sb.from("board_members").select("id,name,email").eq("company_id", currentCompanyId);
+  const { data: allMembers } = await sb.from("board_members").select("*").eq("company_id", currentCompanyId);
   const nameById = {}, nameByEmail = {};
-  (allMembers||[]).forEach(x => { nameById[x.id] = x.name; if(x.email) nameByEmail[String(x.email).toLowerCase()] = x.name; });
+  (allMembers||[]).forEach(x => { nameById[x.id] = x.name; const em = x.claimed_by_email || x.email; if(em) nameByEmail[String(em).toLowerCase()] = x.name; });
   const remoteMode = /عن بُعد/.test(m.method || ""), inPersonMode = /حضوري/.test(m.method || "");
 
   const companyName = document.getElementById("reportCompanyName1")?.textContent || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
