@@ -58,7 +58,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.100.1" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2&quot;><\/script>')"></script>
-<link rel="stylesheet" href="style.css?v=92">
+<link rel="stylesheet" href="style.css?v=93">
 <script>
 /* مكتبات ثقيلة (PDF/Excel/Word) لا تلزم عند فتح الصفحة: تُحمَّل بعد دخول المستخدم وفتح المنصة، فلا تؤخر الشاشة الأولى */
 window.hwkmLoadHeavyLibs = function(){
@@ -1067,6 +1067,8 @@ window.hwkmLoadHeavyLibs = function(){
         <option value="منجز">منجز</option>
         <option value="متأخر">متأخرة فقط</option>
       </select>
+      <input class="fi" id="dt-search" placeholder="ابحث في القرارات أو الاجتماعات..." style="margin:0;width:210px;font-size:12px;padding:8px 10px" oninput="renderDecisionTrackingList()"/>
+      <select class="fs" id="dt-meeting-filter" style="margin:0;width:200px;font-size:12px;padding:8px 10px" onchange="renderDecisionTrackingList()"><option value="">كل الاجتماعات</option></select>
       <select class="fs" id="dt-responsible-filter" style="margin:0;width:160px;font-size:12px;padding:8px 10px" onchange="renderDecisionTrackingList()">
         <option value="">كل المسؤولين</option>
       </select>
@@ -4321,7 +4323,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/58-consultation-requests.js?v=3"></script>
 <script src="js/59-provider-marketplace.js?v=1"></script>
 <script src="js/16-performance-evaluations.js?v=35"></script>
-<script src="js/45-decisions.js?v=6"></script>
+<script src="js/45-decisions.js?v=7"></script>
 <script src="js/46-governance-links.js?v=1"></script>
 <script src="js/17-criteria-banks-admin.js?v=55"></script>
 <script src="js/47-procedures.js?v=1"></script>

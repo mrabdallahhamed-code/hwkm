@@ -182,7 +182,7 @@ function stClsKey(st){ return ({"لم يبدأ":"new","قيد التنفيذ":"p
 function toggleDecisionActions(btn){
   const card = btn.closest(".dcard"); if(!card) return;
   const open = card.classList.toggle("dt-open");
-  btn.textContent = open ? "›" : "‹";
+  const t = card.querySelector(".dt-toggle"); if(t) t.textContent = open ? "›" : "‹";
 }
 function decisionTimeInfo(d){
   if(!d.target_date) return null;
@@ -203,7 +203,7 @@ function decisionTimeInfo(d){
 async function loadDecisionTracking(){
   const [{ data: decisions }, { data: meetings }, people] = await Promise.all([
     sb.from("board_decisions").select("*").eq("company_id", currentCompanyId).order("id",{ascending:false}),
-    sb.from("meetings").select("id,meeting_date,meeting_type").eq("company_id", currentCompanyId),
+    sb.from("meetings").select("id,title,meeting_date,meeting_type").eq("company_id", currentCompanyId),
     getEvaluableBoardMembers()
   ]);
   decisionTrackingPeople = people.slice();
@@ -241,21 +241,37 @@ async function loadDecisionTracking(){
   const navBadge = document.getElementById("decisionOverdueBadge");
   if(navBadge){ navBadge.style.display = overdue > 0 ? "inline-flex" : "none"; navBadge.textContent = overdue; }
 
+  dtFillMeetingFilter();
   renderDecisionTrackingList();
 }
 
+function dtMeetingLabel(m){ return m ? ((m.title || m.meeting_type || "اجتماع") + (m.meeting_date ? " — " + m.meeting_date : "")) : "قرارات بدون اجتماع"; }
+function dtFilteredDecisions(){
+  const statusFilter = document.getElementById("dt-status-filter")?.value || "";
+  const respFilterVal = document.getElementById("dt-responsible-filter")?.value || "";
+  const meetingFilter = document.getElementById("dt-meeting-filter")?.value || "";
+  const q = (document.getElementById("dt-search")?.value || "").trim().toLowerCase();
+  return (decisionTrackingCache || []).filter(d => {
+    if(statusFilter && computeDecisionStatus(d) !== statusFilter) return false;
+    if(respFilterVal && d.responsible_email !== respFilterVal) return false;
+    if(meetingFilter && String(d.meeting_id || "none") !== meetingFilter) return false;
+    if(q && !((d.decision_text || "") + " " + dtMeetingLabel(d._meeting)).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function dtFillMeetingFilter(){
+  const sel = document.getElementById("dt-meeting-filter"); if(!sel) return;
+  const cur = sel.value;
+  const seen = new Map();
+  (decisionTrackingCache || []).forEach(d => { const k = String(d.meeting_id || "none"); if(!seen.has(k)) seen.set(k, d._meeting); });
+  const items = [...seen.entries()].sort((a,b) => String(b[1]?.meeting_date||"").localeCompare(String(a[1]?.meeting_date||"")));
+  sel.innerHTML = '<option value="">كل الاجتماعات</option>' + items.map(([k,m]) => `<option value="${k}">${orgEsc(dtMeetingLabel(m))}</option>`).join("");
+  sel.value = [...seen.keys()].includes(cur) ? cur : "";
+}
 function renderDecisionTrackingList(){
   const box = document.getElementById("decisionTrackingList");
   if(!box) return;
-  const statusFilter = document.getElementById("dt-status-filter")?.value || "";
-  const respFilterVal = document.getElementById("dt-responsible-filter")?.value || "";
-
-  const filtered = decisionTrackingCache.filter(d => {
-    const actualStatus = computeDecisionStatus(d);
-    if(statusFilter && actualStatus !== statusFilter) return false;
-    if(respFilterVal && d.responsible_email !== respFilterVal) return false;
-    return true;
-  });
+  const filtered = dtFilteredDecisions();
 
   if(filtered.length === 0){
     box.innerHTML = '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:20px">لا توجد قرارات مطابقة.</div>';
@@ -265,7 +281,7 @@ function renderDecisionTrackingList(){
   const rank = d => { const st = computeDecisionStatus(d); return st === "متأخر" ? 0 : st === "منجز" ? 3 : (d.target_date ? 1 : 2); };
   filtered.sort((a,b) => rank(a) - rank(b) || String(a.target_date||"9999").localeCompare(String(b.target_date||"9999")));
   const canManage = canManageDecisions();
-  box.innerHTML = filtered.map(d => {
+  const cardHtml = d => {
     const actualStatus = computeDecisionStatus(d);
     const statusColors = { "لم يبدأ": ["#F1F1F1","var(--gray3)"], "قيد التنفيذ": ["#FEF3E2","var(--gold)"], "منجز": ["#E8F8EF","var(--green)"], "متأخر": ["#FBEAEA","var(--red)"] };
     const [bg,fg] = statusColors[actualStatus] || statusColors["لم يبدأ"];
@@ -300,16 +316,30 @@ function renderDecisionTrackingList(){
           <span class="dpill ${stCls}">${actualStatus}</span>
           <button class="dt-toggle" title="إظهار / إخفاء الإجراءات" onclick="toggleDecisionActions(this)">‹</button>
         </div>
-        <div class="dcard-src">${meetingLabel}</div>
         <div class="dcard-meta">
           <span><span class="ico-i ico-user"></span><small>المسؤول</small> <b>${who}</b></span>
           <span><span class="ico-i ico-calendar"></span><small>الموعد</small> <b>${orgEsc(d.target_date || "غير محدَّد")}</b></span>
         </div>
         ${timeHtml}
         ${d.progress_note ? `<div class="dcard-note"><small>آخر ملاحظة:</small> ${orgEsc(d.progress_note)}</div>` : ""}
-        <div class="dt-side"><div class="dt-side-title">الإجراءات</div>${actions.join("")}</div>
+        <div class="dt-side"><div class="dt-side-title">الإجراءات<button class="dt-close" onclick="toggleDecisionActions(this)" title="إغلاق">×</button></div>${actions.join("")}</div>
         <div class="glinks" id="glk-decision-${d.id}" data-glinks="decision:${d.id}"></div>
     </div>`;
+  };
+  const groups = new Map();
+  filtered.forEach(d => { const k = String(d.meeting_id || "none"); if(!groups.has(k)) groups.set(k, []); groups.get(k).push(d); });
+  const ordered = [...groups.entries()].sort((a,b) => String(b[1][0]._meeting?.meeting_date||"").localeCompare(String(a[1][0]._meeting?.meeting_date||"")));
+  box.innerHTML = ordered.map(([k, list]) => {
+    const m = list[0]._meeting;
+    const late = list.filter(x => computeDecisionStatus(x) === "متأخر").length;
+    const done = list.filter(x => computeDecisionStatus(x) === "منجز").length;
+    return `<section class="dt-group">
+      <div class="dt-group-head" onclick="this.parentElement.classList.toggle('collapsed')">
+        <div class="dt-group-title"><span class="ico-i ico-calendar"></span><b>${orgEsc(m ? (m.title || m.meeting_type || "اجتماع") : "قرارات بدون اجتماع")}</b>${m && m.meeting_date ? `<span class="dt-group-date">${orgEsc(m.meeting_date)}</span>` : ""}</div>
+        <div class="dt-group-stats"><span>${list.length} ${list.length===1?"قرار":"قرارات"}</span><span class="ok">${done} منجز</span>${late ? `<span class="bad">${late} متأخر</span>` : ""}<i class="dt-chev">⌄</i></div>
+      </div>
+      <div class="dt-grid">${list.map(cardHtml).join("")}</div>
+    </section>`;
   }).join("");
   filtered.forEach(d => renderGovLinks(`glk-decision-${d.id}`, "decision", d.id));
 }
@@ -350,11 +380,7 @@ async function updateDecisionStatus(id, newStatus){
 function exportDecisionTrackingPDF(){
   const statusFilter = document.getElementById("dt-status-filter")?.value || "";
   const respFilterVal = document.getElementById("dt-responsible-filter")?.value || "";
-  const list = (decisionTrackingCache || []).filter(d => {
-    if(statusFilter && computeDecisionStatus(d) !== statusFilter) return false;
-    if(respFilterVal && d.responsible_email !== respFilterVal) return false;
-    return true;
-  });
+  const list = dtFilteredDecisions();
   if(!list.length){ alert("لا توجد قرارات مطابقة للطباعة."); return; }
   const w = openPrintWindow();
   if(!w){ alert("المتصفح منع فتح نافذة التقرير — اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة."); return; }
