@@ -1873,3 +1873,6 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .dt-side{padding-top:14px}
 .dt-side-title{display:flex;justify-content:space-between;align-items:center}
 .dt-close{border:0;background:var(--gray1);color:var(--dark);width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1;padding:0}
+#dtStatsGrid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr)) !important}
+#dtStatsGrid .kpi{padding:14px 16px}
+.dt-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
