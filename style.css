@@ -1840,3 +1840,15 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .btn-xs.dt-link{margin-inline-start:auto;background:transparent;border-color:transparent;color:var(--gray3)}
 .btn-xs.dt-link:hover{background:var(--offwhite);border-color:var(--gray1)}
 .dcard-meta{background:transparent;border:1px solid var(--gray1);padding:10px 14px}
+
+/* متابعة القرارات: شبكة بطاقات + لوحة إجراءات جانبية */
+#decisionTrackingList{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px !important;align-items:start}
+#decisionTrackingList .dcard{position:relative;overflow:hidden;padding:16px 18px;gap:10px}
+#decisionTrackingList .dcard-title{font-size:14.5px}
+.dt-toggle{border:1px solid var(--gray2);background:var(--white);color:var(--primary3);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;flex-shrink:0;padding:0}
+.dt-toggle:hover{background:var(--primary3);color:#fff;border-color:var(--primary3)}
+.dt-side{position:absolute;top:0;bottom:0;left:0;width:200px;background:var(--white);border-right:1px solid var(--gray1);box-shadow:6px 0 18px rgba(15,33,56,.12);padding:14px 12px;display:flex;flex-direction:column;gap:8px;transform:translateX(-105%);transition:transform .25s ease;z-index:2}
+.dcard.dt-open .dt-side{transform:translateX(0)}
+.dt-side-title{font-size:12px;font-weight:800;color:var(--gray3);margin-bottom:2px}
+.dt-side .btn-xs{width:100%;justify-content:center;text-align:center;margin:0;white-space:normal;line-height:1.5}
+.dt-side .btn-xs.dt-link{margin-inline-start:0;border-color:var(--gray1)}

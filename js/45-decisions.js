@@ -179,6 +179,11 @@ async function confirmSimpleDecisionSignature(){
 
 /* معلومات الوقت للقرار: الأيام المتبقية ونسبة الوقت المنقضي (من تاريخ الاجتماع أو إنشاء القرار إلى الموعد) */
 function stClsKey(st){ return ({"لم يبدأ":"new","قيد التنفيذ":"prog","منجز":"done","متأخر":"late"})[st]||"new"; }
+function toggleDecisionActions(btn){
+  const card = btn.closest(".dcard"); if(!card) return;
+  const open = card.classList.toggle("dt-open");
+  btn.textContent = open ? "›" : "‹";
+}
 function decisionTimeInfo(d){
   if(!d.target_date) return null;
   const DAY = 86400000;
@@ -293,6 +298,7 @@ function renderDecisionTrackingList(){
         <div class="dcard-top">
           <div class="dcard-title">${orgEsc(d.decision_text||"")}</div>
           <span class="dpill ${stCls}">${actualStatus}</span>
+          <button class="dt-toggle" title="إظهار / إخفاء الإجراءات" onclick="toggleDecisionActions(this)">‹</button>
         </div>
         <div class="dcard-src">${meetingLabel}</div>
         <div class="dcard-meta">
@@ -301,9 +307,7 @@ function renderDecisionTrackingList(){
         </div>
         ${timeHtml}
         ${d.progress_note ? `<div class="dcard-note"><small>آخر ملاحظة:</small> ${orgEsc(d.progress_note)}</div>` : ""}
-        <div class="dcard-actions dt-actions">
-          ${actions.join("")}
-        </div>
+        <div class="dt-side"><div class="dt-side-title">الإجراءات</div>${actions.join("")}</div>
         <div class="glinks" id="glk-decision-${d.id}" data-glinks="decision:${d.id}"></div>
     </div>`;
   }).join("");
