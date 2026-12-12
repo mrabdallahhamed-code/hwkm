@@ -201,14 +201,18 @@ async function loadDecisionTracking(){
     sb.from("meetings").select("id,meeting_date,meeting_type").eq("company_id", currentCompanyId),
     getEvaluableBoardMembers()
   ]);
-  decisionTrackingPeople = people;
+  decisionTrackingPeople = people.slice();
+  try {
+    const { data: bm } = await sb.from("board_members").select("name,claimed_by_email").eq("company_id", currentCompanyId);
+    (bm||[]).forEach(m => { const em = m.claimed_by_email; if(em && !decisionTrackingPeople.some(p => p.email === em)) decisionTrackingPeople.push({ name: m.name, email: em }); });
+  } catch(e){}
   const meetingById = {}; (meetings||[]).forEach(m => { meetingById[m.id] = m; });
   decisionTrackingCache = (decisions||[]).map(d => ({ ...d, _meeting: meetingById[d.meeting_id] }));
 
   const respFilter = document.getElementById("dt-responsible-filter");
   if(respFilter){
     const current = respFilter.value;
-    respFilter.innerHTML = '<option value="">كل المسؤولين</option>' + people.map(p => `<option value="${orgEsc(p.email)}">${orgEsc(p.name)}</option>`).join("");
+    respFilter.innerHTML = '<option value="">كل المسؤولين</option>' + decisionTrackingPeople.map(p => `<option value="${orgEsc(p.email)}">${orgEsc(p.name)}</option>`).join("");
     respFilter.value = current;
   }
 
@@ -264,7 +268,7 @@ function renderDecisionTrackingList(){
     const isResponsible = currentUserProfile && d.responsible_email === currentUserProfile.email;
 
     const stCls = {"لم يبدأ":"st-new","قيد التنفيذ":"st-prog","منجز":"st-done","متأخر":"st-late"}[actualStatus]||"st-new";
-    const who = orgEsc(d.responsible_email ? (decisionTrackingPeople.find(p=>p.email===d.responsible_email)?.name || d.responsible_email) : "غير محدَّد");
+    const who = orgEsc(d.responsible_email ? (decisionTrackingPeople.find(p=>p.email===d.responsible_email)?.name || d.responsible_email) : "لم يُحدَّد بعد");
     const t = decisionTimeInfo(d);
     let timeHtml = "";
     if(actualStatus === "منجز"){
@@ -274,29 +278,31 @@ function renderDecisionTrackingList(){
       const cls = t.left < 0 ? "late" : (t.left <= 7 ? "soon" : "ok");
       const label = t.left < 0 ? `متأخر ${Math.abs(t.left)} ${Math.abs(t.left)===1?"يوم":"أيام"}` : (t.left === 0 ? "ينتهي اليوم" : (t.left === 1 ? "متبقٍّ يوم واحد" : `متبقٍّ ${t.left} ${t.left<=10?"أيام":"يوماً"}`));
       const w = t.left < 0 ? 100 : t.pct;
-      timeHtml = `<div class="dt-time ${cls}"><div class="dt-time-top"><b>${label}</b><span>${t.left < 0 ? "انتهت المدة المحددة (" + t.total + " يوماً)" : "مضى " + t.elapsed + " من " + t.total + " يوماً"}</span></div><div class="dt-track"><i style="width:${w}%"></i></div></div>`;
+      timeHtml = `<div class="dt-time ${cls}"><div class="dt-time-top"><b>${label}</b><span>${t.left < 0 ? "انتهى الموعد المحدد" : "مضى " + t.elapsed + " من " + t.total + " يوماً"}</span></div><div class="dt-track"><i style="width:${w}%"></i></div></div>`;
     } else {
       timeHtml = `<div class="dt-time none"><div class="dt-time-top"><b>لم يُحدَّد موعد التنفيذ</b></div></div>`;
     }
+    const dbStatus = d.status || "لم يبدأ";
+    const canAct = (canManage || isResponsible) && actualStatus !== "منجز";
+    const actions = [];
+    if(canAct) actions.push(`<button class="btn-xs dt-primary" onclick="updateDecisionStatus(${d.id},'منجز')"><span class="ico-i ico-check"></span>تحديد كمنجز</button>`);
+    if(canAct && dbStatus === "لم يبدأ") actions.push(`<button class="btn-xs sec" onclick="updateDecisionStatus(${d.id},'قيد التنفيذ')">بدء التنفيذ</button>`);
+    if(canManage && actualStatus !== "منجز") actions.push(`<button class="btn-xs sec" onclick="openDecisionAssignModal(${d.id})"><span class="ico-i ico-edit"></span>${actualStatus === "متأخر" ? "تمديد الموعد / تغيير المسؤول" : "تعديل المسؤول والموعد"}</button>`);
+    actions.push(`<button class="btn-xs sec dt-link" onclick="openGovLinkPicker('decision',${d.id})" title="ربط القرار بعنصر آخر في الحوكمة">🔗 ربط</button>`);
     return `<div class="card dcard dcard-${stClsKey(actualStatus)}">
         <div class="dcard-top">
           <div class="dcard-title">${orgEsc(d.decision_text||"")}</div>
           <span class="dpill ${stCls}">${actualStatus}</span>
         </div>
-        <div class="dcard-src">من: ${meetingLabel}</div>
+        <div class="dcard-src">${meetingLabel}</div>
         <div class="dcard-meta">
           <span><span class="ico-i ico-user"></span><small>المسؤول</small> <b>${who}</b></span>
           <span><span class="ico-i ico-calendar"></span><small>الموعد</small> <b>${orgEsc(d.target_date || "غير محدَّد")}</b></span>
         </div>
         ${timeHtml}
         ${d.progress_note ? `<div class="dcard-note"><small>آخر ملاحظة:</small> ${orgEsc(d.progress_note)}</div>` : ""}
-        <div class="dcard-actions">
-          ${canManage ? `<button class="btn-xs sec" onclick="openDecisionAssignModal(${d.id})"><span class="ico-i ico-edit"></span>تحديد المسؤول/الموعد</button>` : ""}
-          ${(canManage || isResponsible) && actualStatus !== "منجز" ? `
-            <button class="btn-xs sec" onclick="updateDecisionStatus(${d.id},'قيد التنفيذ')">قيد التنفيذ</button>
-            <button class="btn-xs sec dok" onclick="updateDecisionStatus(${d.id},'منجز')"><span class="ico-i ico-check"></span>تحديد كمنجز</button>
-          ` : ""}
-          <button class="btn-xs sec" onclick="openGovLinkPicker('decision',${d.id})">🔗 ربط</button>
+        <div class="dcard-actions dt-actions">
+          ${actions.join("")}
         </div>
         <div class="glinks" id="glk-decision-${d.id}" data-glinks="decision:${d.id}"></div>
     </div>`;

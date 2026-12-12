@@ -1830,3 +1830,13 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .dt-bar i{background:var(--gold2)}
 .dcard-note{font-size:13px;color:var(--dark);line-height:1.7;padding:0 4px}
 .dcard-note small{color:var(--gray3);font-size:12px;margin-left:4px}
+
+/* متابعة القرارات: تحسين البطاقة والأزرار */
+.dcard{gap:12px;padding:18px 22px}
+.dcard-src{display:flex;align-items:center;gap:6px;margin-top:-6px}
+.dt-actions{border-top:1px solid var(--gray1);padding-top:12px;margin-top:2px;align-items:center}
+.btn-xs.dt-primary{background:var(--green);color:#fff;border:1px solid var(--green)}
+.btn-xs.dt-primary:hover{background:#154a3a;box-shadow:0 3px 10px rgba(27,94,74,.25)}
+.btn-xs.dt-link{margin-inline-start:auto;background:transparent;border-color:transparent;color:var(--gray3)}
+.btn-xs.dt-link:hover{background:var(--offwhite);border-color:var(--gray1)}
+.dcard-meta{background:transparent;border:1px solid var(--gray1);padding:10px 14px}
