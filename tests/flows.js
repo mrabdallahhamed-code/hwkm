@@ -1043,7 +1043,7 @@ function ok(name, cond, extra) {
     res.proxy = /أناب عنه: الرئيس/.test(h) && !/إنابة:11/.test(h);
     res.remote = /حاضر عبر الاتصال المرئي/.test(h);
     res.quorum = /تحقق النصاب/.test(h);
-    res.resp = /عضو ج<\/td><td>2026-07-15/.test(h);
+    res.resp = /عضو ج<\/td><td[^>]*>2026-07-15/.test(h);
     res.dissent = /القرار \(1\):/.test(h) && /عضو ب — معارض — السبب: تحفظ على البند/.test(h) && /عضو ج — ممتنع — السبب: تعارض مصالح/.test(h);
     res.escaped = !/<b>x<\/b>/.test(h) && !/<i>س<\/i>/.test(h);
     const r1 = await buildMeetingMinutesHTML(100);

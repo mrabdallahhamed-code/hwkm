@@ -67,27 +67,18 @@ async function generateSignedMinutesPDF(meetingId){
   const w = openPrintWindow();
   if(!w){ alert("المتصفح منع فتح نافذة التقرير — الرجاء السماح بالنوافذ المنبثقة لهذا الموقع ثم المحاولة مرة أخرى."); return; }
   const dateNow = new Date().toLocaleDateString("ar-SA-u-ca-gregory");
+  const companyName = document.getElementById("reportCompanyName1")?.textContent || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
   w.document.open();
-  w.document.write(`
-    <html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>محضر موقّع — ${orgEsc(m.title||"")}</title>
-    <style>
-      body{font-family:'Tajawal',Arial,sans-serif;padding:40px;color:#0D2447}
-      h1{color:#1A3A6B;font-size:20px;border-bottom:3px solid #D4AF37;padding-bottom:10px}
-      .meta{font-size:13px;margin:6px 0}
-      .stamp{margin-top:30px;padding:16px;background:#EAF8F0;border:2px solid #1E8E5A;border-radius:10px;color:#166A43;font-weight:800;text-align:center}
-      .files a{color:#1A3A6B}
-    </style></head><body>
-    <h1><span class="ico-i ico-scroll"></span>محضر اجتماع موقّع إلكترونيًا</h1>
-    <p class="meta"><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-    <p class="meta"><b>النوع:</b> ${orgEsc(m.meeting_type||"—")}</p>
-    <p class="meta"><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")} ${m.meeting_time?(' — الساعة '+m.meeting_time):''}</p>
-    <p class="meta"><b>طريقة الانعقاد:</b> ${orgEsc(m.method||"—")}</p>
-    ${m.notes ? `<p class="meta"><b>ملاحظات:</b> ${orgEsc(m.notes)}</p>` : ""}
-    <div class="stamp"><span class="ico-i ico-check"></span>تم توقيع هذا المحضر إلكترونيًا من ${doc?.signers_done||0} من ${doc?.signers_total||'?'} من الأعضاء المخوّلين، بتاريخ ${dateNow}.</div>
-    ${m.minutes_file_url ? `<p class="files" style="margin-top:20px"><span class="ico-i ico-paperclip"></span><a href="${hwkmSafeUrl(m.minutes_file_url)}" target="_blank">فتح ملف المحضر الأصلي</a></p>` : ""}
-    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
-    </body></html>
-  `);
+  w.document.write(hwkmDocPage({
+    autoPrint: true,
+    title: "شهادة توقيع محضر الاجتماع",
+    company: orgEsc(companyName),
+    kind: "محضر اجتماع موقّع إلكترونيًا",
+    dateText: dateNow,
+    meta: [["عنوان الاجتماع", orgEsc(m.title||"—")], ["النوع", orgEsc(m.meeting_type||"—")], ["التاريخ", orgEsc(m.meeting_date||"—") + (m.meeting_time ? " — الساعة " + orgEsc(m.meeting_time) : "")], ["طريقة الانعقاد", orgEsc(m.method||"—")], ["ملاحظات", m.notes ? orgEsc(m.notes) : ""]],
+    body: `<div class="stamp">تم توقيع هذا المحضر إلكترونيًا من ${doc?.signers_done||0} من ${doc?.signers_total||'?'} من الأعضاء المخوّلين، بتاريخ ${dateNow}.</div>` +
+      (m.minutes_file_url ? `<p class="note"><a href="${hwkmSafeUrl(m.minutes_file_url)}" target="_blank">فتح ملف المحضر الأصلي</a></p>` : "")
+  }));
   w.document.close();
 }
 

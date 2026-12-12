@@ -295,3 +295,41 @@ async function updateDecisionStatus(id, newStatus){
   if(error){ alert("تعذّر التحديث: " + error.message); return; }
   loadDecisionTracking();
 }
+
+
+/* تقرير PDF لمتابعة القرارات: يحترم الفلاتر المختارة في الصفحة (الحالة والمسؤول) */
+function exportDecisionTrackingPDF(){
+  const statusFilter = document.getElementById("dt-status-filter")?.value || "";
+  const respFilterVal = document.getElementById("dt-responsible-filter")?.value || "";
+  const list = (decisionTrackingCache || []).filter(d => {
+    if(statusFilter && computeDecisionStatus(d) !== statusFilter) return false;
+    if(respFilterVal && d.responsible_email !== respFilterVal) return false;
+    return true;
+  });
+  if(!list.length){ alert("لا توجد قرارات مطابقة للطباعة."); return; }
+  const w = openPrintWindow();
+  if(!w){ alert("المتصفح منع فتح نافذة التقرير — اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة."); return; }
+  const total = (decisionTrackingCache || []).length;
+  const completed = (decisionTrackingCache || []).filter(d => computeDecisionStatus(d) === "منجز").length;
+  const overdue = (decisionTrackingCache || []).filter(d => computeDecisionStatus(d) === "متأخر").length;
+  const rate = total ? Math.round(completed / total * 100) : 0;
+  const companyName = document.getElementById("reportCompanyName1")?.textContent || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
+  const badge = st => hwkmDocBadge(orgEsc(st), st === "منجز" ? "ok" : (st === "متأخر" ? "no" : "wait"));
+  const rows = list.map((d, i) => {
+    const who = d.responsible_email ? (decisionTrackingPeople.find(p => p.email === d.responsible_email)?.name || d.responsible_email) : "غير محدَّد";
+    const src = d._meeting ? `${d._meeting.meeting_type || "اجتماع"} — ${d._meeting.meeting_date || ""}` : "—";
+    return [String(i + 1), orgEsc(d.decision_text || ""), orgEsc(src), orgEsc(who), orgEsc(d.target_date || "غير محدَّد"), badge(computeDecisionStatus(d))];
+  });
+  const filterNote = [statusFilter ? "الحالة: " + statusFilter : "", respFilterVal ? "المسؤول: " + (decisionTrackingPeople.find(p => p.email === respFilterVal)?.name || respFilterVal) : ""].filter(Boolean).join(" · ");
+  w.document.open();
+  w.document.write(hwkmDocPage({
+    autoPrint: true,
+    title: "تقرير متابعة القرارات",
+    company: orgEsc(companyName),
+    kind: "متابعة تنفيذ قرارات المجلس",
+    dateText: new Date().toLocaleDateString("ar-SA-u-ca-gregory"),
+    meta: [["إجمالي القرارات", String(total)], ["المنجزة", String(completed)], ["المتأخرة", String(overdue)], ["نسبة الإنجاز", rate + "%"], ["عدد القرارات في هذا التقرير", String(list.length)], ["الفلتر", orgEsc(filterNote || "كل القرارات")]],
+    body: hwkmDocSection("القرارات", hwkmDocTable(["#", "القرار", "مصدر القرار", "المسؤول", "الموعد", "الحالة"], rows, { center: [0, 4, 5] }))
+  }));
+  w.document.close();
+}

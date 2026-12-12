@@ -24,18 +24,15 @@ async function viewMeetingAgenda(meetingId){
   const companyName = document.getElementById("reportCompanyName1")?.textContent
     || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
   const timeRange = m.meeting_time ? (m.meeting_time + (m.time_end ? (" إلى " + m.time_end) : "")) : "—";
-  const html = `<html><head><meta charset="UTF-8"><title>جدول الأعمال</title>
-    <style>
-      body{font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;padding:30px;color:#0D2447}
-      h1{text-align:center;color:#1A3A6B;border-bottom:2px solid #D4AF37;padding-bottom:10px}
-      ol{padding-right:20px;font-size:14px;line-height:2}
-    </style></head><body>
-      <h1>جدول الأعمال</h1>
-      <p><b>الشركة:</b> ${companyName}</p>
-      <p><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-      <p><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")} &nbsp; <b>الوقت:</b> ${timeRange}</p>
-      ${(topics && topics.length) ? `<ol>${topics.map(t=>`<li>${orgEsc(t.topic_text)}</li>`).join("")}</ol>` : "<p>لم تُحدَّد بنود بعد.</p>"}
-    </body></html>`;
+  const html = hwkmDocPage({
+    title: "جدول الأعمال",
+    company: orgEsc(companyName),
+    kind: m.committee_id ? "جدول أعمال اجتماع لجنة" : "جدول أعمال اجتماع مجلس الإدارة",
+    meta: [["عنوان الاجتماع", orgEsc(m.title||"—")], ["النوع", orgEsc(m.meeting_type||"—")], ["التاريخ", orgEsc(m.meeting_date||"—")], ["الوقت", orgEsc(timeRange)], ["طريقة الانعقاد", orgEsc(m.method||"—")], ["رابط الانضمام", m.meeting_link ? hwkmSafeUrl(m.meeting_link) : ""]],
+    body: hwkmDocSection("بنود الاجتماع", (topics && topics.length)
+      ? hwkmDocTable(["#","البند"], topics.map((t,i) => [String(i+1), orgEsc(t.topic_text)]), { center:[0] })
+      : "<p>لم تُحدَّد بنود بعد.</p>")
+  });
   const w = openPrintWindow();
   w.document.write(html);
   w.document.close();
@@ -56,29 +53,18 @@ async function generateAndUploadMeetingInvitation(meetingId){
     || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
   const timeRange = m.meeting_time ? (m.meeting_time + (m.time_end ? (" إلى " + m.time_end) : "")) : "—";
 
-  const html = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-    <head><meta charset="UTF-8"><title>دعوة اجتماع</title>
-    <style>
-      body{font-family:'Tajawal',Arial,sans-serif;direction:rtl;text-align:right;line-height:1.9;font-size:13px;color:#0D2447}
-      h1{text-align:center;color:#1A3A6B;font-size:19px;border-bottom:2px solid #D4AF37;padding-bottom:8px}
-      h2{color:#1A3A6B;font-size:15px;margin-top:20px}
-      ol{padding-right:20px}
-    </style></head>
-    <body>
-      <h1>دعوة اجتماع ${scopeLabel}</h1>
-      <p><b>الشركة:</b> ${companyName}</p>
-      <p><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-      <p><b>النوع:</b> ${orgEsc(m.meeting_type||"—")}</p>
-      <p><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")}</p>
-      <p><b>الوقت:</b> ${timeRange}</p>
-      <p><b>طريقة الانعقاد:</b> ${orgEsc(m.method||"—")}</p>
-      ${m.meeting_link ? `<p><b>رابط الانضمام:</b> ${hwkmSafeUrl(m.meeting_link)}</p>` : ""}
-      <h2>جدول الأعمال</h2>
-      ${(topics && topics.length) ? `<ol>${topics.map(t=>`<li>${orgEsc(t.topic_text)}</li>`).join("")}</ol>` : "<p>سيُحدَّد جدول الأعمال لاحقًا.</p>"}
-    </body>
-    </html>
-  `;
+  const html = hwkmDocPage({
+    forWord: true,
+    title: "دعوة اجتماع " + orgEsc(scopeLabel),
+    company: orgEsc(companyName),
+    kind: "دعوة لحضور اجتماع",
+    meta: [["عنوان الاجتماع", orgEsc(m.title||"—")], ["النوع", orgEsc(m.meeting_type||"—")], ["التاريخ", orgEsc(m.meeting_date||"—")], ["الوقت", orgEsc(timeRange)], ["طريقة الانعقاد", orgEsc(m.method||"—")], ["رابط الانضمام", m.meeting_link ? hwkmSafeUrl(m.meeting_link) : ""]],
+    body: `<p style="margin-top:14px">يسر ${orgEsc(scopeLabel)} دعوتكم لحضور الاجتماع الموضّحة بياناته أعلاه، وفيما يلي جدول الأعمال:</p>` +
+      hwkmDocSection("جدول الأعمال", (topics && topics.length)
+        ? hwkmDocTable(["#","البند"], topics.map((t,i) => [String(i+1), orgEsc(t.topic_text)]), { center:[0] })
+        : "<p>سيُحدَّد جدول الأعمال لاحقًا.</p>") +
+      `<p style="margin-top:16px">نأمل تأكيد الحضور، وتفضلوا بقبول فائق الاحترام والتقدير.</p>`
+  });
   const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
   const file_url = await uploadBlobToStorage(blob, "meeting-invitations", `دعوة-${orgEsc(m.title||'اجتماع')}-${Date.now()}.doc`);
   if(!file_url) return null;

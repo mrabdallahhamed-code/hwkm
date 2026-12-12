@@ -529,77 +529,44 @@ async function buildMeetingMinutesHTML(meetingId){
     if(st === "حاضر") return remoteMode ? "حاضر عبر الاتصال المرئي" : (inPersonMode ? "حاضر حضوريًا" : "حاضر");
     return orgEsc(st);
   };
-  const attendanceRows = members.map((mem,i) => `<tr><td>${i+1}</td><td>${orgEsc(mem.name||"")}</td><td>${orgEsc(mem.position||"—")}</td><td>${attLabel(byMember[mem.id])}</td></tr>`).join("")
-    || '<tr><td colspan="4">لا يوجد أعضاء مسجّلون.</td></tr>';
 
-  const html = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-    <head><meta charset="UTF-8"><title>محضر اجتماع</title>
-    <style>
-      body{font-family:'Tajawal',Arial,sans-serif;direction:rtl;text-align:right;line-height:1.9;font-size:13px;color:#0D2447}
-      h1{text-align:center;color:#1A3A6B;font-size:19px;border-bottom:2px solid #D4AF37;padding-bottom:8px}
-      h2{color:#1A3A6B;font-size:15px;margin-top:20px}
-      table{width:100%;border-collapse:collapse;margin-top:8px}
-      th,td{border:1px solid #999;padding:6px 8px;font-size:12px}
-      th{background:#EAF0F8}
-      .sig{margin-top:50px}
-      .sig table td{border:none;text-align:center;padding-top:40px;border-top:1px solid #333}
-    </style></head>
-    <body>
-      <h1>محضر اجتماع ${scopeLabel}</h1>
-      <p><b>الشركة:</b> ${companyName}</p>
-      <p><b>رقم المحضر:</b> (${minuteNo})</p>
-      <p><b>عنوان الاجتماع:</b> ${orgEsc(m.title||"—")}</p>
-      <p><b>النوع:</b> ${orgEsc(m.meeting_type||"—")}</p>
-      <p><b>التاريخ:</b> ${orgEsc(m.meeting_date||"—")}${timeRange}</p>
-      <p><b>طريقة الانعقاد:</b> ${orgEsc(m.method||"—")}</p>
-
-      <h2>أولاً: الحضور والنصاب</h2>
-      <p>النصاب المطلوب: <b>${threshold}%</b> (${Math.ceil(totalCount*threshold/100)} من ${totalCount}) — الحاضرون فعليًا: <b>${presentCount}/${totalCount}</b> (${pctPresent.toFixed(0)}%)</p>
-      <p><b>${quorumMet ? "✅ تحقق النصاب اللازم لصحة انعقاد الاجتماع وصدور قراراته." : "❌ لم يتحقق النصاب اللازم — لا يجوز اتخاذ قرارات ملزمة في هذا الاجتماع."}</b></p>
-      <table>
-        <thead><tr><th>#</th><th>الاسم</th><th>المنصب</th><th>الحالة</th></tr></thead>
-        <tbody>${attendanceRows}</tbody>
-      </table>
-
-      <h2>ثانياً: جدول الأعمال والمناقشات</h2>
-      ${(topics && topics.length) ? `<ol>${topics.map(t=>`<li>${orgEsc(t.topic_text)}</li>`).join("")}</ol>` : `<p>${orgEsc(m.notes ? m.notes : "لم تُسجَّل ملاحظات أو بنود جدول أعمال لهذا الاجتماع.")}</p>`}
-
-      <h2>ثالثاً: القرارات الصادرة ونتائج التصويت</h2>
-      ${(decisions && decisions.length) ? `<table>
-        <thead><tr><th>#</th><th>القرار</th><th>موافق</th><th>معارض</th><th>ممتنع</th><th>النتيجة</th><th>المسؤول عن التنفيذ</th><th>موعد التنفيذ</th></tr></thead>
-        <tbody>${decisions.map((d,i) => {
-          const votes = (decisionVotes||[]).filter(v => v.decision_id === d.id);
-          const yes = votes.filter(v=>v.vote==="موافق").length, no = votes.filter(v=>v.vote==="معارض").length, abs = votes.filter(v=>v.vote==="ممتنع").length;
-          const outcome = yes > no ? "معتمد ✅" : "غير معتمد ❌";
-          const resp = d.responsible_email ? orgEsc(nameByEmail[String(d.responsible_email).toLowerCase()] || d.responsible_email) : "—";
-          return `<tr><td>${i+1}</td><td>${orgEsc(d.decision_text)}</td><td>${yes}</td><td>${no}</td><td>${abs}</td><td>${outcome}</td><td>${resp}</td><td>${d.target_date ? orgEsc(d.target_date) : "—"}</td></tr>`;
-        }).join("")}</tbody>
-      </table>
-      ${(() => {
-        /* تثبيت الاعتراض والامتناع وأسبابهما بالاسم (يُثبَّت في المحضر عند الاقتضاء) */
-        const blocks = decisions.map((d,i) => {
-          const dv = (decisionVotes||[]).filter(v => v.decision_id === d.id && (v.vote === "معارض" || v.vote === "ممتنع"));
-          if(!dv.length) return "";
-          return `<li>القرار (${i+1}): ${dv.map(v => `${orgEsc(v.voter_name || v.voter_email || "عضو")} — ${v.vote}${v.justification ? " — السبب: " + orgEsc(v.justification) : ""}`).join("؛ ")}</li>`;
-        }).filter(Boolean).join("");
-        return blocks ? `<h3 style="font-size:13px;color:#1A3A6B;margin-top:14px">اعتراض الأعضاء وامتناعهم وتحفظاتهم</h3><ul>${blocks}</ul>` : `<p style="font-size:12px">لم يُسجَّل اعتراض أو امتناع أو تحفظ على القرارات الصادرة.</p>`;
-      })()}` : `<p>لم تُطرح قرارات للتصويت بهذا الاجتماع.</p>`}
-
-      <h2>رابعاً: خاتمة</h2>
-      <p>وبعد استكمال بنود جدول الأعمال، اختُتم الاجتماع بتاريخ ${dateNow}.</p>
-
-      <div class="sig">
-        <table>
-          <tr>
-            <td>رئيس الاجتماع</td>
-            <td>أمين السر</td>
-          </tr>
-        </table>
-      </div>
-    </body>
-    </html>
-  `;
+  const attendeeRows = members.map((mem,i) => [String(i+1), orgEsc(mem.name||""), orgEsc(mem.position||"—"), attLabel(byMember[mem.id])]);
+  const decisionRows = (decisions||[]).map((d,i) => {
+    const votes = (decisionVotes||[]).filter(v => v.decision_id === d.id);
+    const yes = votes.filter(v=>v.vote==="موافق").length, no = votes.filter(v=>v.vote==="معارض").length, abs = votes.filter(v=>v.vote==="ممتنع").length;
+    const outcome = yes > no ? hwkmDocBadge("معتمد","ok") : hwkmDocBadge("غير معتمد","no");
+    const resp = d.responsible_email ? orgEsc(nameByEmail[String(d.responsible_email).toLowerCase()] || d.responsible_email) : "—";
+    return [String(i+1), orgEsc(d.decision_text), String(yes), String(no), String(abs), outcome, resp, d.target_date ? orgEsc(d.target_date) : "—"];
+  });
+  /* تثبيت الاعتراض والامتناع وأسبابهما بالاسم (يُثبَّت في المحضر عند الاقتضاء) */
+  const objections = (decisions||[]).map((d,i) => {
+    const dv = (decisionVotes||[]).filter(v => v.decision_id === d.id && (v.vote === "معارض" || v.vote === "ممتنع"));
+    if(!dv.length) return "";
+    return `<li>القرار (${i+1}): ${dv.map(v => `${orgEsc(v.voter_name || v.voter_email || "عضو")} — ${v.vote}${v.justification ? " — السبب: " + orgEsc(v.justification) : ""}`).join("؛ ")}</li>`;
+  }).filter(Boolean).join("");
+  const body =
+    hwkmDocSection("أولاً: الحضور والنصاب",
+      `<p>النصاب المطلوب: <b>${threshold}%</b> (${Math.ceil(totalCount*threshold/100)} من ${totalCount}) — الحاضرون فعليًا: <b>${presentCount}/${totalCount}</b> (${pctPresent.toFixed(0)}%)</p>
+       <p>${quorumMet ? hwkmDocBadge("تحقق النصاب اللازم لصحة انعقاد الاجتماع وصدور قراراته","ok") : hwkmDocBadge("لم يتحقق النصاب اللازم — لا يجوز اتخاذ قرارات ملزمة في هذا الاجتماع","no")}</p>` +
+      (attendeeRows.length ? hwkmDocTable(["#","الاسم","المنصب","الحالة"], attendeeRows, { center:[0] }) : "<p>لا يوجد أعضاء مسجّلون.</p>")) +
+    hwkmDocSection("ثانياً: جدول الأعمال والمناقشات",
+      (topics && topics.length) ? `<ol>${topics.map(t=>`<li>${orgEsc(t.topic_text)}</li>`).join("")}</ol>` : `<p>${orgEsc(m.notes ? m.notes : "لم تُسجَّل ملاحظات أو بنود جدول أعمال لهذا الاجتماع.")}</p>`) +
+    hwkmDocSection("ثالثاً: القرارات الصادرة ونتائج التصويت",
+      decisionRows.length
+        ? hwkmDocTable(["#","القرار","موافق","معارض","ممتنع","النتيجة","المسؤول عن التنفيذ","موعد التنفيذ"], decisionRows, { center:[0,2,3,4,5,7] }) +
+          (objections ? `<h3 class="sub2">اعتراض الأعضاء وامتناعهم وتحفظاتهم</h3><ul>${objections}</ul>` : `<p class="note">لم يُسجَّل اعتراض أو امتناع أو تحفظ على القرارات الصادرة.</p>`)
+        : `<p>لم تُطرح قرارات للتصويت بهذا الاجتماع.</p>`) +
+    hwkmDocSection("رابعاً: خاتمة", `<p>وبعد استكمال بنود جدول الأعمال، اختُتم الاجتماع بتاريخ ${dateNow}.</p>`) +
+    hwkmDocSignatures(["رئيس الاجتماع","أمين السر"]);
+  const html = hwkmDocPage({
+    forWord: true,
+    title: "محضر اجتماع " + orgEsc(scopeLabel),
+    company: orgEsc(companyName),
+    kind: "محضر اجتماع " + orgEsc(scopeLabel),
+    dateText: dateNow,
+    meta: [["رقم المحضر", "(" + minuteNo + ")"], ["عنوان الاجتماع", orgEsc(m.title||"—")], ["النوع", orgEsc(m.meeting_type||"—")], ["التاريخ", orgEsc(m.meeting_date||"—") + timeRange], ["طريقة الانعقاد", orgEsc(m.method||"—")]],
+    body
+  });
   return { html, m, scopeLabel };
 }
 

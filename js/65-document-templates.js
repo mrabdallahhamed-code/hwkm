@@ -92,27 +92,19 @@ async function generateVoteReport(){
   if(!w){ alert("المتصفح منع فتح نافذة التقرير — الرجاء السماح بالنوافذ المنبثقة (Pop-ups) لهذا الموقع ثم المحاولة مرة أخرى."); return; }
   const dateNow = new Date().toLocaleDateString("ar-SA-u-ca-gregory");
 
+  const companyName = document.getElementById("reportCompanyName1")?.textContent || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
   w.document.open();
-  w.document.write(`
-    <html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>تقرير نتائج التصويت الشامل</title>
-    <style>
-      body{font-family:'Tajawal',Arial,sans-serif;padding:30px;color:#0D2447}
-      h1{color:#1A3A6B;font-size:19px;border-bottom:3px solid #D4AF37;padding-bottom:10px}
-      h2{color:#1A3A6B;font-size:15px;margin-top:26px}
-      table{width:100%;border-collapse:collapse;margin-top:10px}
-      th,td{border:1px solid #ccc;padding:6px 8px;text-align:right;font-size:11.5px}
-      th{background:#EAF0F8}
-    </style></head><body>
-    <h1><span class="ico-i ico-document"></span>تقرير نتائج التصويت الإلكتروني الشامل — ${meetingTitle}</h1>
-    <p>تاريخ التقرير: ${dateNow}</p>
-    ${summaryText ? '<p>'+summaryText.textContent+'</p>' : ''}
-    <h2><span class="ico-i ico-dashboard"></span>نتائج التصويت حسب البند</h2>
-    ${resultsTable ? resultsTable.outerHTML : '<p>لا توجد بيانات.</p>'}
-    <h2><span class="ico-i ico-document"></span>المساهمون المصوّتون</h2>
-    ${shareholdersTable ? shareholdersTable.outerHTML : '<p>لا توجد بيانات.</p>'}
-    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
-    </body></html>
-  `);
+  w.document.write(hwkmDocPage({
+    autoPrint: true,
+    title: "تقرير نتائج التصويت الإلكتروني",
+    company: orgEsc(companyName),
+    kind: "تقرير نتائج التصويت الشامل",
+    dateText: dateNow,
+    meta: [["الاجتماع", orgEsc(meetingTitle)]],
+    body: (summaryText ? '<p>' + orgEsc(summaryText.textContent) + '</p>' : '') +
+      hwkmDocSection("نتائج التصويت حسب البند", resultsTable ? '<div class="tb">' + resultsTable.outerHTML.replace(/<table/i, '<table class="dt"') + '</div>' : '<p>لا توجد بيانات.</p>') +
+      hwkmDocSection("المساهمون المصوّتون", shareholdersTable ? '<div class="tb">' + shareholdersTable.outerHTML.replace(/<table/i, '<table class="dt"') + '</div>' : '<p>لا توجد بيانات.</p>')
+  }));
   w.document.close();
 }
 function closeSidebar(){

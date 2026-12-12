@@ -287,31 +287,40 @@ async function circPrint(id){
       ? `وحيث إن الشركة غير مدرجة، وإعمالاً لأحكام نظام الشركات في شأن قرارات الجمعية العامة بالتمرير، وبناءً على ما ورد في نظام الشركة الأساس؛ فقد وافق على القرار الآتي مساهمون يمثلون <b>${ev.pctYes.toFixed(2)}%</b> من إجمالي حقوق التصويت (${fmt(ev.yesW)} من ${fmt(ev.base)} سهماً)، وهي نسبة تبلغ النصاب المقرَّر لهذا النوع من القرارات (${r.required_pct}%).`
       : `وإعمالاً لأحكام نظام الشركات ونظام الشركة الأساس في شأن قرارات المجلس بالتمرير في الحالات المستعجلة، وبعد عرض القرار على جميع أعضاء المجلس كتابةً، دون أن يطلب أي منهم اجتماع المجلس لمناقشته؛ فقد وافق على القرار الآتي <b>${fmt(ev.yesW)}</b> من أصل <b>${fmt(ev.base)}</b> أعضاء، أي <b>${ev.pctYes.toFixed(2)}%</b> من إجمالي أعضاء المجلس (المطلوب ${r.required_pct}%).`;
     w2.document.open();
-    w2.document.write(`<html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>قرار بالتمرير</title><style>body{font-family:Tajawal,Arial,sans-serif;padding:40px 50px;color:#0D2447;line-height:2.1;font-size:14px}h1{text-align:center;font-size:22px;margin:0}h2{text-align:center;font-size:15px;font-weight:600;margin:4px 0 18px;color:#555}.meta{display:flex;justify-content:space-between;border-top:3px solid #D4AF37;border-bottom:1px solid #ccc;padding:6px 0;font-size:13px}.dec{border:1px solid #1A3A6B;border-radius:6px;padding:14px 18px;margin:16px 0;background:#f8f9fc;white-space:pre-line}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ccc;padding:6px;font-size:12px;text-align:center}th{background:#1A3A6B;color:#fff}.sig{display:flex;gap:40px;margin-top:60px}.sig div{flex:1;border-top:1px solid #555;text-align:center;padding-top:6px;font-size:12px}.foot{font-size:11px;color:#666;margin-top:20px}</style></head><body>
-    <h1>${orgEsc(co.name)}</h1><h2>قرار ${isAgm ? "الجمعية العامة" : "مجلس الإدارة"} بالتمرير</h2>
-    <div class="meta"><span><b>الرقم:</b> ${ref}</span><span><b>تاريخ الإصدار:</b> ${dstr}</span></div>
-    <p><b>الموضوع:</b> ${orgEsc(r.title)}</p>
-    <p>${basis}</p>
-    <p><b>نصّ القرار:</b></p>
-    <div class="dec">${orgEsc(r.resolution_text || r.title)}</div>
-    <p>وعليه، <b>صدر هذا القرار بالتمرير</b> ${isAgm ? "من الجمعية العامة" : "من مجلس الإدارة"} بتاريخ ${dstr}، ويُعدّ نافذاً من تاريخ صدوره، ${isAgm ? "ويُدوَّن في سجل قرارات الجمعية العامة" : "ويُعرض على المجلس في أول اجتماع تالٍ لإثباته في محضره"}.</p>
-    <p><b>نتيجة التصويت:</b> موافق ${fmt(yes.length)} · معارض ${fmt(no)} · ممتنع ${fmt(abs)}.</p>
-    <table><thead><tr><th>الاسم</th>${isAgm ? "<th>الأسهم</th>" : ""}<th>الصوت</th><th>وقت التصويت</th></tr></thead><tbody>${(v || []).map(x => `<tr><td>${orgEsc(x.voter_name || x.voter_email)}</td>${isAgm ? `<td>${fmt(x.shares || 0)}</td>` : ""}<td>${orgEsc(x.vote)}</td><td>${new Date(x.created_at).toLocaleString("ar-SA-u-ca-gregory")}</td></tr>`).join("")}</tbody></table>
-    <div class="sig"><div>رئيس ${isAgm ? "الجمعية" : "المجلس"}</div><div>${isAgm ? "أمين سر الجمعية" : "أمين سر المجلس"}</div></div>
-    <p class="foot">صدر هذا القرار إلكترونياً عبر منصة حوكم، والأصوات مسجَّلة بحسابات أصحابها ولا يمكن تعديلها بعد إرسالها.</p></body></html>`);
+    const votesRows = (v || []).map(x => [orgEsc(x.voter_name || x.voter_email), ...(isAgm ? [fmt(x.shares || 0)] : []), orgEsc(x.vote), new Date(x.created_at).toLocaleString("ar-SA-u-ca-gregory")]);
+    w2.document.write(hwkmDocPage({
+      autoPrint: true,
+      title: "قرار " + (isAgm ? "الجمعية العامة" : "مجلس الإدارة") + " بالتمرير",
+      company: orgEsc(co.name),
+      kind: "قرار بالتمرير",
+      ref: ref,
+      dateText: dstr,
+      meta: [["الموضوع", orgEsc(r.title)], ["الجهة المصدِرة", orgEsc(body)]],
+      body: hwkmDocSection("أساس إصدار القرار", `<p>${basis}</p>`) +
+        hwkmDocSection("نصّ القرار", `<div class="box">${orgEsc(r.resolution_text || r.title)}</div>
+          <p>وعليه، <b>صدر هذا القرار بالتمرير</b> ${isAgm ? "من الجمعية العامة" : "من مجلس الإدارة"} بتاريخ ${dstr}، ويُعدّ نافذاً من تاريخ صدوره، ${isAgm ? "ويُدوَّن في سجل قرارات الجمعية العامة" : "ويُعرض على المجلس في أول اجتماع تالٍ لإثباته في محضره"}.</p>`) +
+        hwkmDocSection("نتيجة التصويت", `<p>موافق <b>${fmt(yes.length)}</b> · معارض <b>${fmt(no)}</b> · ممتنع <b>${fmt(abs)}</b></p>` +
+          hwkmDocTable(["الاسم", ...(isAgm ? ["الأسهم"] : []), "الصوت", "وقت التصويت"], votesRows, { center: isAgm ? [1,2,3] : [1,2] })) +
+        hwkmDocSignatures(["رئيس " + (isAgm ? "الجمعية" : "المجلس"), isAgm ? "أمين سر الجمعية" : "أمين سر المجلس"]),
+      note: "صدر هذا القرار إلكترونياً عبر منصة حوكم، والأصوات مسجَّلة بحسابات أصحابها ولا يمكن تعديلها بعد إرسالها."
+    }));
     w2.document.close();
     return;
   }
   const w = openPrintWindow(); if(!w){ alert("اسمح بالنوافذ المنبثقة للطباعة"); return; }
   w.document.open();
-  w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>سجل قرار بالتمرير</title><style>body{font-family:Tajawal,Arial,sans-serif;padding:30px;color:#0D2447;line-height:1.9}h1{font-size:20px;border-bottom:3px solid #D4AF37;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #ccc;padding:7px;font-size:12px;text-align:center}th{background:#1A3A6B;color:#fff}.sig{display:flex;gap:40px;margin-top:50px}.sig div{flex:1;border-top:1px solid #555;text-align:center;padding-top:6px;font-size:12px}</style></head><body>
-  <h1>سجل قرار بالتمرير — ${orgEsc(co.name)}</h1>
-  <p><b>الجهة:</b> ${isAgm ? "الجمعية العامة " + orgEsc(r.kind || "") : "مجلس الإدارة"} &nbsp;|&nbsp; <b>الحالة:</b> ${orgEsc(r.status)}</p>
-  <p><b>القرار:</b> ${orgEsc(r.title)}</p><p style="white-space:pre-line">${orgEsc(r.resolution_text || "")}</p>
-  <p><b>النسبة المطلوبة:</b> ${r.required_pct}% من ${isAgm ? "إجمالي حقوق التصويت (" + fmt(ev.base) + " سهم)" : "أعضاء المجلس (" + fmt(ev.base) + ")"} &nbsp;|&nbsp; <b>المحقَّق:</b> ${ev.pctYes.toFixed(2)}% (${fmt(ev.yesW)} ${ev.unit})</p>
-  ${r.result_note ? `<p><b>النتيجة:</b> ${orgEsc(r.result_note)}</p>` : ""}
-  <table><thead><tr><th>الاسم</th>${isAgm ? "<th>الأسهم</th>" : ""}<th>الصوت</th><th>وقت التصويت</th></tr></thead><tbody>${(v || []).map(x => `<tr><td>${orgEsc(x.voter_name || x.voter_email)}</td>${isAgm ? `<td>${fmt(x.shares || 0)}</td>` : ""}<td>${orgEsc(x.vote)}${x.requested_meeting ? " (طلب اجتماعاً)" : ""}</td><td>${new Date(x.created_at).toLocaleString("ar-SA-u-ca-gregory")}</td></tr>`).join("")}</tbody></table>
-  <p style="font-size:11px;color:#666;margin-top:14px">أُنشئ هذا السجل من منصة حوكم. الأصوات مسجّلة مرة واحدة ولا يمكن تعديلها. يُثبَّت القرار في محضر أول اجتماع تالٍ ويُدوَّن في السجل الخاص بالقرارات.</p>
-  <div class="sig"><div>رئيس ${isAgm ? "الجمعية" : "المجلس"}</div><div>${isAgm ? "أمين سر الجمعية" : "أمين سر المجلس"}</div></div></body></html>`);
+  const rowsV = (v || []).map(x => [orgEsc(x.voter_name || x.voter_email), ...(isAgm ? [fmt(x.shares || 0)] : []), orgEsc(x.vote) + (x.requested_meeting ? " (طلب اجتماعاً)" : ""), new Date(x.created_at).toLocaleString("ar-SA-u-ca-gregory")]);
+  w.document.write(hwkmDocPage({
+    autoPrint: true,
+    title: "سجل قرار بالتمرير",
+    company: orgEsc(co.name),
+    kind: "سجل تصويت",
+    dateText: new Date().toLocaleDateString("ar-SA-u-ca-gregory"),
+    meta: [["الجهة", isAgm ? "الجمعية العامة " + orgEsc(r.kind || "") : "مجلس الإدارة"], ["الحالة", orgEsc(r.status)], ["القرار", orgEsc(r.title)], ["النسبة المطلوبة", r.required_pct + "% من " + (isAgm ? "إجمالي حقوق التصويت (" + fmt(ev.base) + " سهم)" : "أعضاء المجلس (" + fmt(ev.base) + ")")], ["المحقَّق", ev.pctYes.toFixed(2) + "% (" + fmt(ev.yesW) + " " + ev.unit + ")"], ["النتيجة", r.result_note ? orgEsc(r.result_note) : ""]],
+    body: hwkmDocSection("نصّ القرار", `<div class="box">${orgEsc(r.resolution_text || "")}</div>`) +
+      hwkmDocSection("الأصوات المسجّلة", hwkmDocTable(["الاسم", ...(isAgm ? ["الأسهم"] : []), "الصوت", "وقت التصويت"], rowsV, { center: isAgm ? [1,2,3] : [1,2] })) +
+      hwkmDocSignatures(["رئيس " + (isAgm ? "الجمعية" : "المجلس"), isAgm ? "أمين سر الجمعية" : "أمين سر المجلس"]),
+    note: "أُنشئ هذا السجل من منصة حوكم. الأصوات مسجّلة مرة واحدة ولا يمكن تعديلها. يُثبَّت القرار في محضر أول اجتماع تالٍ ويُدوَّن في السجل الخاص بالقرارات."
+  }));
   w.document.close();
 }
