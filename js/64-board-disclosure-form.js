@@ -514,7 +514,8 @@ async function buildMeetingMinutesHTML(meetingId){
   /* أسماء الأعضاء بحسب البريد (للمسؤول عن التنفيذ) وبحسب الرقم (لمن أناب عنه) */
   const { data: allMembers } = await sb.from("board_members").select("*").eq("company_id", currentCompanyId);
   const nameById = {}, nameByEmail = {};
-  (allMembers||[]).forEach(x => { nameById[x.id] = x.name; const em = x.claimed_by_email || x.email; if(em) nameByEmail[String(em).toLowerCase()] = x.name; });
+  (allMembers||[]).forEach(x => { nameById[x.id] = x.name; const em = x.claimed_by_email || x.email; if(em) nameByEmail[String(em).toLowerCase()] = x.name + (x.position ? " (" + x.position + ")" : ""); });
+  const chairMember = (members||[]).find(x => /رئيس/.test(x.position_level || "") && !/نائب/.test(x.position_level || "")) || (members||[]).find(x => /^رئيس/.test(x.position || ""));
   const remoteMode = /عن بُعد/.test(m.method || ""), inPersonMode = /حضوري/.test(m.method || "");
 
   const companyName = document.getElementById("reportCompanyName1")?.textContent || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
@@ -534,9 +535,13 @@ async function buildMeetingMinutesHTML(meetingId){
   const decisionRows = (decisions||[]).map((d,i) => {
     const votes = (decisionVotes||[]).filter(v => v.decision_id === d.id);
     const yes = votes.filter(v=>v.vote==="موافق").length, no = votes.filter(v=>v.vote==="معارض").length, abs = votes.filter(v=>v.vote==="ممتنع").length;
-    const outcome = yes > no ? hwkmDocBadge("معتمد","ok") : hwkmDocBadge("غير معتمد","no");
+    /* تصدر القرارات بأغلبية أصوات الحاضرين؛ والامتناع لا يُحتسب موافقة */
+    const base = presentCount || (yes + no + abs);
+    const passed = yes > no && yes > base / 2;
+    const outcome = passed ? hwkmDocBadge(no === 0 && abs === 0 ? "معتمد بالإجماع" : "معتمد بالأغلبية","ok") : hwkmDocBadge("غير معتمد","no");
     const resp = d.responsible_email ? orgEsc(nameByEmail[String(d.responsible_email).toLowerCase()] || d.responsible_email) : "—";
-    return [String(i+1), orgEsc(d.decision_text), String(yes), String(no), String(abs), outcome, resp, d.target_date ? orgEsc(d.target_date) : "—"];
+    const no_ = minuteNo !== "—" ? minuteNo + "-" + (i+1) : String(i+1);
+    return [no_, orgEsc(d.decision_text), String(yes), String(no), String(abs), outcome, resp, d.target_date ? orgEsc(d.target_date) : "—"];
   });
   /* تثبيت الاعتراض والامتناع وأسبابهما بالاسم (يُثبَّت في المحضر عند الاقتضاء) */
   const objections = (decisions||[]).map((d,i) => {
@@ -553,11 +558,11 @@ async function buildMeetingMinutesHTML(meetingId){
       (topics && topics.length) ? `<ol>${topics.map(t=>`<li><b>${orgEsc(t.topic_text)}</b>${t.discussion_summary ? `<div style="margin:2px 0 8px;color:#333;white-space:pre-line">المناقشة: ${orgEsc(t.discussion_summary)}</div>` : ""}</li>`).join("")}</ol>` : `<p>${orgEsc(m.notes ? m.notes : "لم تُسجَّل ملاحظات أو بنود جدول أعمال لهذا الاجتماع.")}</p>`) +
     hwkmDocSection("ثالثاً: القرارات الصادرة ونتائج التصويت",
       decisionRows.length
-        ? hwkmDocTable(["#","القرار","موافق","معارض","ممتنع","النتيجة","المسؤول عن التنفيذ","موعد التنفيذ"], decisionRows, { center:[0,2,3,4,5,7] }) +
+        ? hwkmDocTable(["رقم القرار","نص القرار","موافق","معارض","ممتنع","النتيجة","المسؤول عن التنفيذ","موعد التنفيذ"], decisionRows, { center:[0,2,3,4,5,7] }) +
           (objections ? `<h3 class="sub2">اعتراض الأعضاء وامتناعهم وتحفظاتهم</h3><ul>${objections}</ul>` : `<p class="note">لم يُسجَّل اعتراض أو امتناع أو تحفظ على القرارات الصادرة.</p>`)
         : `<p>لم تُطرح قرارات للتصويت بهذا الاجتماع.</p>`) +
-    hwkmDocSection("رابعاً: خاتمة", `<p>وبعد استكمال بنود جدول الأعمال، اختُتم الاجتماع بتاريخ ${dateNow}.</p>`) +
-    hwkmDocSignatures(["رئيس الاجتماع","أمين السر"]);
+    hwkmDocSection("رابعاً: خاتمة", `<p>وبعد استكمال بنود جدول الأعمال، اختُتم الاجتماع ${m.meeting_date ? "بتاريخ " + orgEsc(m.meeting_date) : ""}${m.time_end ? " في تمام الساعة " + orgEsc(m.time_end) : ""}. ويُعتمد هذا المحضر بتوقيع رئيس الاجتماع وأمين السر، وتُحفظ نسخة منه في سجل الشركة.</p>`) +
+    hwkmDocSignatures([chairMember ? "رئيس الاجتماع: " + orgEsc(chairMember.name) : "رئيس الاجتماع","أمين السر"]);
   const html = hwkmDocPage({
     forWord: true,
     title: "محضر اجتماع " + orgEsc(scopeLabel),
