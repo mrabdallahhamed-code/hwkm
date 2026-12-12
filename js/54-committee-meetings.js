@@ -175,8 +175,9 @@ async function saveMeeting(){
     alert("تم حفظ الجمعية العامة ✅ — سنولّد دعوتها الرسمية الآن (سيُطلب منك اسم رئيس مجلس الإدارة للتوقيع).");
     await generateOfficialDoc("دعوة جمعية عامة", newMeeting.id);
   } else if(isBoardOrCommittee){
-    await generateAndUploadMeetingInvitation(newMeeting.id);
-    alert("تم حفظ الاجتماع بنجاح ✅ — وتولّدت دعوته تلقائيًا بجدول الأعمال. ستجده في صفحته المخصصة حسب النوع.");
+    try{ await generateAndUploadMeetingInvitation(newMeeting.id); }catch(e){ console.error(e); }
+    alert("تم حفظ الاجتماع ✅ — سنولّد الآن الدعوة الرسمية للتوقيع الإلكتروني (سيُطلب منك اسم رئيس الاجتماع). بعد توقيعها يظهر زر «إرسال الدعوة للأعضاء» في تفاصيل الاجتماع.");
+    await generateOfficialDoc("دعوة اجتماع", newMeeting.id);
   } else {
     alert("تم حفظ الاجتماع بنجاح ✅ — ستجده في صفحته المخصصة حسب النوع");
   }

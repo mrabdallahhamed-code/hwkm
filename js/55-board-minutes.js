@@ -148,7 +148,7 @@ async function openMeetingDetailModal(id){
       <div style="font-size:13px;font-weight:800;color:var(--dark)"><span class="ico-i ico-document"></span>جدول الأعمال</div>
       <button class="btn-xs primary" onclick="viewMeetingAgenda(${m.id})"><span class="ico-i ico-eye"></span>عرض</button>
     </div>` +
-    fileRowWide(m.id,'invitation_file_url',m.invitation_file_url,'📨 الدعوة');
+    (await meetingInvitationRowHTML(m));
 
   // Tab 2b: minutes — shown as "المحضر النهائي" only once fully signed via the same
   // signing_documents workflow used across the platform; otherwise shows exactly where
@@ -214,6 +214,83 @@ async function renderFinalMinutesBox(m){
         <button class="btn-xs" style="background:none;border:none;color:var(--primary);font-size:11px;cursor:pointer;text-decoration:underline" onclick="linkMeetingToSigningDoc(${m.id})"><span class="ico-i ico-link"></span>تغيير الربط</button>
       </div>`;
   }
+}
+
+/* الدعوة الرسمية لاجتماع المجلس/اللجنة: توليد ← توقيع رئيس الاجتماع إلكترونياً ← إرسالها للأعضاء */
+async function meetingInvitationRowHTML(m){
+  const { data: docs } = await sb.from("signing_documents").select("id,file_url,signers_total").eq("related_meeting_id", m.id).eq("doc_type","دعوة اجتماع").order("id",{ascending:false}).limit(1);
+  const doc = (docs||[])[0];
+  const wrap = (inner) => `<div style="padding:12px 0;border-bottom:1px solid var(--gray1)">${inner}</div>`;
+  const canWrite = canManageDecisions();
+  if(!doc){
+    return wrap(`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div style="font-size:13px;font-weight:800;color:var(--dark)">📨 الدعوة الرسمية <span style="font-size:11px;font-weight:600;color:var(--gray3)">— لم تُولَّد بعد</span></div>
+      ${canWrite ? `<button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="generateMeetingInvitationDoc(${m.id})"><span class="ico-i ico-edit"></span>توليد الدعوة للتوقيع</button>` : ""}
+    </div>`) + (m.invitation_file_url ? fileRowWide(m.id,'invitation_file_url',m.invitation_file_url,'📄 نسخة وورد من الدعوة') : "");
+  }
+  const { data: sigs } = await sb.from("official_doc_signatures").select("id").eq("document_id", doc.id);
+  const signed = (sigs||[]).length >= (doc.signers_total||1);
+  const status = signed
+    ? (m.invitation_published_at ? '<span class="file-card-status ok"><span class="ico-i ico-check"></span>موقّعة ومُرسلة للأعضاء</span>' : '<span class="file-card-status ok"><span class="ico-i ico-check"></span>موقّعة — لم تُرسل للأعضاء بعد</span>')
+    : '<span class="file-card-status pending"><span class="ico-i ico-dot"></span>بانتظار توقيع رئيس الاجتماع (من صفحة التوقيع الإلكتروني)</span>';
+  return wrap(`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div><div style="font-size:13px;font-weight:800;color:var(--dark)">📨 الدعوة الرسمية</div><div style="margin-top:4px">${status}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline" style="font-size:11px;padding:6px 14px" href="${hwkmSafeUrl(doc.file_url)}" target="_blank" rel="noopener"><span class="ico-i ico-inbox"></span>عرض/تحميل</a>
+        ${signed && canWrite ? `<button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="sendInvitationToMembers(${m.id})"><span class="ico-i ico-send"></span>${m.invitation_published_at ? "إعادة إرسال الدعوة للأعضاء" : "إرسال الدعوة للأعضاء"}</button>` : ""}
+      </div>
+    </div>`);
+}
+async function generateMeetingInvitationDoc(meetingId){
+  await generateOfficialDoc("دعوة اجتماع", meetingId);
+  try{ openMeetingDetailModal(meetingId); }catch(e){}
+}
+async function sendInvitationToMembers(meetingId){
+  const { data: m } = await sb.from("meetings").select("*").eq("id", meetingId).single();
+  if(!m){ alert("تعذّر تحديد الاجتماع"); return; }
+  const [{ data: docs }, { data: company }, { data: topics }, { data: sup }] = await Promise.all([
+    sb.from("signing_documents").select("*").eq("related_meeting_id", meetingId).eq("doc_type","دعوة اجتماع").order("id",{ascending:false}).limit(1),
+    sb.from("companies").select("name").eq("id", currentCompanyId).single(),
+    sb.from("vote_topics").select("topic_text").eq("meeting_id", meetingId).order("sort_order",{ascending:true}).order("id",{ascending:true}),
+    sb.from("meeting_supporting_docs").select("document_name,file_url").eq("meeting_id", meetingId)
+  ]);
+  const doc = (docs||[])[0];
+  if(!doc){ alert("ولّد الدعوة الرسمية أولاً."); return; }
+  const { count } = await sb.from("official_doc_signatures").select("*", { count:"exact", head:true }).eq("document_id", doc.id);
+  if((count||0) < (doc.signers_total||1)){ alert("لا يمكن إرسال الدعوة قبل اكتمال توقيع رئيس الاجتماع."); return; }
+
+  let members;
+  if(m.committee_id){
+    const { data: links } = await sb.from("committee_members").select("member_id").eq("committee_id", m.committee_id);
+    const ids = (links||[]).map(l => l.member_id);
+    members = ids.length ? (await sb.from("board_members").select("*").in("id", ids)).data : [];
+  } else {
+    members = (await sb.from("board_members").select("*").eq("company_id", currentCompanyId)).data;
+  }
+  const recipients = (members||[]).map(x => ({ name: x.name, email: x.claimed_by_email || x.email })).filter(x => x.email);
+  const missing = (members||[]).length - recipients.length;
+  if(!recipients.length){ alert("لا يوجد بريد مسجَّل للأعضاء. يُسجَّل بريد العضو عند ربط حسابه بالمنصة."); return; }
+  if(!await uiConfirm(`ستُرسل الدعوة الموقّعة وجدول الأعمال بالبريد إلى ${recipients.length} عضو${missing>0 ? ` (${missing} عضو بلا بريد مسجَّل لن تصلهم)` : ""}. متابعة؟`)) return;
+
+  const subject = `دعوة لحضور ${m.title||"اجتماع"} — ${company?.name||""}`;
+  const agenda = (topics||[]).map((t,i) => `<li>${orgEsc(t.topic_text)}</li>`).join("");
+  const supLinks = (sup||[]).filter(d => d.file_url).map(d => `<li><a href="${hwkmSafeUrl(d.file_url)}" target="_blank">${orgEsc(d.document_name||"وثيقة")}</a></li>`).join("");
+  let sent = 0, failed = 0;
+  for(const r of recipients){
+    const html = `<div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;padding:20px">
+      <h2 style="color:#1A3A6B">دعوة لحضور ${orgEsc(m.title||"الاجتماع")}</h2>
+      <p>السيد/ة ${orgEsc(r.name||"")} المحترم/ة،</p>
+      <p>يسرّنا دعوتكم لحضور الاجتماع المذكور يوم <b>${orgEsc(m.meeting_date||"—")}</b>${m.meeting_time ? " من الساعة <b>" + orgEsc(m.meeting_time) + "</b>" + (m.time_end ? " إلى <b>" + orgEsc(m.time_end) + "</b>" : "") : ""}${m.method ? "، " + orgEsc(m.method) : ""}.</p>
+      ${agenda ? `<p><b>جدول الأعمال:</b></p><ol>${agenda}</ol>` : ""}
+      ${supLinks ? `<p><b>الوثائق المرفقة:</b></p><ul>${supLinks}</ul>` : ""}
+      <p><a href="${hwkmSafeUrl(doc.file_url)}" target="_blank">عرض الدعوة الرسمية الموقّعة (PDF)</a></p>
+      <p style="color:#8B95A5;font-size:12px;margin-top:20px">هذه رسالة تلقائية من منصّة حوكم.</p></div>`;
+    const res = await sendNotificationEmail(r.email, subject, html);
+    if(res && res.success) sent++; else failed++;
+  }
+  if(sent > 0) await sb.from("meetings").update({ invitation_published_at: new Date().toISOString() }).eq("id", meetingId);
+  alert(`أُرسلت الدعوة بالبريد إلى ${sent} عضو${failed ? `، وفشل الإرسال إلى ${failed}` : ""}.`);
+  try{ openMeetingDetailModal(meetingId); }catch(e){}
 }
 
 /* ── Supporting documents tab (same pattern/table already used for AGM, own container id) ── */

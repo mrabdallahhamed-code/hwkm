@@ -39,6 +39,57 @@ const OFFICIAL_DOC_TYPES = {
     }
   },
 
+  "دعوة اجتماع": {
+    roles: ["رئيس الاجتماع"],
+    async prepareData(meetingId){
+      const [{ data: m }, { data: topics }, { data: companyRow }, { data: docs }] = await Promise.all([
+        sb.from("meetings").select("*").eq("id", meetingId).single(),
+        sb.from("vote_topics").select("*").eq("meeting_id", meetingId).order("sort_order",{ascending:true}).order("id",{ascending:true}),
+        sb.from("companies").select("name").eq("id", currentCompanyId).single(),
+        sb.from("meeting_supporting_docs").select("document_name").eq("meeting_id", meetingId).order("id",{ascending:true})
+      ]);
+      let scopeLabel = "مجلس الإدارة";
+      if(m && m.committee_id){
+        const { data: c } = await sb.from("committees").select("committee_name").eq("id", m.committee_id).maybeSingle();
+        scopeLabel = c ? c.committee_name : "اللجنة";
+      }
+      return { m, topics: topics||[], companyName: companyRow?.name || "الشركة", docs: docs||[], scopeLabel };
+    },
+    async draw(b, data, signaturesMap, roleNames){
+      const { m, topics, companyName, docs, scopeLabel } = data;
+      const todayStr = new Date().toLocaleDateString("ar-SA-u-ca-gregory");
+      const f = (n, bold) => `${bold?"bold ":""}${n*b.scale}px Tajawal, Arial`;
+      b.wrapAndDraw(`التاريخ: ${todayStr}`, { align:"left", x: b.margin, font: f(10) });
+      b.spacer(20);
+      b.wrapAndDraw(`دعوة لحضور اجتماع ${scopeLabel}`, { align:"center", font: f(16,true) });
+      b.spacer(24);
+      const timeTxt = m.meeting_time ? ` من الساعة ${m.meeting_time}${m.time_end ? " إلى " + m.time_end : ""}` : "";
+      b.wrapAndDraw(`السادة أعضاء ${scopeLabel} في ${companyName} المحترمون،`, { font: f(12,true), lineHeight: 22*b.scale });
+      b.spacer(10);
+      b.wrapAndDraw(
+        `السلام عليكم ورحمة الله وبركاته، نتشرف بدعوتكم لحضور اجتماع (${m.title||scopeLabel}) وذلك يوم ${m.meeting_date||"—"}${timeTxt}، ${m.method ? "ويُعقد " + m.method : ""}${m.meeting_link ? "، رابط الاجتماع: " + m.meeting_link : ""}.`,
+        { font: f(12), lineHeight: 22*b.scale }
+      );
+      b.spacer(16);
+      b.wrapAndDraw("جدول الأعمال:", { font: f(12,true) });
+      b.spacer(6);
+      if(topics.length) topics.forEach((t,i) => b.wrapAndDraw(`${i+1}. ${t.topic_text||t.topic||""}`, { font: f(11.5), lineHeight: 20*b.scale }));
+      else b.wrapAndDraw("سيُحدَّد جدول الأعمال لاحقًا.", { font: f(11.5) });
+      if(docs.length){
+        b.spacer(14);
+        b.wrapAndDraw("الوثائق المرفقة لدراستها قبل الاجتماع:", { font: f(12,true) });
+        b.spacer(6);
+        docs.forEach((d,i) => b.wrapAndDraw(`${i+1}. ${d.document_name||"وثيقة"}`, { font: f(11.5), lineHeight: 20*b.scale }));
+      }
+      b.spacer(18);
+      b.wrapAndDraw("نأمل تأكيد حضوركم، وتفضلوا بقبول فائق الاحترام والتقدير.", { font: f(12) });
+      b.spacer(30);
+      await b.preloadSignatures(signaturesMap);
+      b.ensureSpace(50*b.scale);
+      b.drawSigSlot("رئيس الاجتماع", roleNames["رئيس الاجتماع"], b.W/2, b.y, signaturesMap);
+    }
+  },
+
   "محضر جمعية عامة": {
     roles: ["سكرتير الجمعية", "رئيس الجمعية"],
     async prepareData(meetingId){

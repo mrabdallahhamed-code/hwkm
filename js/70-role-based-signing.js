@@ -134,6 +134,7 @@ async function confirmOfficialSignature(){
    minutes, disclosure forms, and final policy approvals alike. */
 const ARCHIVE_CATEGORY_BY_DOC_TYPE = {
   "دعوة جمعية عامة": "جمعيات",
+  "دعوة اجتماع": "حوكمة",
   "محضر جمعية عامة": "محاضر",
   "محضر فرز الأصوات": "محاضر",
   "كشف حضور": "محاضر",
