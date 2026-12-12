@@ -1803,3 +1803,30 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .ico-assembly{mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000000%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010l9-6%209%206%20M5%2010v8%20M9.5%2010v8%20M14.5%2010v8%20M19%2010v8%20M3%2020h18%22/%3E%3C/svg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000000%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010l9-6%209%206%20M5%2010v8%20M9.5%2010v8%20M14.5%2010v8%20M19%2010v8%20M3%2020h18%22/%3E%3C/svg%3E")}
 .lb-feat-title{font-size:13px;font-weight:800;color:#E9D48A;margin:0 0 10px;letter-spacing:0}
 .lb-tag{margin:22px 0 0;font-size:15px;font-weight:800;color:#fff}
+
+/* متابعة القرارات: شريط الوقت والأيام المتبقية */
+.dcard{border-right:4px solid var(--gray2)}
+.dcard-prog{border-right-color:var(--primary3)}
+.dcard-done{border-right-color:var(--green)}
+.dcard-late{border-right-color:var(--red);background:#FFFBFB}
+.dt-time{padding:10px 12px;border-radius:8px;background:var(--offwhite);border:1px solid var(--gray1)}
+.dt-time-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.dt-time-top b{font-weight:800}
+.dt-time-top span{font-size:12px;color:var(--gray3)}
+.dt-track{height:8px;background:var(--gray1);border-radius:8px;overflow:hidden}
+.dt-track i,.dt-bar i{display:block;height:100%;border-radius:8px;background:var(--primary3);transition:width .4s}
+.dt-time.ok .dt-time-top b{color:var(--primary3)}
+.dt-time.soon{background:#FDF6E3;border-color:#EBD79A}
+.dt-time.soon .dt-time-top b{color:var(--gold)}
+.dt-time.soon .dt-track i{background:var(--gold2)}
+.dt-time.late{background:#F8E9E9;border-color:#E6C3C3}
+.dt-time.late .dt-time-top b{color:var(--red)}
+.dt-time.late .dt-track i{background:var(--red)}
+.dt-time.done{background:#E6F2EC;border-color:#BFDCCD}
+.dt-time.done .dt-time-top b{color:var(--green)}
+.dt-time.done .dt-track i{background:var(--green)}
+.dt-time.none .dt-time-top{margin-bottom:0;color:var(--gray3)}
+.dt-bar{height:6px;background:var(--gray1);border-radius:6px;overflow:hidden;margin-top:8px}
+.dt-bar i{background:var(--gold2)}
+.dcard-note{font-size:13px;color:var(--dark);line-height:1.7;padding:0 4px}
+.dcard-note small{color:var(--gray3);font-size:12px;margin-left:4px}

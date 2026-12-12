@@ -177,6 +177,24 @@ async function confirmSimpleDecisionSignature(){
   loadSimpleDecisions(simpleDecisionSigContext);
 }
 
+/* معلومات الوقت للقرار: الأيام المتبقية ونسبة الوقت المنقضي (من تاريخ الاجتماع أو إنشاء القرار إلى الموعد) */
+function stClsKey(st){ return ({"لم يبدأ":"new","قيد التنفيذ":"prog","منجز":"done","متأخر":"late"})[st]||"new"; }
+function decisionTimeInfo(d){
+  if(!d.target_date) return null;
+  const DAY = 86400000;
+  const today = new Date(new Date().toDateString());
+  const target = new Date(d.target_date);
+  if(isNaN(target)) return null;
+  const startSrc = (d._meeting && d._meeting.meeting_date) || d.created_at;
+  let start = startSrc ? new Date(new Date(startSrc).toDateString()) : today;
+  if(isNaN(start) || start > target) start = today < target ? today : target;
+  const left = Math.round((target - today) / DAY);
+  const total = Math.max(1, Math.round((target - start) / DAY));
+  const elapsed = Math.round((today - start) / DAY);
+  const pct = Math.max(0, Math.min(100, Math.round(elapsed / total * 100)));
+  return { left, total, elapsed, pct };
+}
+
 async function loadDecisionTracking(){
   const [{ data: decisions }, { data: meetings }, people] = await Promise.all([
     sb.from("board_decisions").select("*").eq("company_id", currentCompanyId).order("id",{ascending:false}),
@@ -200,11 +218,15 @@ async function loadDecisionTracking(){
   const rate = total ? Math.round(completed/total*100) : 0;
   const statsGrid = document.getElementById("dtStatsGrid");
   if(statsGrid){
+    const inProg = decisionTrackingCache.filter(d => computeDecisionStatus(d) === "قيد التنفيذ").length;
+    const soon = decisionTrackingCache.filter(d => { const st = computeDecisionStatus(d); if(st === "منجز" || st === "متأخر") return false; const t = decisionTimeInfo(d); return t && t.left >= 0 && t.left <= 7; }).length;
     statsGrid.innerHTML = `
       <div class="kpi blue"><div class="kpi-label">إجمالي القرارات</div><div class="kpi-val">${total}</div></div>
       <div class="kpi green"><div class="kpi-label">منجزة</div><div class="kpi-val">${completed}</div></div>
+      <div class="kpi blue"><div class="kpi-label">قيد التنفيذ</div><div class="kpi-val">${inProg}</div></div>
       <div class="kpi red"><div class="kpi-label">متأخرة</div><div class="kpi-val">${overdue}</div></div>
-      <div class="kpi gold"><div class="kpi-label">نسبة الإنجاز</div><div class="kpi-val">${rate}%</div></div>`;
+      <div class="kpi gold"><div class="kpi-label">تستحق خلال 7 أيام</div><div class="kpi-val">${soon}</div></div>
+      <div class="kpi gold"><div class="kpi-label">نسبة الإنجاز</div><div class="kpi-val">${rate}%</div><div class="dt-bar"><i style="width:${rate}%"></i></div></div>`;
   }
 
   const navBadge = document.getElementById("decisionOverdueBadge");
@@ -231,6 +253,8 @@ function renderDecisionTrackingList(){
     return;
   }
 
+  const rank = d => { const st = computeDecisionStatus(d); return st === "متأخر" ? 0 : st === "منجز" ? 3 : (d.target_date ? 1 : 2); };
+  filtered.sort((a,b) => rank(a) - rank(b) || String(a.target_date||"9999").localeCompare(String(b.target_date||"9999")));
   const canManage = canManageDecisions();
   box.innerHTML = filtered.map(d => {
     const actualStatus = computeDecisionStatus(d);
@@ -241,7 +265,20 @@ function renderDecisionTrackingList(){
 
     const stCls = {"لم يبدأ":"st-new","قيد التنفيذ":"st-prog","منجز":"st-done","متأخر":"st-late"}[actualStatus]||"st-new";
     const who = orgEsc(d.responsible_email ? (decisionTrackingPeople.find(p=>p.email===d.responsible_email)?.name || d.responsible_email) : "غير محدَّد");
-    return `<div class="card dcard">
+    const t = decisionTimeInfo(d);
+    let timeHtml = "";
+    if(actualStatus === "منجز"){
+      const doneAt = d.completed_at ? String(d.completed_at).slice(0,10) : "";
+      timeHtml = `<div class="dt-time done"><div class="dt-time-top"><b>✓ تم الإنجاز</b><span>${doneAt ? "بتاريخ " + orgEsc(doneAt) : ""}</span></div><div class="dt-track"><i style="width:100%"></i></div></div>`;
+    } else if(t){
+      const cls = t.left < 0 ? "late" : (t.left <= 7 ? "soon" : "ok");
+      const label = t.left < 0 ? `متأخر ${Math.abs(t.left)} ${Math.abs(t.left)===1?"يوم":"أيام"}` : (t.left === 0 ? "ينتهي اليوم" : (t.left === 1 ? "متبقٍّ يوم واحد" : `متبقٍّ ${t.left} ${t.left<=10?"أيام":"يوماً"}`));
+      const w = t.left < 0 ? 100 : t.pct;
+      timeHtml = `<div class="dt-time ${cls}"><div class="dt-time-top"><b>${label}</b><span>${t.left < 0 ? "انتهت المدة المحددة (" + t.total + " يوماً)" : "مضى " + t.elapsed + " من " + t.total + " يوماً"}</span></div><div class="dt-track"><i style="width:${w}%"></i></div></div>`;
+    } else {
+      timeHtml = `<div class="dt-time none"><div class="dt-time-top"><b>لم يُحدَّد موعد التنفيذ</b></div></div>`;
+    }
+    return `<div class="card dcard dcard-${stClsKey(actualStatus)}">
         <div class="dcard-top">
           <div class="dcard-title">${orgEsc(d.decision_text||"")}</div>
           <span class="dpill ${stCls}">${actualStatus}</span>
@@ -251,6 +288,8 @@ function renderDecisionTrackingList(){
           <span><span class="ico-i ico-user"></span><small>المسؤول</small> <b>${who}</b></span>
           <span><span class="ico-i ico-calendar"></span><small>الموعد</small> <b>${orgEsc(d.target_date || "غير محدَّد")}</b></span>
         </div>
+        ${timeHtml}
+        ${d.progress_note ? `<div class="dcard-note"><small>آخر ملاحظة:</small> ${orgEsc(d.progress_note)}</div>` : ""}
         <div class="dcard-actions">
           ${canManage ? `<button class="btn-xs sec" onclick="openDecisionAssignModal(${d.id})"><span class="ico-i ico-edit"></span>تحديد المسؤول/الموعد</button>` : ""}
           ${(canManage || isResponsible) && actualStatus !== "منجز" ? `
