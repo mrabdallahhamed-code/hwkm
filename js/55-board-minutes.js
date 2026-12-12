@@ -283,11 +283,28 @@ async function loadMeetingTopics(meetingId){
     box.innerHTML = '<div style="font-size:11px;color:var(--gray3);padding:6px 0">لا توجد بنود مضافة بعد.</div>';
     return;
   }
-  box.innerHTML = data.map((t,i) => `<div class="topic-row">
+  box.innerHTML = data.map((t,i) => {
+    /* ملخص المناقشة يُكتب للبنود الموضوعية فقط، لا لبندَي الافتتاح والختام الثابتين */
+    const fixed = t.topic_text === AGENDA_OPENING_ITEM || t.topic_text === AGENDA_CLOSING_ITEM;
+    const disc = fixed ? "" : (canWrite
+      ? `<textarea class="fs" rows="2" placeholder="ملخص المناقشة التي دارت حول هذا البند (يظهر في المحضر)" style="width:100%;margin-top:6px;font-size:12px" onchange="saveTopicDiscussion(${t.id},this)">${orgEsc(t.discussion_summary || "")}</textarea>`
+      : (t.discussion_summary ? `<div style="font-size:12px;color:var(--gray3);margin-top:4px;white-space:pre-line">${orgEsc(t.discussion_summary)}</div>` : ""));
+    return `<div class="topic-row" style="flex-wrap:wrap">
       <div class="topic-num">${i+1}</div>
       <div class="topic-text">${orgEsc(t.topic_text)}</div>
       ${canWrite ? `<button class="topic-del" onclick="deleteMeetingTopic(${t.id},${meetingId})"><span class="ico ico-trash" style="width:16px;height:16px"></span></button>` : ""}
-    </div>`).join("");
+      ${disc ? `<div style="flex-basis:100%">${disc}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+async function saveTopicDiscussion(topicId, el){
+  const role = getCurrentRole();
+  if(role !== "سكرتير المجلس" && role !== "مدير النظام"){ alert("تسجيل ملخص المناقشة مقصور على سكرتير المجلس أو مدير النظام."); return; }
+  const discussion_summary = (el.value || "").trim() || null;
+  const { error } = await sb.from("vote_topics").update({ discussion_summary }).eq("id", topicId);
+  if(error){ alert("تعذّر حفظ ملخص المناقشة: " + error.message); return; }
+  if(typeof uiToast === "function") uiToast("تم حفظ ملخص المناقشة");
 }
 
 async function addMeetingTopic(){

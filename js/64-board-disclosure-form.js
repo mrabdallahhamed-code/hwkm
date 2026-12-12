@@ -550,7 +550,7 @@ async function buildMeetingMinutesHTML(meetingId){
        <p>${quorumMet ? hwkmDocBadge("تحقق النصاب اللازم لصحة انعقاد الاجتماع وصدور قراراته","ok") : hwkmDocBadge("لم يتحقق النصاب اللازم — لا يجوز اتخاذ قرارات ملزمة في هذا الاجتماع","no")}</p>` +
       (attendeeRows.length ? hwkmDocTable(["#","الاسم","المنصب","الحالة"], attendeeRows, { center:[0] }) : "<p>لا يوجد أعضاء مسجّلون.</p>")) +
     hwkmDocSection("ثانياً: جدول الأعمال والمناقشات",
-      (topics && topics.length) ? `<ol>${topics.map(t=>`<li>${orgEsc(t.topic_text)}</li>`).join("")}</ol>` : `<p>${orgEsc(m.notes ? m.notes : "لم تُسجَّل ملاحظات أو بنود جدول أعمال لهذا الاجتماع.")}</p>`) +
+      (topics && topics.length) ? `<ol>${topics.map(t=>`<li><b>${orgEsc(t.topic_text)}</b>${t.discussion_summary ? `<div style="margin:2px 0 8px;color:#333;white-space:pre-line">المناقشة: ${orgEsc(t.discussion_summary)}</div>` : ""}</li>`).join("")}</ol>` : `<p>${orgEsc(m.notes ? m.notes : "لم تُسجَّل ملاحظات أو بنود جدول أعمال لهذا الاجتماع.")}</p>`) +
     hwkmDocSection("ثالثاً: القرارات الصادرة ونتائج التصويت",
       decisionRows.length
         ? hwkmDocTable(["#","القرار","موافق","معارض","ممتنع","النتيجة","المسؤول عن التنفيذ","موعد التنفيذ"], decisionRows, { center:[0,2,3,4,5,7] }) +
