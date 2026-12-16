@@ -1549,6 +1549,89 @@ function ok(name, cond, extra) {
   ok("أثناء توقيع المحضر: لا تُعرض النتائج ولا ملف المحضر", f42.pendingNoResults, f42);
   ok("بعد اكتمال التوقيع: يظهر المحضر الموقّع ونتائج كل بند بنسبها", f42.fileShown && f42.topic1 && f42.passFail, f42);
 
+  /* ───────── مسار 43: التقرير السنوي للقرارات + خطة اللجان + عرض كدور ───────── */
+  console.log("مسار 43) التقرير السنوي للقرارات، خطة اللجان، ومعاينة الدور");
+  const f43 = await pg.evaluate(async () => {
+    const msgs = []; window.alert = (m) => msgs.push(String(m));
+    window.uiConfirm = async () => true;
+    window.openM = (id) => { const e = document.getElementById(id); if (e) e.classList.add("open"); };
+    window.closeM = (id) => { const e = document.getElementById(id); if (e) e.classList.remove("open"); };
+    const r = {};
+    __db.companies = [{ id: 1, name: "ش" }];
+    currentCompanyId = 1;
+    currentUserProfile = { email: "a@t.sa", full_name: "م", is_platform_admin: false };
+    userMemberships = [{ company_id: 1, role: "مدير النظام" }];
+    __fakeUser = { email: "a@t.sa" };
+    const settle = () => new Promise((x) => setTimeout(x, 250));
+
+    /* (أ) التقرير السنوي: يطبع سنة واحدة فقط وبخانات توقيع كل الأعضاء النشطين */
+    __db.board_members = [
+      { id: 1, company_id: 1, name: "رئيس المجلس", position: "رئيس", position_level: "رئيس", status: "نشط" },
+      { id: 2, company_id: 1, name: "أمين السر", position: "أمين سر المجلس", position_level: "عضو", status: "نشط" },
+      { id: 3, company_id: 1, name: "عضو حالي", position: "عضو", position_level: "عضو", status: "نشط" },
+      { id: 4, company_id: 1, name: "عضو سابق", position: "عضو", position_level: "عضو", status: "منتهي العضوية" },
+    ];
+    decisionTrackingPeople = [];
+    decisionTrackingCache = [
+      { id: 1, decision_text: "قرار سنة 2026", status: "منجز", target_date: "2026-05-01", _meeting: { id: 1, title: "اجتماع أول", meeting_date: "2026-04-01", meeting_type: "اجتماع مجلس" } },
+      { id: 2, decision_text: "قرار متأخر 2026", status: "لم يبدأ", target_date: "2026-06-01", _meeting: { id: 1, title: "اجتماع أول", meeting_date: "2026-04-01", meeting_type: "اجتماع مجلس" } },
+      { id: 3, decision_text: "قرار سنة 2025", status: "منجز", target_date: "2025-05-01", _meeting: { id: 2, title: "اجتماع قديم", meeting_date: "2025-04-01", meeting_type: "اجتماع مجلس" } },
+    ];
+    let printed = "";
+    window.openPrintWindow = () => ({ document: { open() {}, write(h) { printed += h; }, close() {} }, print() {} });
+    window.uiPrompt = async () => "2026";
+    await exportAnnualDecisionsReport(); await settle();
+    r.annYear = /2026/.test(printed) && /قرار سنة 2026/.test(printed) && !/قرار سنة 2025/.test(printed);
+    r.annSigners = /رئيس مجلس الإدارة/.test(printed) && /أمين سر المجلس/.test(printed) && /عضو حالي/.test(printed) && !/عضو سابق/.test(printed);
+    r.annStats = /نسبة الإنجاز/.test(printed);
+
+    /* (ب) خطة اللجان: لكل لجنة خطتها، ولا تختلط بخطة المجلس */
+    __db.committees = [{ id: 7, company_id: 1, committee_name: "لجنة المراجعة" }];
+    __db.meeting_plans = []; __db.meeting_plan_items = [];
+    currentMeetingPlan = null; currentMeetingPlanItems = []; currentPlanScopeCommitteeId = null;
+    await loadMeetingPlans(); await settle();
+    r.scopeSelector = /لجنة المراجعة/.test(document.getElementById("meetingPlanHeaderActions").innerHTML);
+    // خطة المجلس
+    openMeetingPlanSetupModal();
+    document.getElementById("mplan-year").value = "2027";
+    await saveMeetingPlan(); await settle();
+    // خطة اللجنة
+    await setPlanScope("7"); await settle();
+    r.committeeEmpty = /لا توجد خطة معدّة بعد/.test(document.getElementById("meetingPlansStrip").innerText);
+    openMeetingPlanSetupModal();
+    document.getElementById("mplan-year").value = "2028";
+    await saveMeetingPlan(); await settle();
+    const plans = __db.meeting_plans || [];
+    r.twoPlans = plans.length === 2
+      && plans.some((p) => !p.committee_id && p.year === "2027")
+      && plans.some((p) => String(p.committee_id) === "7" && p.year === "2028");
+    await setPlanScope(""); await settle();
+    r.backToBoard = (currentMeetingPlan || {}).year === "2027";
+
+    /* (ج) عرض كدور: للمالك وفي الشركة التجريبية فقط، ومعاينة عرض فقط */
+    currentUserProfile = { email: "o@t.sa", full_name: "المالك", is_platform_admin: true };
+    currentCompanyId = 1; rolePreviewRole = null;
+    r.hiddenOtherCompany = rolePreviewAvailable() === false;
+    currentCompanyId = ROLE_PREVIEW_COMPANY_ID;
+    r.shownDemo = rolePreviewAvailable() === true;
+    r.ownerRole = getCurrentRole() === "مدير النظام";
+    await setRolePreview("مساهم"); await settle();
+    r.previewRole = getCurrentRole() === "مساهم" && rolePreviewActive() === true;
+    r.barShown = !!document.getElementById("rolePreviewBar") && /معاينة/.test(document.getElementById("rolePreviewBar").innerText);
+    await setRolePreview(""); await settle();
+    r.previewEnded = getCurrentRole() === "مدير النظام" && rolePreviewActive() === false;
+    // مستخدم عادي لا تظهر له المعاينة إطلاقًا
+    currentUserProfile = { email: "u@t.sa", full_name: "مستخدم", is_platform_admin: false };
+    r.notForUsers = rolePreviewAvailable() === false;
+    r.msgs = msgs.slice(0, 3);
+    return r;
+  });
+  ok("التقرير السنوي: سنة واحدة فقط وبإحصاءات الإنجاز", f43.annYear && f43.annStats, f43);
+  ok("التقرير السنوي: خانة توقيع لكل عضو نشط وأمين السر دون المنتهية عضويته", f43.annSigners, f43);
+  ok("خطة سنوية مستقلة لكل لجنة لا تختلط بخطة المجلس", f43.scopeSelector && f43.committeeEmpty && f43.twoPlans && f43.backToBoard, f43);
+  ok("عرض كدور: للمالك في الشركة التجريبية فقط", f43.shownDemo && f43.hiddenOtherCompany && f43.notForUsers, f43);
+  ok("عرض كدور: يبدّل الدور ثم يعود، ويظهر شريط المعاينة", f43.ownerRole && f43.previewRole && f43.barShown && f43.previewEnded, f43);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

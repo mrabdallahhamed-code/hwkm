@@ -34,7 +34,52 @@ function hwkmIsStaff(){ return hwkmIsPlatformAdmin() || hwkmIsTeamMember(); }
 /* الاسم الذي يراه العميل: «إدارة حوكم» للمدير و«فريق حوكم» لأعضاء الفريق (بدون ذكر التخصص أو الأسماء) */
 function hwkmStaffLabel(){ return hwkmIsPlatformAdmin() ? "إدارة حوكم" : (hwkmIsTeamMember() ? "فريق حوكم" : ""); }
 
+/* ══════════ عرض كدور (معاينة) — لمالك المنصة في الشركة التجريبية فقط ══════════
+   يتيح استعراض المنصة بعيون كل دور (رئيس مجلس، سكرتير، عضو، مساهم، موظف...) دون إنشاء
+   حسابات حقيقية. معاينة واجهة فقط: لا تمنح صلاحية ولا تُنقص واحدة في قاعدة البيانات، ويُجبر
+   الوضع على «عرض فقط» طوال المعاينة حتى لا يُنفَّذ أي إجراء باسم غير صاحبه. */
+const ROLE_PREVIEW_COMPANY_ID = 2;
+const ROLE_PREVIEW_ROLES = ['مدير النظام','رئيس مجلس','سكرتير المجلس','عضو مجلس','رئيس لجنة المراجعة','عضو لجنة المراجعة','رئيس لجنة الترشيحات','عضو لجنة الترشيحات','مساهم','موظف'];
+let rolePreviewRole = null;
+function rolePreviewAvailable(){
+  return !!(currentUserProfile && currentUserProfile.is_platform_admin === true)
+    && String(currentCompanyId) === String(ROLE_PREVIEW_COMPANY_ID);
+}
+function rolePreviewActive(){ return !!rolePreviewRole; }
+
+function renderRolePreviewBar(){
+  let bar = document.getElementById("rolePreviewBar");
+  if(!rolePreviewAvailable()){
+    if(bar) bar.remove();
+    return;
+  }
+  if(!bar){
+    bar = document.createElement("div");
+    bar.id = "rolePreviewBar";
+    bar.style.cssText = "position:fixed;bottom:14px;left:14px;z-index:400;background:#0F2138;color:#fff;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(15,33,56,.3);font-size:11.5px;font-family:inherit";
+    document.body.appendChild(bar);
+  }
+  const opts = ['<option value="">— بلا معاينة (أنت المالك) —</option>']
+    .concat(ROLE_PREVIEW_ROLES.map(x => `<option value="${x}"${x === rolePreviewRole ? " selected" : ""}>${x}</option>`));
+  bar.innerHTML = `<span style="font-weight:800;color:#E3C77A">عرض كدور</span>
+    <select onchange="setRolePreview(this.value)" style="font-size:11.5px;padding:5px 8px;border-radius:8px;border:none;font-family:inherit">${opts.join("")}</select>
+    ${rolePreviewRole ? `<span style="background:#E3C77A;color:#0F2138;border-radius:20px;padding:2px 9px;font-weight:800">معاينة — عرض فقط</span>
+      <button onclick="setRolePreview('')" style="background:none;border:1px solid #fff;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">إنهاء</button>` : ""}`;
+}
+
+async function setRolePreview(role){
+  if(!rolePreviewAvailable()){ rolePreviewRole = null; return; }
+  rolePreviewRole = (role && ROLE_PREVIEW_ROLES.includes(role)) ? role : null;
+  renderRolePreviewBar();
+  await applyRolePermissions();
+  if(!rolePreviewRole) go('dashboard');
+  renderRolePreviewBar();
+}
+
 function getCurrentRole(){
+  // معاينة الدور تسبق كل شيء: المالك يرى المنصة كما يراها صاحب الدور المختار
+  if(rolePreviewRole) return rolePreviewRole === 'رئيس مجلس' ? 'رئيس مجلس' : rolePreviewRole;
+
   // Platform owners manage every tenant on the platform — whatever company they're currently
   // viewing, they need the same full access a real "مدير النظام" of that company would have
   // (permissions page, activity log, editing every section), even though they intentionally
@@ -60,6 +105,7 @@ function getCurrentRole(){
   return OWNER_ROLES.includes(rawR) ? 'مدير النظام' : rawR;
 }
 function getRawRole(){
+  if(rolePreviewRole) return rolePreviewRole;
   const m = userMemberships.find(x => x.company_id === currentCompanyId);
   return (m && m.role) || (currentUserProfile && currentUserProfile.role) || '';
 }
@@ -94,7 +140,7 @@ function applyShareholderSidebar(){
 async function applyRolePermissions(){
   const role = getCurrentRole();
   const isShareholder = role === 'مساهم';
-  const isPlatformAdmin = currentUserProfile && currentUserProfile.is_platform_admin === true;
+  const isPlatformAdmin = (currentUserProfile && currentUserProfile.is_platform_admin === true) && !rolePreviewRole;
   const teamModule = currentUserProfile && currentUserProfile.platform_team_module;
   const isPlatformTeamMember = !!teamModule && !isPlatformAdmin;
   const hasNoCompany = currentUserProfile && userMemberships.length === 0;
@@ -179,6 +225,7 @@ async function applyRolePermissions(){
     go('agm');
   }
 
+  renderRolePreviewBar();
   restrictMutatingButtons();
   startMutationGuard();
   loadNotifications();

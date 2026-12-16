@@ -64,6 +64,18 @@ function hwkmDocSignatures(labels){
   return `<table class="sig"><tr>${labels.map((l, i) => (i ? '<td class="gap"></td>' : "") + `<td>${l}</td>`).join("")}</tr></table>`;
 }
 
+/* شبكة توقيعات لعدد كبير من الموقّعين (مجلس كامل): ثلاثة في كل صف، ولا تنقسم عند الطباعة.
+   signers: [{name, role}] */
+function hwkmDocSignatureGrid(signers){
+  if(!signers || !signers.length) return "";
+  const cell = (x) => `<div style="flex:0 0 31%;border:1px solid #D8D2C4;border-radius:8px;padding:10px 8px;margin:0 0 10px 1.5%;page-break-inside:avoid;break-inside:avoid">
+    <div style="font-size:11px;color:#6B655A">${x.role || "عضو مجلس الإدارة"}</div>
+    <div style="font-size:12.5px;font-weight:800;color:#0F2138;margin:2px 0 26px">${x.name || ""}</div>
+    <div style="border-top:1px dotted #9A9488;padding-top:4px;font-size:10.5px;color:#8A8372">التوقيع</div>
+  </div>`;
+  return `<div style="display:flex;flex-wrap:wrap;margin-top:6px">${signers.map(cell).join("")}</div>`;
+}
+
 /* المستند الكامل. opts: { title, company, kind, ref, dateText, meta:[[label,value]...], body, note, forWord, autoPrint } */
 function hwkmDocPage(opts){
   const o = opts || {};

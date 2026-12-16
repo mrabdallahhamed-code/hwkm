@@ -9,6 +9,23 @@ function planItemLabel(seq){ return "الاجتماع " + (PLAN_ORDINALS[seq-1] 
 
 let currentMeetingPlan = null;
 let currentMeetingPlanItems = [];
+/* نطاق الخطة: null = مجلس الإدارة، ورقم = لجنة بعينها (لكل لجنة خطتها السنوية المستقلة) */
+let currentPlanScopeCommitteeId = null;
+let planScopeCommitteesCache = [];
+function planScopeLabel(){
+  if(!currentPlanScopeCommitteeId) return "مجلس الإدارة";
+  const c = planScopeCommitteesCache.find(x => String(x.id) === String(currentPlanScopeCommitteeId));
+  return c ? c.committee_name : "اللجنة";
+}
+async function setPlanScope(val){
+  currentPlanScopeCommitteeId = val ? Number(val) : null;
+  await loadMeetingPlans();
+}
+function planScopeSelectorHTML(){
+  const opts = ['<option value="">مجلس الإدارة</option>']
+    .concat(planScopeCommitteesCache.map(c => `<option value="${c.id}"${String(c.id) === String(currentPlanScopeCommitteeId) ? " selected" : ""}>${orgEsc(c.committee_name || "لجنة")}</option>`));
+  return `<select class="fs" style="font-size:11px;padding:6px 10px;width:auto;margin:0" onchange="setPlanScope(this.value)" title="اختر الجهة صاحبة الخطة">${opts.join("")}</select>`;
+}
 
 function meetingPlanRoleGuard(){
   const role = getCurrentRole();
@@ -24,19 +41,24 @@ async function loadMeetingPlans(){
   const headerActions = document.getElementById("meetingPlanHeaderActions");
   if(!box) return;
 
-  const { data: plan, error } = await sb.from("meeting_plans").select("*")
-    .eq("company_id", currentCompanyId).order("id",{ascending:false}).limit(1).maybeSingle();
+  const { data: comms } = await sb.from("committees").select("id,committee_name").eq("company_id", currentCompanyId).order("id",{ascending:true});
+  planScopeCommitteesCache = comms || [];
+  if(currentPlanScopeCommitteeId && !planScopeCommitteesCache.some(c => String(c.id) === String(currentPlanScopeCommitteeId))) currentPlanScopeCommitteeId = null;
+
+  let q = sb.from("meeting_plans").select("*").eq("company_id", currentCompanyId);
+  q = currentPlanScopeCommitteeId ? q.eq("committee_id", currentPlanScopeCommitteeId) : q.is("committee_id", null);
+  const { data: plan, error } = await q.order("id",{ascending:false}).limit(1).maybeSingle();
   if(error){ box.innerHTML = `<div class="plan-empty">تعذّر تحميل الخطة (${orgEsc(error.message)})</div>`; return; }
   currentMeetingPlan = plan || null;
 
   if(!currentMeetingPlan){
     currentMeetingPlanItems = [];
-    if(headerActions) headerActions.innerHTML = `<button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="openMeetingPlanSetupModal()">+ إعداد الخطة</button>`;
-    box.innerHTML = '<div class="plan-empty">لا توجد خطة معدّة بعد — اضغط "+ إعداد الخطة" لتبدأ التخطيط السنوي.</div>';
+    if(headerActions) headerActions.innerHTML = planScopeSelectorHTML() + `<button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="openMeetingPlanSetupModal()">+ إعداد الخطة</button>`;
+    box.innerHTML = `<div class="plan-empty">لا توجد خطة معدّة بعد لـ«${orgEsc(planScopeLabel())}» — اضغط "+ إعداد الخطة" لتبدأ التخطيط السنوي.</div>`;
     return;
   }
 
-  if(headerActions) headerActions.innerHTML = `
+  if(headerActions) headerActions.innerHTML = planScopeSelectorHTML() + `
     <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="addPlanItemToExistingPlan()">+ إضافة اجتماع</button>
     <button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="downloadMeetingPlanPDF()"><span class="ico-i ico-document"></span>تحميل PDF</button>
     <button class="btn" style="font-size:11px;padding:6px 14px;background:#FDE8E8;color:var(--red);border:none" onclick="deleteMeetingPlan()"><span class="ico-i ico-trash"></span>حذف الخطة</button>`;
@@ -131,7 +153,7 @@ async function saveMeetingPlan(){
     await sb.from("meeting_plan_items").delete().eq("plan_id", planId).eq("status","مخطط له");
   } else {
     const { data: newPlan, error } = await sb.from("meeting_plans")
-      .insert([{ frequency, year, company_id: currentCompanyId }]).select().single();
+      .insert([{ frequency, year, company_id: currentCompanyId, committee_id: currentPlanScopeCommitteeId }]).select().single();
     if(error){ alert("تعذّر حفظ الخطة: " + error.message); return; }
     planId = newPlan.id;
   }
@@ -204,8 +226,12 @@ function convertPlanItemToMeeting(itemId){
   if(!it) return;
   document.getElementById("mt-title").value = it.title || (planItemLabel(it.seq_number) + " — " + (currentMeetingPlan.frequency) + " " + (currentMeetingPlan.year||""));
   if(it.expected_date && document.getElementById("mt-date")) document.getElementById("mt-date").value = it.expected_date;
-  document.getElementById("mt-type").value = "اجتماع مجلس الإدارة الدوري";
+  document.getElementById("mt-type").value = currentPlanScopeCommitteeId ? "اجتماع لجنة" : "اجتماع مجلس الإدارة الدوري";
   toggleVotingDatesFields();
+  if(currentPlanScopeCommitteeId){
+    /* خطة لجنة: نضبط نوع الاجتماع واللجنة مسبقًا حتى لا يُحفظ اجتماع اللجنة كاجتماع مجلس */
+    setTimeout(() => { const sel = document.getElementById("mt-committee-id"); if(sel) sel.value = String(currentPlanScopeCommitteeId); }, 120);
+  }
   newMeetingTopics = [];
   renderNewMeetingTopics();
   convertingPlanItemId = itemId;
@@ -230,7 +256,7 @@ function downloadMeetingPlanPDF(){
       th,td{border:1px solid #999;padding:10px;font-size:13px}
       th{background:#EAF0F8}
     </style></head><body>
-      <h1>الخطة السنوية للاجتماعات</h1>
+      <h1>الخطة السنوية للاجتماعات — ${planScopeLabel()}</h1>
       <p><b>الشركة:</b> ${companyName}</p>
       <p><b>الدورية:</b> ${orgEsc(currentMeetingPlan.frequency)} &nbsp; <b>السنة:</b> ${orgEsc(currentMeetingPlan.year||"—")}</p>
       <table><thead><tr><th>الاجتماع</th><th>الموعد المتوقع</th><th>البنود التقريبية</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>

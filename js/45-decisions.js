@@ -408,3 +408,84 @@ function exportDecisionTrackingPDF(){
   }));
   w.document.close();
 }
+
+
+/* ══════════ التقرير السنوي لقرارات المجلس — موقّع من كل الأعضاء ══════════
+   تقرير نهاية السنة الذي يعرضه السكرتير على المجلس: ملخص الإنجاز، والقرارات مرتّبة حسب
+   اجتماعاتها، ثم خانة توقيع لكل عضو نشط وأمين السر. مصمَّم للطباعة: الجداول وخانات
+   التوقيع لا تنقسم بين صفحتين. */
+function decisionYearOf(d){
+  const src = (d._meeting && d._meeting.meeting_date) || d.target_date || d.created_at || "";
+  return String(src).slice(0, 4);
+}
+
+async function exportAnnualDecisionsReport(){
+  const all = decisionTrackingCache || [];
+  if(!all.length){ alert("لا توجد قرارات مسجّلة بعد."); return; }
+  const years = [...new Set(all.map(decisionYearOf).filter(Boolean))].sort().reverse();
+  const defYear = years[0] || String(new Date().getFullYear());
+  const year = await uiPrompt("سنة التقرير:\n(السنوات المتاحة: " + years.join("، ") + ")", defYear);
+  if(year === null) return;
+  const y = String(year).trim();
+  const list = all.filter(d => decisionYearOf(d) === y);
+  if(!list.length){ alert("لا توجد قرارات في سنة " + y + "."); return; }
+
+  const { data: members } = await sb.from("board_members").select("name,position,position_level,status,claimed_by_email")
+    .eq("company_id", currentCompanyId).order("id", { ascending: true });
+  const isOn = (m) => !["منتهي العضوية","مستقيل","موقوف"].includes((m.status || "").trim());
+  const activeMembers = (members || []).filter(isOn);
+  const signers = activeMembers.map(m => ({
+    name: m.name || "",
+    role: /أمين|سكرتير/.test(m.position || "") ? "أمين سر المجلس"
+      : (/رئيس/.test(m.position_level || "") && !/نائب/.test(m.position_level || "") ? "رئيس مجلس الإدارة"
+      : (m.position_level === "نائب رئيس" ? "نائب رئيس المجلس" : "عضو مجلس الإدارة"))
+  }));
+
+  const st = (d) => computeDecisionStatus(d);
+  const total = list.length;
+  const completed = list.filter(d => st(d) === "منجز").length;
+  const overdue = list.filter(d => st(d) === "متأخر").length;
+  const inProg = list.filter(d => st(d) === "قيد التنفيذ").length;
+  const notStarted = total - completed - overdue - inProg;
+  const rate = total ? Math.round(completed / total * 100) : 0;
+  const badge = (x) => hwkmDocBadge(orgEsc(x), x === "منجز" ? "ok" : (x === "متأخر" ? "no" : "wait"));
+  const whoOf = (d) => d.responsible_email
+    ? ((decisionTrackingPeople.find(p => p.email === d.responsible_email) || {}).name || d.responsible_email)
+    : "غير محدَّد";
+
+  /* التجميع حسب الاجتماع يجعل التقرير مقروءًا في المجلس: كل اجتماع وقراراته تحته */
+  const groups = {};
+  list.forEach(d => {
+    const k = d._meeting ? `${d._meeting.meeting_date || "—"}|${d._meeting.title || d._meeting.meeting_type || "اجتماع"}` : "—|قرارات غير مرتبطة باجتماع";
+    (groups[k] = groups[k] || []).push(d);
+  });
+  const sections = Object.keys(groups).sort().reverse().map(k => {
+    const [date, title] = k.split("|");
+    const rows = groups[k].map((d, i) => [
+      String(i + 1), orgEsc(d.decision_text || ""), orgEsc(whoOf(d)),
+      orgEsc(d.target_date || "غير محدَّد"), badge(st(d))
+    ]);
+    return hwkmDocSection(`${orgEsc(title)}${date && date !== "—" ? " — " + orgEsc(date) : ""}`,
+      hwkmDocTable(["#", "القرار", "المسؤول", "الموعد", "الحالة"], rows, { center: [0, 3, 4] }));
+  }).join("");
+
+  const companyName = document.getElementById("reportCompanyName1")?.textContent
+    || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
+  const w = openPrintWindow();
+  if(!w){ alert("المتصفح منع فتح نافذة التقرير — اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة."); return; }
+  w.document.open();
+  w.document.write(hwkmDocPage({
+    autoPrint: true,
+    title: `التقرير السنوي لقرارات مجلس الإدارة ${orgEsc(y)}`,
+    company: orgEsc(companyName),
+    kind: "متابعة تنفيذ قرارات المجلس — تقرير سنوي",
+    dateText: new Date().toLocaleDateString("ar-SA-u-ca-gregory"),
+    meta: [["السنة", orgEsc(y)], ["إجمالي القرارات", String(total)], ["المنجزة", String(completed)],
+           ["قيد التنفيذ", String(inProg)], ["المتأخرة", String(overdue)], ["لم تبدأ", String(notStarted)],
+           ["نسبة الإنجاز", rate + "%"]],
+    body: sections + hwkmDocSection("اعتماد المجلس",
+      `<p class="note">اطّلع أعضاء مجلس الإدارة على ما ورد في هذا التقرير من قرارات صادرة خلال سنة ${orgEsc(y)} وحالة تنفيذها، ويوقّعون عليه اعتمادًا لما تضمّنه.</p>`
+      + hwkmDocSignatureGrid(signers.length ? signers : [{ name: "", role: "عضو مجلس الإدارة" }]))
+  }));
+  w.document.close();
+}
