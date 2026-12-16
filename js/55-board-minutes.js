@@ -24,7 +24,7 @@ async function loadMinutesTable(meetings, tbodyId, emptyText){
         actionBtn = `<button class="btn-xs primary" onclick="linkMeetingToSigningDoc(${m.id})"><span class="ico-i ico-link"></span>ربط بمحضر توقيع</button>`;
       } else if((doc.signers_done||0) >= (doc.signers_total||1) && doc.signers_total){
         statusBadge = `<span class="badge done">موقّع بالكامل ✍️ (${doc.signers_done}/${doc.signers_total})</span>`;
-        actionBtn = `<button class="btn-xs gold" onclick="generateSignedMinutesPDF(${m.id})"><span class="ico-i ico-scroll"></span>عرض المحضر</button>`;
+        actionBtn = `<button class="btn-xs gold" onclick="${doc.signer_roles && doc.file_url ? `window.open('${hwkmSafeUrl(doc.file_url)}','_blank')` : `generateSignedMinutesPDF(${m.id})`}"><span class="ico-i ico-scroll"></span>عرض المحضر</button>`;
       } else {
         statusBadge = `<span class="badge info">قيد التوقيع (${doc.signers_done||0}/${doc.signers_total||'?'})</span>`;
         actionBtn = `<button class="btn-xs" style="background:var(--offwhite);color:var(--gray3);border:1px solid var(--gray1);border-radius:6px;padding:5px 10px;font-size:11px;cursor:not-allowed" disabled title="ينتظر اكتمال توقيع كل الأعضاء"><span class="ico-i ico-scroll"></span>عرض المحضر</button>
@@ -196,6 +196,7 @@ async function renderFinalMinutesBox(m){
     box.innerHTML = `<p class="modal-section-hint" style="margin-bottom:10px">المحضر يتولّد تلقائيًا بعد انتهاء الاجتماع، أو ولّده يدويًا الآن.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-gold" style="font-size:11px;padding:8px 16px" onclick="generateMeetingMinutesDoc(${m.id})"><span class="ico-i ico-edit"></span>تحميل مسودة الآن</button>
+        <button class="btn btn-gold" style="font-size:11px;padding:8px 16px" onclick="generateOfficialDoc('محضر اجتماع مجلس',${m.id}).then(()=>loadMeetingsAll())"><span class="ico-i ico-scroll"></span>إنشاء المحضر للتوقيع (كل الحاضرين وأمين السر)</button>
         <button class="btn btn-outline" style="font-size:11px;padding:8px 16px" onclick="linkMeetingToSigningDoc(${m.id})"><span class="ico-i ico-link"></span>ربط بمستند توقيع آخر يدويًا</button>
       </div>`;
     return;

@@ -6,6 +6,95 @@
    is what lets each signature land in its correct spot on the actual document, not a bolted-on
    certificate page, matching how regulators expect these to look). */
 const OFFICIAL_DOC_TYPES = {
+  /* محضر اجتماع مجلس/لجنة: يوقّعه رئيس الاجتماع وكل الأعضاء الحاضرين وأمين السر.
+     قائمة الموقّعين تُبنى تلقائيًا من سجل الحضور (dynamicRoles) بدل إدخالها يدويًا. */
+  "محضر اجتماع مجلس": {
+    roles: [],
+    async dynamicRoles(meetingId){
+      const members = await getEligibleDecisionVoters(meetingId);
+      const { data: att } = await sb.from("meeting_attendance").select("*").eq("meeting_id", meetingId);
+      const st = {}; (att||[]).forEach(a => { st[a.member_id] = a.status; });
+      const present = members.filter(x => st[x.id] === "حاضر");
+      const isChair = x => (/رئيس/.test(x.position_level||"") && !/نائب/.test(x.position_level||"")) || /^رئيس/.test(x.position||"");
+      const isSec = x => /أمين|سكرتير/.test(x.position||"");
+      const out = [];
+      const chair = present.find(isChair) || members.find(isChair);
+      if(chair) out.push({ role: "رئيس الاجتماع", name: chair.name });
+      present.filter(x => x !== chair && !isSec(x)).forEach(x => out.push({ role: "عضو: " + x.name, name: x.name }));
+      let sec = members.find(isSec);
+      if(!sec){
+        const { data: all } = await sb.from("board_members").select("*").eq("company_id", currentCompanyId);
+        sec = (all||[]).find(isSec);
+      }
+      if(sec) out.push({ role: "أمين السر", name: sec.name });
+      return out;
+    },
+    async prepareData(meetingId){
+      const [{ data: m }, { data: topics }, { data: decisions }, { data: companyRow }] = await Promise.all([
+        sb.from("meetings").select("*").eq("id", meetingId).single(),
+        sb.from("vote_topics").select("*").eq("meeting_id", meetingId).order("sort_order",{ascending:true}).order("id",{ascending:true}),
+        sb.from("board_decisions").select("*").eq("meeting_id", meetingId).order("id",{ascending:true}),
+        sb.from("companies").select("name").eq("id", currentCompanyId).single()
+      ]);
+      const ids = (decisions||[]).map(d=>d.id);
+      const { data: dv } = ids.length ? await sb.from("board_decision_votes").select("*").in("decision_id", ids) : { data: [] };
+      const members = await getEligibleDecisionVoters(meetingId);
+      const { data: att } = await sb.from("meeting_attendance").select("*").eq("meeting_id", meetingId);
+      let scopeLabel = "مجلس الإدارة";
+      if(m && m.committee_id){
+        const { data: c } = await sb.from("committees").select("committee_name").eq("id", m.committee_id).maybeSingle();
+        scopeLabel = c ? c.committee_name : "اللجنة";
+      }
+      return { m, topics: topics||[], decisions: decisions||[], dv: dv||[], members, att: att||[], companyName: companyRow?.name || "الشركة", scopeLabel };
+    },
+    async draw(b, data, signaturesMap, roleNames){
+      const { m, topics, decisions, dv, members, att, companyName, scopeLabel } = data;
+      const f = (n, bold) => `${bold?"bold ":""}${n*b.scale}px Tajawal, Arial`;
+      const stOf = {}; att.forEach(a => { stOf[a.member_id] = a.status; });
+      b.wrapAndDraw(`محضر اجتماع ${scopeLabel}`, { align:"center", font: f(16,true) });
+      b.wrapAndDraw(companyName, { align:"center", font: f(12) });
+      b.spacer(14);
+      const timeTxt = m.meeting_time ? ` — من ${m.meeting_time}${m.time_end ? " إلى " + m.time_end : ""}` : "";
+      b.wrapAndDraw(`الاجتماع: ${m.title||scopeLabel} — التاريخ: ${m.meeting_date||"—"}${timeTxt}`, { font: f(11.5), lineHeight: 20*b.scale });
+      b.spacer(10);
+      b.wrapAndDraw("أولاً: الحضور", { font: f(12.5,true) });
+      b.spacer(4);
+      members.forEach((x,i) => b.wrapAndDraw(`${i+1}. ${x.name}${x.position ? " — " + x.position : ""} : ${stOf[x.id] || "لم يُسجَّل"}`, { font: f(11), lineHeight: 19*b.scale }));
+      b.spacer(10);
+      b.wrapAndDraw("ثانياً: جدول الأعمال", { font: f(12.5,true) });
+      b.spacer(4);
+      if(topics.length) topics.forEach((t,i) => {
+        b.wrapAndDraw(`${i+1}. ${t.topic_text||t.topic||""}`, { font: f(11), lineHeight: 19*b.scale });
+        if(t.discussion_summary) b.wrapAndDraw(`المناقشة: ${t.discussion_summary}`, { font: f(10.5), color:"#444", lineHeight: 18*b.scale });
+      });
+      else b.wrapAndDraw("لا توجد بنود مسجّلة.", { font: f(11) });
+      b.spacer(10);
+      b.wrapAndDraw("ثالثاً: القرارات ونتائج التصويت", { font: f(12.5,true) });
+      b.spacer(4);
+      if(decisions.length) decisions.forEach((d,i) => {
+        const v = dv.filter(x => x.decision_id === d.id);
+        const yes = v.filter(x=>x.vote==="موافق").length, no = v.filter(x=>x.vote==="معارض"||x.vote==="رفض").length, ab = v.filter(x=>x.vote==="ممتنع").length;
+        b.wrapAndDraw(`${i+1}. ${d.decision_text||""}`, { font: f(11,true), lineHeight: 19*b.scale });
+        b.wrapAndDraw(`النتيجة: موافق ${yes} — رفض ${no} — ممتنع ${ab}`, { font: f(10.5), lineHeight: 18*b.scale });
+      });
+      else b.wrapAndDraw("لا توجد قرارات مسجّلة.", { font: f(11) });
+      b.spacer(24);
+      b.wrapAndDraw("التوقيعات", { font: f(12.5,true) });
+      b.spacer(10);
+      await b.preloadSignatures(signaturesMap);
+      const roles = Object.keys(roleNames);
+      const perRow = 3, rowH = 95*b.scale;
+      for(let i=0;i<roles.length;i+=perRow){
+        b.ensureSpace(rowH);
+        roles.slice(i,i+perRow).forEach((r,k) => {
+          const x = b.W - b.margin - (b.W - b.margin*2)/perRow*(k+0.5);
+          b.drawSigSlot(r, roleNames[r], x, b.y + 10*b.scale, signaturesMap);
+        });
+        b.y += rowH;
+      }
+    }
+  },
+
   "دعوة جمعية عامة": {
     roles: ["رئيس مجلس الإدارة"],
     async prepareData(meetingId){

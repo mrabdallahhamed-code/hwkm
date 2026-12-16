@@ -375,7 +375,13 @@ async function generateOfficialDoc(docTypeKey, meetingId){
   };
 
   const roleNames = {};
-  for(const role of config.roles){
+  let signerList = config.roles.map(r => ({ role: r }));
+  if(config.dynamicRoles){
+    signerList = await config.dynamicRoles(meetingId);
+    if(!signerList.length){ alert("لا يوجد موقّعون: سجّل حضور الأعضاء أولًا في الاجتماع."); return; }
+    signerList.forEach(x => { roleNames[x.role] = x.name; });
+  }
+  for(const role of (config.dynamicRoles ? [] : config.roles)){
     const suggested = suggestFor(role);
     const name = await uiPrompt(`اسم ${role}${suggested ? ' (مقترح من سجل أعضاء المجلس، عدّله لو مختلف)' : ''}:`, suggested);
     if(name === null) return;
@@ -397,14 +403,15 @@ async function generateOfficialDoc(docTypeKey, meetingId){
   const file_url = await uploadBlobToStorage(blob, "official-documents", fileName);
   if(!file_url) return;
 
-  const { error } = await sb.from("signing_documents").insert([{
+  const { data: newDoc, error } = await sb.from("signing_documents").insert([{
     company_id: currentCompanyId, document_name: `${docTypeKey} — ${data.m?.title||'الجمعية'}`, doc_type: docTypeKey,
-    file_url, signers_total: config.roles.length, related_meeting_id: meetingId,
-    signer_roles: config.roles.map(r => ({ role: r, name: roleNames[r] })),
+    file_url, signers_total: signerList.length, related_meeting_id: meetingId,
+    signer_roles: signerList.map(x => ({ role: x.role, name: roleNames[x.role] })),
     signature_slots: extra
-  }]);
+  }]).select().single();
   if(error){ alert("تعذّر الإنشاء: " + error.message); return; }
-  alert(`تم إنشاء "${docTypeKey}" ✅ — بانتظار توقيع: ${config.roles.join('، ')}. أكمل التوقيع من صفحة "التوقيع الإلكتروني".`);
+  if(docTypeKey === "محضر اجتماع مجلس" && newDoc) await sb.from("meetings").update({ signing_doc_id: newDoc.id }).eq("id", meetingId);
+  alert(`تم إنشاء "${docTypeKey}" ✅ — بانتظار توقيع: ${signerList.map(x=>x.role).join('، ')}. أكمل التوقيع من صفحة "التوقيع الإلكتروني".`);
 }
 
 // Re-draws the entire document from scratch with every signature collected so far embedded at
