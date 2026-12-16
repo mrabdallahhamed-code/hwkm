@@ -1632,6 +1632,33 @@ function ok(name, cond, extra) {
   ok("عرض كدور: للمالك في الشركة التجريبية فقط", f43.shownDemo && f43.hiddenOtherCompany && f43.notForUsers, f43);
   ok("عرض كدور: يبدّل الدور ثم يعود، ويظهر شريط المعاينة", f43.ownerRole && f43.previewRole && f43.barShown && f43.previewEnded, f43);
 
+  /* الشريط يعيش في الشريط العلوي لا أسفل الشاشة، ولا يزاحم زر الجولة الإرشادية */
+  const f43b = await pg.evaluate(async () => {
+    const r = {};
+    __db.companies = [{ id: 1, name: "ش" }, { id: 2, name: "التجريبية" }];
+    currentCompanyId = ROLE_PREVIEW_COMPANY_ID;
+    currentUserProfile = { email: "o@t.sa", full_name: "المالك", is_platform_admin: true };
+    userMemberships = []; __fakeUser = { email: "o@t.sa" };
+    const ls = document.getElementById("loginScreen"); if (ls) ls.style.display = "none";
+    hwkmTourInit();
+    await setRolePreview("رئيس مجلس");
+    await new Promise((x) => setTimeout(x, 250));
+    const p = document.getElementById("rolePreviewBar");
+    r.inTopbar = !!(p && p.closest("#topbar"));
+    r.notFixed = !!p && getComputedStyle(p).position !== "fixed";
+    const t = document.getElementById("hwkmTourBtn");
+    if (p && t) {
+      const a = t.getBoundingClientRect(), b = p.getBoundingClientRect();
+      r.noOverlap = (a.right < b.left || b.right < a.left || a.bottom < b.top || b.bottom < a.top);
+    }
+    // لا يظهر لغير المالك
+    currentUserProfile = { email: "u@t.sa", full_name: "مستخدم", is_platform_admin: false };
+    rolePreviewRole = null; renderRolePreviewBar();
+    r.hiddenForUsers = document.getElementById("rolePreviewBar").style.display === "none";
+    return r;
+  });
+  ok("شريط «عرض كدور» داخل الشريط العلوي، لا أسفل الشاشة، ولا يزاحم زر الجولة", f43b.inTopbar && f43b.notFixed && f43b.noOverlap && f43b.hiddenForUsers, f43b);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

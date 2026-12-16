@@ -48,23 +48,21 @@ function rolePreviewAvailable(){
 function rolePreviewActive(){ return !!rolePreviewRole; }
 
 function renderRolePreviewBar(){
-  let bar = document.getElementById("rolePreviewBar");
+  const bar = document.getElementById("rolePreviewBar");
+  if(!bar) return;
   if(!rolePreviewAvailable()){
-    if(bar) bar.remove();
+    bar.style.display = "none";
+    bar.innerHTML = "";
     return;
-  }
-  if(!bar){
-    bar = document.createElement("div");
-    bar.id = "rolePreviewBar";
-    bar.style.cssText = "position:fixed;bottom:14px;left:14px;z-index:400;background:#0F2138;color:#fff;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(15,33,56,.3);font-size:11.5px;font-family:inherit";
-    document.body.appendChild(bar);
   }
   const opts = ['<option value="">— بلا معاينة (أنت المالك) —</option>']
     .concat(ROLE_PREVIEW_ROLES.map(x => `<option value="${x}"${x === rolePreviewRole ? " selected" : ""}>${x}</option>`));
-  bar.innerHTML = `<span style="font-weight:800;color:#E3C77A">عرض كدور</span>
-    <select onchange="setRolePreview(this.value)" style="font-size:11.5px;padding:5px 8px;border-radius:8px;border:none;font-family:inherit">${opts.join("")}</select>
-    ${rolePreviewRole ? `<span style="background:#E3C77A;color:#0F2138;border-radius:20px;padding:2px 9px;font-weight:800">معاينة — عرض فقط</span>
-      <button onclick="setRolePreview('')" style="background:none;border:1px solid #fff;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">إنهاء</button>` : ""}`;
+  bar.style.cssText = `display:flex;align-items:center;gap:6px;background:${rolePreviewRole ? "#0F2138" : "transparent"};border:1.5px solid ${rolePreviewRole ? "#0F2138" : "var(--gray1)"};border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;color:${rolePreviewRole ? "#fff" : "var(--dark)"}`;
+  bar.innerHTML = `<span style="color:${rolePreviewRole ? "#E3C77A" : "var(--gray3)"};white-space:nowrap">عرض كدور</span>
+    <select onchange="setRolePreview(this.value)" title="استعرض المنصة بعيون أي دور — معاينة عرض فقط"
+      style="font-family:inherit;font-size:11px;padding:4px 6px;border-radius:6px;border:1px solid var(--gray1);background:#fff;color:var(--dark);max-width:150px">${opts.join("")}</select>
+    ${rolePreviewRole ? `<span style="background:#E3C77A;color:#0F2138;border-radius:20px;padding:1px 8px;white-space:nowrap">عرض فقط</span>
+      <button onclick="setRolePreview('')" title="إنهاء المعاينة" style="background:none;border:1px solid #fff;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;font-family:inherit">إنهاء</button>` : ""}`;
 }
 
 async function setRolePreview(role){
