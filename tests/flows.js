@@ -1331,6 +1331,61 @@ function ok(name, cond, extra) {
   ok("خيار التسجيل والصفحات موجودة، وحقل الشركة يختفي للمستكشف", f38.opt && f38.kind && f38.kindShown && f38.codeHidden, f38);
   ok("قائمة المالك تعرض المستكشفين وزر التفعيل يستدعي الدالة", f38.row && f38.act, f38);
 
+  /* ───────── مسار 39: الخطة السنوية — عنوان الاجتماع والتاريخ المتوقع والبنود ───────── */
+  console.log("مسار 39) الخطة السنوية: العنوان والتاريخ المتوقع والبنود التقريبية");
+  const f39 = await pg.evaluate(async () => {
+    const msgs = []; window.alert = (m) => msgs.push(String(m));
+    window.uiConfirm = async () => true; window.uiPrompt = async () => "";
+    window.openM = (id) => { const e = document.getElementById(id); if (e) e.style.display = "flex"; };
+    window.closeM = (id) => { const e = document.getElementById(id); if (e) e.style.display = "none"; };
+    __db.companies = [{ id: 1, name: "شركة تجريبية" }];
+    __db.meeting_plans = []; __db.meeting_plan_items = [];
+    currentCompanyId = 1; currentMeetingPlan = null; currentMeetingPlanItems = [];
+    userMemberships = [{ company_id: 1, role: "مدير النظام" }];
+    currentUserProfile = { email: "admin@test.sa", full_name: "المدير", is_platform_admin: false };
+    __fakeUser = { email: "admin@test.sa" };
+    const settle = () => new Promise((r) => setTimeout(r, 250));
+    const q = (id) => document.getElementById(id);
+    const r = {};
+
+    await loadMeetingPlans(); await settle();
+    openMeetingPlanSetupModal();
+    // نافذة الإنشاء يجب أن تحتوي حقول العنوان والتاريخ المتوقع والبنود لكل اجتماع
+    const list = q("mplan-items-list");
+    r.setupHasTitle = list.querySelectorAll("[data-plan-title]").length >= 4;
+    r.setupHasDate = list.querySelectorAll("[data-plan-date]").length >= 4;
+    r.setupHasAgenda = list.querySelectorAll("[data-plan-agenda]").length >= 4;
+
+    q("mplan-year").value = "2027";
+    list.querySelector('[data-plan-title="1"]').value = "اجتماع اعتماد الميزانية";
+    list.querySelector('[data-plan-date="1"]').value = "2027-03-10";
+    list.querySelector('[data-plan-agenda="1"]').value = "اعتماد القوائم\nمتابعة القرارات";
+    list.querySelector('[data-plan-seq="1"]').value = "مارس 2027";
+    await saveMeetingPlan(); await settle();
+
+    const it1 = (__db.meeting_plan_items || []).find((x) => x.seq_number === 1) || {};
+    r.savedTitle = it1.title; r.savedDate = it1.expected_date; r.savedAgenda = it1.tentative_agenda;
+
+    await loadMeetingPlans(); await settle();
+    const strip = q("meetingPlansStrip").innerHTML;
+    r.cardTitle = /اجتماع اعتماد الميزانية/.test(strip);
+    r.cardDate = /2027-03-10/.test(strip);
+    r.cardAgenda = /اعتماد القوائم/.test(strip);
+
+    // نافذة التعديل تُحمّل القيم المحفوظة وتحفظ تعديلها
+    openEditPlanItemModal(it1.id);
+    r.editLoaded = q("mpi-title").value === "اجتماع اعتماد الميزانية" && q("mpi-date").value === "2027-03-10";
+    q("mpi-title").value = "اجتماع معدّل";
+    await savePlanItemDate(); await settle();
+    r.editSaved = ((__db.meeting_plan_items || []).find((x) => x.id === it1.id) || {}).title === "اجتماع معدّل";
+    r.msgs = msgs;
+    return r;
+  });
+  ok("نافذة إنشاء الخطة فيها العنوان والتاريخ المتوقع والبنود", f39.setupHasTitle && f39.setupHasDate && f39.setupHasAgenda, f39);
+  ok("الحفظ يخزّن العنوان والتاريخ المتوقع والبنود", f39.savedTitle === "اجتماع اعتماد الميزانية" && f39.savedDate === "2027-03-10" && /اعتماد القوائم/.test(f39.savedAgenda || ""), f39);
+  ok("بطاقة الخطة تعرض العنوان والتاريخ والبنود", f39.cardTitle && f39.cardDate && f39.cardAgenda, f39);
+  ok("نافذة التعديل تُحمّل القيم وتحفظ التعديل", f39.editLoaded && f39.editSaved, f39);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

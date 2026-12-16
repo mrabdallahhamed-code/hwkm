@@ -84,22 +84,36 @@ function rebuildPlanItemRows(){
   const freq = document.getElementById("mplan-frequency").value;
   const min = PLAN_FREQ_MIN[freq] || 1;
   const list = document.getElementById("mplan-items-list");
-  const existingPeriods = currentMeetingPlanItems.map(it => it.planned_period || "");
-  const count = Math.max(min, existingPeriods.length);
+  const count = Math.max(min, currentMeetingPlanItems.length);
   let rows = "";
   for(let i=1; i<=count; i++){
-    rows += `<div class="fg"><label>${planItemLabel(i)} — تاريخ تقريبي</label>
-      <input class="fi" data-plan-seq="${i}" value="${existingPeriods[i-1]||""}" placeholder="مثال: مارس 2027"/></div>`;
+    rows += planItemRowHTML(i, currentMeetingPlanItems[i-1] || {});
   }
   list.innerHTML = rows;
+}
+
+/* كل اجتماع في الخطة: عنوانه وتاريخه المتوقع وبنوده التقريبية، إضافة للتاريخ التقريبي النصي */
+function planItemRowHTML(i, it){
+  return `<div style="background:var(--offwhite);border-radius:10px;padding:10px;margin-bottom:10px">
+    <div style="font-weight:800;font-size:12px;margin-bottom:6px">${planItemLabel(i)}</div>
+    <div class="fg"><label>عنوان الاجتماع</label>
+      <input class="fi" data-plan-title="${i}" value="${orgEsc(it.title||"")}" placeholder="مثال: اجتماع اعتماد الميزانية"/></div>
+    <div class="row2">
+      <div class="fg"><label>التاريخ المتوقع</label>
+        <input class="fi" type="date" data-plan-date="${i}" value="${it.expected_date||""}"/></div>
+      <div class="fg"><label>تاريخ تقريبي (نصي)</label>
+        <input class="fi" data-plan-seq="${i}" value="${orgEsc(it.planned_period||"")}" placeholder="مثال: مارس 2027"/></div>
+    </div>
+    <div class="fg"><label>بنود تقريبية (بند في كل سطر)</label>
+      <textarea class="fi" rows="3" data-plan-agenda="${i}" placeholder="مثال:&#10;اعتماد القوائم المالية&#10;متابعة تنفيذ القرارات">${orgEsc(it.tentative_agenda||"")}</textarea></div>
+  </div>`;
 }
 
 function addPlanItemRow(){
   const list = document.getElementById("mplan-items-list");
   const nextSeq = list.querySelectorAll("[data-plan-seq]").length + 1;
   const row = document.createElement("div");
-  row.className = "fg";
-  row.innerHTML = `<label>${planItemLabel(nextSeq)} — تاريخ تقريبي</label><input class="fi" data-plan-seq="${nextSeq}" placeholder="مثال: مارس 2027"/>`;
+  row.innerHTML = planItemRowHTML(nextSeq, {});
   list.appendChild(row);
 }
 
@@ -107,6 +121,7 @@ async function saveMeetingPlan(){
   if(!meetingPlanRoleGuard()) return;
   const frequency = document.getElementById("mplan-frequency").value;
   const year = document.getElementById("mplan-year").value.trim();
+  const val = (sel, i) => { const el = document.querySelector(`#mplan-items-list [${sel}="${i}"]`); return el ? el.value.trim() : ""; };
   const periods = [...document.querySelectorAll("#mplan-items-list [data-plan-seq]")].map(inp => inp.value.trim());
   if(periods.length === 0){ alert("أضف اجتماعًا واحدًا على الأقل"); return; }
 
@@ -124,7 +139,10 @@ async function saveMeetingPlan(){
   const existingConverted = currentMeetingPlanItems.filter(it => it.status === "تحوّل لاجتماع");
   const convertedSeqs = new Set(existingConverted.map(it => it.seq_number));
   const rows = periods.map((planned_period, i) => ({
-    plan_id: planId, seq_number: i+1, planned_period, status: "مخطط له", company_id: currentCompanyId
+    plan_id: planId, seq_number: i+1, planned_period, status: "مخطط له", company_id: currentCompanyId,
+    title: val("data-plan-title", i+1) || null,
+    expected_date: val("data-plan-date", i+1) || null,
+    tentative_agenda: val("data-plan-agenda", i+1) || null
   })).filter(r => !convertedSeqs.has(r.seq_number));
   if(rows.length) await sb.from("meeting_plan_items").insert(rows);
 
