@@ -182,7 +182,7 @@ async function loadMembers(){
     /* مدة الاستقلالية (م19: أكثر من 9 سنوات متصلة أو منفصلة) — تظهر لسكرتير المجلس ومدير النظام وسكرتير لجنة الترشيحات فقط.
        تُحسب من تاريخ الانضمام ومدد سجلات الشخص نفسه؛ وإن غاب التاريخ نقول ذلك صراحة. */
     let indepTxt = "";
-    if(["سكرتير المجلس","مدير النظام","رئيس لجنة الترشيحات","عضو لجنة الترشيحات"].includes(getCurrentRole()) && m.independence === "مستقل"){
+    if(["سكرتير المجلس","مدير النظام","رئيس لجنة الترشيحات","عضو لجنة الترشيحات"].includes(getCurrentRole())){
       if(!m.join_date) indepTxt = '<div class="mb-meta" style="color:#B7791F">الاستقلالية: لا يوجد تاريخ انضمام لحساب المدة</div>';
       else {
         const now = new Date();
@@ -191,7 +191,7 @@ async function loadMembers(){
         same.forEach(o => { if(!o.join_date) return; const en = o.term_end_date ? new Date(o.term_end_date) : now; if(en > new Date(o.join_date)) yrs += (en - new Date(o.join_date)) / (365.25*86400000); });
         const left = 9 - yrs;
         const c = left <= 0 ? "#C0392B" : (left <= 1 ? "#B7791F" : "#1B5E4A");
-        indepTxt = `<div class="mb-meta" style="color:${c};font-weight:700">الاستقلالية: قضى ${yrs.toFixed(1)} سنة — ${left <= 0 ? "تجاوز حد 9 سنوات" : "المتبقي " + left.toFixed(1) + " سنة قبل حد 9 سنوات"}</div>`;
+        indepTxt = `<div class="mb-meta" style="color:${m.independence === "مستقل" ? c : "#6B655A"};font-weight:700">${m.independence === "مستقل" ? "الاستقلالية" : "مدة العضوية"}: قضى ${yrs.toFixed(1)} سنة — ${left <= 0 ? "تجاوز حد 9 سنوات" : "المتبقي " + left.toFixed(1) + " سنة قبل حد 9 سنوات"}</div>`;
       }
     }
     return `<div class="mb-card">
