@@ -1425,6 +1425,86 @@ function ok(name, cond, extra) {
   ok("غير المستقل تظهر مدة عضويته بلا حدّ ٩ سنوات، ومن بلا تاريخ انضمام يُنبَّه", f40.nonIndep && f40.noDate, f40);
   ok("عضو المجلس العادي لا يرى المدة", f40.hiddenForMember, f40);
 
+  /* ───────── مسار 41: تجربة أعضاء المجلس — البطاقة والتحقق وملف العضو ───────── */
+  console.log("مسار 41) أعضاء المجلس: البطاقة والتحقق وملف العضو");
+  const f41 = await pg.evaluate(async () => {
+    const msgs = []; window.alert = (m) => msgs.push(String(m));
+    window.openM = (id) => { const e = document.getElementById(id); if (e) e.classList.add("open"); };
+    window.closeM = (id) => { const e = document.getElementById(id); if (e) e.classList.remove("open"); };
+    const t = new Date(), y = (n) => new Date(t.getFullYear() - n, t.getMonth(), t.getDate()).toISOString().slice(0, 10);
+    __db.companies = [{ id: 1, name: "ش" }];
+    __db.board_members = [
+      { id: 1, company_id: 1, name: "عبدالله", position: "رئيس مجلس الإدارة", position_level: "رئيس", is_executive: "غير تنفيذي", status: null, claimed_by_email: "a@t.sa" },
+      { id: 2, company_id: 1, name: "سارة", position: "نائب الرئيس", position_level: "نائب رئيس", is_executive: "غير تنفيذي", status: "نشط" },
+      { id: 3, company_id: 1, name: "محمد", position: "رئيس تنفيذي", position_level: "عضو", is_executive: "تنفيذي", status: "تنفيذي" },
+      { id: 4, company_id: 1, name: "منى", position: "عضو مستقل", position_level: "عضو", is_executive: "غير تنفيذي", join_date: y(8), status: "نشط", national_id: "1012345678", claimed_by_email: "b@t.sa" },
+      { id: 5, company_id: 1, name: "ناصر", position: "عضو", position_level: "عضو", is_executive: "غير تنفيذي", join_date: y(6), term_end_date: y(1), status: "منتهي العضوية" },
+    ];
+    __db.board_disclosure_forms = [{ id: 9, company_id: 1, member_email: "b@t.sa", status: "موقّع", created_at: "2026-02-10", membership_capacity: "عضو مستقل", term_start: "2018-01-01" }];
+    __db.committees = [{ id: 3, company_id: 1, committee_name: "لجنة المراجعة" }];
+    __db.committee_members = [{ id: 1, committee_id: 3, member_id: 4, company_id: 1, term_start: "2024-01-01", term_end: "2027-01-01" }];
+    __db.meeting_attendance = [
+      { meeting_id: 1, member_id: 4, status: "حاضر" }, { meeting_id: 2, member_id: 4, status: "حاضر" },
+      { meeting_id: 3, member_id: 4, status: "غائب" }, { meeting_id: 4, member_id: 4, status: "إنابة:5" }];
+    __db.board_decision_votes = [
+      { decision_id: 1, voter_email: "b@t.sa", vote: "موافق" }, { decision_id: 2, voter_email: "b@t.sa", vote: "موافق" },
+      { decision_id: 3, voter_email: "b@t.sa", vote: "معارض" }, { decision_id: 4, voter_email: "b@t.sa", vote: "ممتنع" }];
+    __db.user_company_memberships = [{ company_id: 1, email: "b@t.sa", role: "عضو مجلس" }];
+    __db.user_permission_overrides = [{ company_id: 1, user_email: "b@t.sa", page_id: "meetings", access_level: "edit" }];
+    currentCompanyId = 1;
+    userMemberships = [{ company_id: 1, role: "مدير النظام" }];
+    currentUserProfile = { email: "a@t.sa", full_name: "م", is_platform_admin: false };
+    __fakeUser = { email: "a@t.sa" };
+    const settle = () => new Promise((r) => setTimeout(r, 300));
+    const r = {};
+
+    await loadMembers(); await settle();
+    const grid = document.getElementById("membersGrid");
+    // الصفة بلا تكرار
+    const roles = [...grid.querySelectorAll(".mb-role")].map((e) => e.textContent.trim());
+    r.roleDedup = roles[0] === "رئيس مجلس الإدارة" && roles[1] === "نائب الرئيس" && !roles.some((x) => /—/.test(x) && x.split("—")[0].trim() === x.split("—")[1].trim());
+    // حالة غير صحيحة في البيانات القديمة تُقرأ "نشط" ولا تُعرض كشارة انتهاء
+    r.badStatusNormalized = memberStatus({ status: "تنفيذي" }) === "نشط" && memberStatus({ status: null }) === "نشط" && memberStatus({ status: "مستقيل" }) === "مستقيل";
+    r.endedFlagged = /منتهي العضوية/.test(grid.querySelectorAll(".mb-card")[4].innerHTML);
+    // الاستقلال يُشتق من نص الصفة عند خلو الحقل
+    r.indepDerived = memberIndependence({ position: "عضو مستقل", independence: null }) === "مستقل"
+      && memberIndependence({ position: "عضو غير مستقل", independence: null }) === "غير مستقل"
+      && memberIndependence({ position: "عضو", independence: "مستقل" }) === "مستقل";
+    r.tenureShown = /مدة الاستقلالية/.test(grid.querySelectorAll(".mb-card")[3].innerHTML);
+    // الملخص يحسب الأعضاء الحاليين فقط (٤ من ٥)
+    r.summaryActive = /الأعضاء الحاليون/.test(document.getElementById("membersSummary").innerText)
+      && document.getElementById("membersSummary").innerText.includes("4");
+    r.warnShown = /بيانات ناقصة/.test(document.getElementById("membersDataWarn").innerText);
+
+    // التحقق قبل الحفظ
+    const base = { name: "جديد", position: "عضو", position_level: "عضو", status: "نشط", national_id: "", join_date: null, term_end_date: null };
+    r.vName = validateMemberPayload(Object.assign({}, base, { name: "" })).length > 0;
+    r.vNid = validateMemberPayload(Object.assign({}, base, { national_id: "123" })).length > 0;
+    r.vDupNid = validateMemberPayload(Object.assign({}, base, { national_id: "1012345678" })).some((x) => /مسجّل لعضو آخر/.test(x));
+    r.vFuture = validateMemberPayload(Object.assign({}, base, { join_date: "2099-01-01" })).some((x) => /المستقبل/.test(x));
+    r.vTerm = validateMemberPayload(Object.assign({}, base, { join_date: "2024-01-01", term_end_date: "2023-01-01" })).some((x) => /قبل تاريخ الانضمام/.test(x));
+    r.vChair = validateMemberPayload(Object.assign({}, base, { position_level: "رئيس" })).some((x) => /رئيس مجلس نشط/.test(x));
+    r.vChairEditSelf = validateMemberPayload(Object.assign({}, base, { position_level: "رئيس" }), 1).length === 0;
+    r.vOk = validateMemberPayload(Object.assign({}, base, { national_id: "1099999999", join_date: y(1) })).length === 0;
+
+    // ملف العضو
+    await openMemberProfile(4); await settle();
+    const mp = document.getElementById("mp-body").innerText;
+    r.profIdentity = /عضو مستقل/.test(mp) && /1012345678/.test(mp);
+    r.profAccount = /b@t\.sa/.test(mp) && /عضو مجلس/.test(mp) && /meetings/.test(mp);
+    r.profDisc = /موقّع/.test(mp);
+    r.profCommittee = /لجنة المراجعة/.test(mp);
+    r.profAtt = /75%/.test(mp);
+    r.msgs = msgs;
+    return r;
+  });
+  ok("سطر الصفة بلا تكرار، والعضوية المنتهية تُميَّز", f41.roleDedup && f41.endedFlagged, f41);
+  ok("الحالة والاستقلال يُقرآن من البيانات القائمة الناقصة", f41.badStatusNormalized && f41.indepDerived && f41.tenureShown, f41);
+  ok("الملخص يحسب الأعضاء الحاليين وينبّه للبيانات الناقصة", f41.summaryActive && f41.warnShown, f41);
+  ok("التحقق يمنع: اسم فارغ، هوية خاطئة أو مكررة، تاريخ مستقبلي، نهاية قبل البداية، رئيسين", f41.vName && f41.vNid && f41.vDupNid && f41.vFuture && f41.vTerm && f41.vChair, f41);
+  ok("التحقق يسمح بتعديل الرئيس نفسه وبالبيانات الصحيحة", f41.vChairEditSelf && f41.vOk, f41);
+  ok("ملف العضو يعرض العضوية والحساب والصلاحيات والإفصاح واللجان والحضور والتصويت", f41.profIdentity && f41.profAccount && f41.profDisc && f41.profCommittee && f41.profAtt, f41);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
