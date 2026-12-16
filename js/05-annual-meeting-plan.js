@@ -55,8 +55,9 @@ async function loadMeetingPlans(){
     return `<div class="plan-card">
       <div class="plan-pin"><span class="ico ico-pin" style="width:16px;height:16px"></span></div>
       <div class="plan-badge">${converted ? "✅ تحوّل لاجتماع" : "مخطط له"}</div>
-      <div class="plan-title">${planItemLabel(it.seq_number)}</div>
-      <div class="plan-period"><span class="ico-i ico-calendar"></span>${orgEsc(it.planned_period||"— لم يُحدَّد بعد")}</div>
+      <div class="plan-title">${planItemLabel(it.seq_number)}${it.title ? " — " + orgEsc(it.title) : ""}</div>
+      <div class="plan-period"><span class="ico-i ico-calendar"></span>${orgEsc(it.expected_date || it.planned_period || "— لم يُحدَّد بعد")}</div>
+      ${it.tentative_agenda ? `<ul style="margin:6px 18px 0;font-size:11.5px;color:var(--dark);text-align:right">${String(it.tentative_agenda).split("\n").filter(x=>x.trim()).map(x=>"<li>"+orgEsc(x)+"</li>").join("")}</ul>` : ""}
       <div class="plan-type">${orgEsc(currentMeetingPlan.frequency)} · ${orgEsc(currentMeetingPlan.year||"")}</div>
       <div class="plan-actions">
         ${converted
@@ -145,13 +146,20 @@ function openEditPlanItemModal(itemId){
   document.getElementById("mpi-id").value = itemId;
   document.getElementById("mpi-label").textContent = planItemLabel(it.seq_number) + " — تاريخ تقريبي";
   document.getElementById("mpi-period").value = it.planned_period||"";
+  document.getElementById("mpi-title").value = it.title||"";
+  document.getElementById("mpi-date").value = it.expected_date||"";
+  document.getElementById("mpi-agenda").value = it.tentative_agenda||"";
   openM("m-meeting-plan-item");
 }
 
 async function savePlanItemDate(){
   const id = document.getElementById("mpi-id").value;
   const planned_period = document.getElementById("mpi-period").value.trim();
-  await sb.from("meeting_plan_items").update({ planned_period }).eq("id", id);
+  const title = document.getElementById("mpi-title").value.trim() || null;
+  const expected_date = document.getElementById("mpi-date").value || null;
+  const tentative_agenda = document.getElementById("mpi-agenda").value.trim() || null;
+  const { error } = await sb.from("meeting_plan_items").update({ planned_period, title, expected_date, tentative_agenda }).eq("id", id);
+  if(error){ alert("تعذّر الحفظ: " + error.message); return; }
   closeM("m-meeting-plan-item");
   loadMeetingPlans();
 }
@@ -175,7 +183,8 @@ function convertPlanItemToMeeting(itemId){
   if(!meetingPlanRoleGuard()) return;
   const it = currentMeetingPlanItems.find(x=>x.id===itemId);
   if(!it) return;
-  document.getElementById("mt-title").value = planItemLabel(it.seq_number) + " — " + (currentMeetingPlan.frequency) + " " + (currentMeetingPlan.year||"");
+  document.getElementById("mt-title").value = it.title || (planItemLabel(it.seq_number) + " — " + (currentMeetingPlan.frequency) + " " + (currentMeetingPlan.year||""));
+  if(it.expected_date && document.getElementById("mt-date")) document.getElementById("mt-date").value = it.expected_date;
   document.getElementById("mt-type").value = "اجتماع مجلس الإدارة الدوري";
   toggleVotingDatesFields();
   newMeetingTopics = [];
@@ -192,7 +201,7 @@ function downloadMeetingPlanPDF(){
   const companyName = document.getElementById("reportCompanyName1")?.textContent
     || (document.getElementById("companySwitcher")?.selectedOptions[0]?.textContent) || "الشركة";
   const rows = currentMeetingPlanItems.map(it => `
-    <tr><td>${planItemLabel(it.seq_number)}</td><td>${orgEsc(it.planned_period||"—")}</td><td>${orgEsc(it.status||"مخطط له")}</td></tr>
+    <tr><td>${planItemLabel(it.seq_number)}${it.title ? " — " + orgEsc(it.title) : ""}</td><td>${orgEsc(it.expected_date || it.planned_period || "—")}</td><td>${it.tentative_agenda ? orgEsc(String(it.tentative_agenda)).split("\n").filter(x=>x.trim()).join("، ") : "—"}</td><td>${orgEsc(it.status||"مخطط له")}</td></tr>
   `).join("");
   const html = `<html><head><meta charset="UTF-8"><title>الخطة السنوية للاجتماعات</title>
     <style>
@@ -205,7 +214,7 @@ function downloadMeetingPlanPDF(){
       <h1>الخطة السنوية للاجتماعات</h1>
       <p><b>الشركة:</b> ${companyName}</p>
       <p><b>الدورية:</b> ${orgEsc(currentMeetingPlan.frequency)} &nbsp; <b>السنة:</b> ${orgEsc(currentMeetingPlan.year||"—")}</p>
-      <table><thead><tr><th>الاجتماع</th><th>الموعد التقريبي</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>
+      <table><thead><tr><th>الاجتماع</th><th>الموعد المتوقع</th><th>البنود التقريبية</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>
     </body></html>`;
   const w = openPrintWindow();
   w.document.write(html);

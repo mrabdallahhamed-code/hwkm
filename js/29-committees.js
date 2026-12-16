@@ -71,6 +71,9 @@ async function loadCommittees(){
   const ids = committeesCache.map(c=>c.id);
   const { data: allLinks } = ids.length ? await sb.from("committee_members").select("*").in("committee_id", ids) : { data: [] };
   const countByCommittee = {};
+  const today = new Date().toISOString().slice(0,10), soon = new Date(Date.now()+90*864e5).toISOString().slice(0,10);
+  const expiredBy = {}, soonBy = {};
+  (allLinks||[]).forEach(l => { if(l.term_end){ if(l.term_end < today) expiredBy[l.committee_id] = (expiredBy[l.committee_id]||0)+1; else if(l.term_end <= soon) soonBy[l.committee_id] = (soonBy[l.committee_id]||0)+1; } });
   (allLinks||[]).forEach(l => { countByCommittee[l.committee_id] = (countByCommittee[l.committee_id]||0) + 1; });
 
   const level = typeof govRegLevel === "function" ? await govRegLevel() : "advisory";
@@ -94,6 +97,8 @@ async function loadCommittees(){
         <div style="font-size:12px;color:var(--gray3);margin-bottom:4px"><span class="ico-i ico-user"></span>رئيس اللجنة: <b style="color:var(--dark)">${orgEsc(c.chairman_name||"—")}</b></div>
         <div style="font-size:12px;color:var(--gray3);margin-bottom:4px"><span class="ico-i ico-users"></span>عدد الأعضاء المحددين: <b style="color:var(--dark)">${memberCount}</b></div>
         <div style="font-size:12px;color:var(--gray3);margin-bottom:8px"><span class="ico-i ico-calendar"></span>تاريخ التعيين: ${orgEsc(c.appointment_date||"—")}</div>
+        ${expiredBy[c.id] ? `<div style="font-size:11.5px;color:var(--red);font-weight:800;margin-bottom:6px">⚠️ انتهت مدة ${expiredBy[c.id]} من الأعضاء</div>` : ""}
+        ${soonBy[c.id] ? `<div style="font-size:11.5px;color:var(--orange);font-weight:800;margin-bottom:6px">⏳ تنتهي خلال 90 يومًا مدة ${soonBy[c.id]} من الأعضاء</div>` : ""}
         ${c.scope ? `<div style="font-size:11.5px;color:var(--gray3);background:var(--offwhite);border-radius:8px;padding:8px;margin-bottom:8px">${orgEsc(c.scope)}</div>` : ""}
         <button class="btn-xs" style="width:100%;margin-top:auto;background:${hasCharter?'#E8F8EF':'var(--offwhite)'};color:${hasCharter?'var(--green)':'var(--dark)'};border:1px solid ${hasCharter?'transparent':'var(--gray1)'};border-radius:6px;padding:6px;font-size:11px;cursor:pointer" onclick="openCharterModal(${c.id})"><span class="ico-i ico-scroll"></span>${hasCharter?'عرض/تعديل الميثاق ✅':'إعداد ميثاق اللجنة'}</button>
       </div>
@@ -170,15 +175,19 @@ async function renderCommitteeMembersCheckboxes(committeeId){
   box.innerHTML = '<div style="font-size:11px;color:var(--gray3)">جارِ التحميل...</div>';
   const { data: allMembers } = await sb.from("board_members").select("*").eq("company_id", currentCompanyId).order("id",{ascending:true});
   let selectedIds = [];
+  const termByMember = {};
   if(committeeId){
-    const { data: links } = await sb.from("committee_members").select("member_id").eq("committee_id", committeeId);
+    const { data: links } = await sb.from("committee_members").select("member_id,term_start,term_end").eq("committee_id", committeeId);
     selectedIds = (links||[]).map(l => l.member_id);
+    (links||[]).forEach(l => { termByMember[l.member_id] = l; });
   }
   if(!allMembers || allMembers.length===0){ box.innerHTML = '<div style="font-size:11px;color:var(--gray3)">لا يوجد أعضاء مسجّلون بصفحة "أعضاء مجلس الإدارة" بعد.</div>'; return; }
   box.innerHTML = allMembers.map(m => `
     <label style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;cursor:pointer">
       <input type="checkbox" class="mcm-member-cb" value="${m.id}" ${selectedIds.includes(m.id)?"checked":""}>
       ${orgEsc(m.name||"")}
+      <span style="font-size:10px;color:var(--gray3);margin-right:auto">من</span><input type="date" class="mcm-ts" data-mid="${m.id}" value="${(termByMember[m.id]||{}).term_start||""}" style="font-size:11px">
+      <span style="font-size:10px;color:var(--gray3)">إلى</span><input type="date" class="mcm-te" data-mid="${m.id}" value="${(termByMember[m.id]||{}).term_end||""}" style="font-size:11px">
     </label>`).join("");
 }
 
@@ -216,7 +225,9 @@ async function saveCommittee(){
   const checkedIds = Array.from(document.querySelectorAll(".mcm-member-cb:checked")).map(cb => Number(cb.value));
   await sb.from("committee_members").delete().eq("committee_id", committeeId);
   if(checkedIds.length){
-    await sb.from("committee_members").insert(checkedIds.map(mid => ({ committee_id: committeeId, member_id: mid, company_id: currentCompanyId })));
+    await sb.from("committee_members").insert(checkedIds.map(mid => ({ committee_id: committeeId, member_id: mid, company_id: currentCompanyId,
+      term_start: (document.querySelector('.mcm-ts[data-mid="'+mid+'"]')||{}).value || null,
+      term_end: (document.querySelector('.mcm-te[data-mid="'+mid+'"]')||{}).value || null })));
   }
 
   document.getElementById("mcm-id").value = "";

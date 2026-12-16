@@ -179,13 +179,28 @@ async function loadMembers(){
     const missing = [].concat(disclosed ? [] : ["الإفصاح"], claimed ? [] : ["ربط الحساب"]);
     const isChair = /رئيس/.test(m.position_level || "") && !/نائب/.test(m.position_level || "");
     const metaTxt = [execTxt].concat(m.independence ? [m.independence] : []).concat(m.join_date ? ["منذ " + String(m.join_date).slice(0, 4)] : []).concat(status && status !== "—" && status !== "نشط" ? [status] : []).join(" · ");
+    /* مدة الاستقلالية (م19: أكثر من 9 سنوات متصلة أو منفصلة) — تظهر لسكرتير المجلس ومدير النظام وسكرتير لجنة الترشيحات فقط.
+       تُحسب من تاريخ الانضمام ومدد سجلات الشخص نفسه؛ وإن غاب التاريخ نقول ذلك صراحة. */
+    let indepTxt = "";
+    if(["سكرتير المجلس","مدير النظام","رئيس لجنة الترشيحات","عضو لجنة الترشيحات"].includes(getCurrentRole()) && m.independence === "مستقل"){
+      if(!m.join_date) indepTxt = '<div class="mb-meta" style="color:#B7791F">الاستقلالية: لا يوجد تاريخ انضمام لحساب المدة</div>';
+      else {
+        const now = new Date();
+        const same = data.filter(o => o.id === m.id || (m.national_id && o.national_id && String(o.national_id) === String(m.national_id)));
+        let yrs = 0;
+        same.forEach(o => { if(!o.join_date) return; const en = o.term_end_date ? new Date(o.term_end_date) : now; if(en > new Date(o.join_date)) yrs += (en - new Date(o.join_date)) / (365.25*86400000); });
+        const left = 9 - yrs;
+        const c = left <= 0 ? "#C0392B" : (left <= 1 ? "#B7791F" : "#1B5E4A");
+        indepTxt = `<div class="mb-meta" style="color:${c};font-weight:700">الاستقلالية: قضى ${yrs.toFixed(1)} سنة — ${left <= 0 ? "تجاوز حد 9 سنوات" : "المتبقي " + left.toFixed(1) + " سنة قبل حد 9 سنوات"}</div>`;
+      }
+    }
     return `<div class="mb-card">
       <div class="mb-cover">${isChair ? '<span class="mb-chair">رئيس المجلس</span>' : ""}</div>
       <div class="mb-av" style="background:${bg}">${orgEsc(initial)}</div>
       <div class="mb-body">
         <div class="mb-name">${orgEsc(m.name || "")}</div>
         <div class="mb-role">${orgEsc(m.position_level || "عضو")} — ${orgEsc(m.position || "")}</div>
-        <div class="mb-meta">${orgEsc(metaTxt)}</div>
+        <div class="mb-meta">${orgEsc(metaTxt)}</div>${indepTxt}
         <div class="mb-checks">${chk(disclosed, "إفصاح")}${chk(claimed, "حساب")}${chk(claimed, "تصويت")}</div>
         <div class="mb-bar"><div style="width:${pct}%;background:${missing.length ? "#B4923F" : "#1B5E4A"}"></div></div>
         <div class="mb-state" style="color:${missing.length ? "#6B655A" : "#1B5E4A"}">${missing.length ? "ينقص: " + missing.join(" + ") : "الملف مكتمل"}</div>

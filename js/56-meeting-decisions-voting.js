@@ -58,6 +58,8 @@ async function loadMeetingDecisionsGrid(meetingId){
 
   const decisionIds = decisions.map(d=>d.id);
   const { data: allVotes } = await sb.from("board_decision_votes").select("*").in("decision_id", decisionIds);
+  const { data: pendingReqs } = await sb.from("vote_change_requests").select("*").in("decision_id", decisionIds).eq("status","معلّق");
+  const canApproveVoteChange = ["سكرتير المجلس","مدير النظام"].includes(getCurrentRole());
 
   grid.innerHTML = decisions.map(d => {
     const votes = (allVotes||[]).filter(v=>v.decision_id===d.id);
@@ -80,6 +82,8 @@ async function loadMeetingDecisionsGrid(meetingId){
       <div class="decision-text">${orgEsc(d.decision_text)}</div>
       <div class="decision-tally"><span class="yes"><span class="ico-i ico-check"></span>${yes}</span><span class="no"><span class="ico-i ico-xcircle"></span>${no}</span><span class="abs">➖ ${abs}</span>${conflicted ? `<span style="color:var(--orange)" title="لا يُحتسب صوته (م42 من لائحة الحوكمة)">⚠️ ${conflicted} تعارض مصالح</span>` : ""}</div>
       ${outcome ? `<div style="font-size:11.5px;font-weight:800;margin:4px 0">${outcome}</div>` : ""}
+      ${canApproveVoteChange ? (pendingReqs||[]).filter(q=>q.decision_id===d.id).map(q => `<div style="background:#FEF3E2;border-radius:8px;padding:6px 8px;margin:4px 0;font-size:11px">طلب تعديل تصويت من ${orgEsc(q.voter_name||q.voter_email)}${q.reason ? " — السبب: " + orgEsc(q.reason) : ""}
+        <button class="btn-xs" onclick="decideVoteChange(${q.id},true)" style="color:var(--green);margin-right:6px">اعتماد</button><button class="btn-xs" onclick="decideVoteChange(${q.id},false)" style="color:var(--red)">رفض</button></div>`).join("") : ""}
       ${myVote
         ? `<div class="decision-myvote">صوّتك: ${myVote.vote} <button onclick="changeMeetingDecisionVote(${d.id})" style="background:none;border:none;color:var(--primary);text-decoration:underline;cursor:pointer;font-size:10px;margin-right:4px">تغيير</button></div>`
         : iAmEligible
@@ -126,11 +130,43 @@ async function syncTopicsToDecisions(){
   loadMeetingDecisionsGrid(meetingId);
 }
 
+/* تعديل التصويت لا يتم مباشرة: العضو يرفع طلبًا، ويعتمده سكرتير المجلس، ثم يصوّت من جديد.
+   كل تعديل يُسجَّل في vote_change_log (التصويت القديم والجديد)، ويُقفل بعد توقيع المحضر. */
 async function changeMeetingDecisionVote(decisionId){
-  if(!await uiConfirm("حذف تصويتك الحالي على هذا القرار عشان تصوّت من جديد؟")) return;
   const { data: userData } = await sb.auth.getUser();
   const myEmail = userData?.user?.email;
-  await sb.from("board_decision_votes").delete().eq("decision_id", decisionId).eq("voter_email", myEmail);
+  const { data: dec } = await sb.from("board_decisions").select("meeting_id,company_id").eq("id", decisionId).single();
+  if(dec && dec.meeting_id){
+    const { data: mt } = await sb.from("meetings").select("signing_doc_id").eq("id", dec.meeting_id).single();
+    if(mt && mt.signing_doc_id){
+      const { data: sd } = await sb.from("signing_documents").select("signers_done,signers_total").eq("id", mt.signing_doc_id).single();
+      if(sd && (sd.signers_done||0) > 0){ alert("بدأ توقيع محضر هذا الاجتماع، فلا يمكن تعديل التصويت."); return; }
+    }
+  }
+  const { data: reqs } = await sb.from("vote_change_requests").select("*").eq("decision_id", decisionId).ilike("voter_email", likeEsc(myEmail)).order("id",{ascending:false}).limit(1);
+  const last = (reqs||[])[0];
+  if(last && last.status === "معلّق"){ alert("طلب التعديل بانتظار اعتماد أمين السر."); return; }
+  if(last && last.status === "معتمد"){
+    const { data: old } = await sb.from("board_decision_votes").select("*").eq("decision_id", decisionId).ilike("voter_email", likeEsc(myEmail));
+    const o = (old||[])[0];
+    if(o) await sb.from("vote_change_log").insert([{ company_id: dec.company_id, decision_id: decisionId, voter_email: myEmail, voter_name: o.voter_name, old_vote: o.vote, old_justification: o.justification, changed_by: myEmail }]);
+    await sb.from("board_decision_votes").delete().eq("decision_id", decisionId).eq("voter_email", myEmail);
+    await sb.from("vote_change_requests").update({ status: "مستخدم" }).eq("id", last.id);
+    loadMeetingDecisionsGrid(currentAttendanceMeetingId);
+    return;
+  }
+  const reason = await uiPrompt("لتعديل تصويتك يلزم اعتماد أمين السر. اكتب سبب طلب التعديل:");
+  if(reason === null) return;
+  const { data: mine } = await sb.from("board_decision_votes").select("voter_name").eq("decision_id", decisionId).eq("voter_email", myEmail).limit(1);
+  const { error } = await sb.from("vote_change_requests").insert([{ company_id: dec.company_id, decision_id: decisionId, voter_email: myEmail, voter_name: mine && mine[0] ? mine[0].voter_name : null, reason: reason.trim() || null }]);
+  if(error){ alert("تعذّر إرسال الطلب: " + error.message); return; }
+  alert("أُرسل طلب التعديل إلى أمين السر.");
+}
+
+async function decideVoteChange(reqId, approve){
+  if(!["سكرتير المجلس","مدير النظام"].includes(getCurrentRole())){ alert("الاعتماد لسكرتير المجلس أو مدير النظام."); return; }
+  const { data: userData } = await sb.auth.getUser();
+  await sb.from("vote_change_requests").update({ status: approve ? "معتمد" : "مرفوض", decided_by: userData?.user?.email, decided_at: new Date().toISOString() }).eq("id", reqId);
   loadMeetingDecisionsGrid(currentAttendanceMeetingId);
 }
 

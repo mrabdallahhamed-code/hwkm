@@ -3519,6 +3519,9 @@ window.hwkmLoadHeavyLibs = function(){
     <div class="modal-title"><span class="ico-i ico-edit"></span>تعديل موعد الاجتماع</div>
     <input type="hidden" id="mpi-id" value=""/>
     <div class="fg"><label id="mpi-label">التاريخ التقريبي</label><input class="fi" id="mpi-period" placeholder="مثال: مارس 2027"/></div>
+    <div class="fg"><label>عنوان الاجتماع</label><input class="fi" id="mpi-title" placeholder="مثال: اجتماع اعتماد الميزانية"/></div>
+    <div class="fg"><label>التاريخ المتوقع</label><input class="fi" type="date" id="mpi-date"/></div>
+    <div class="fg"><label>بنود تقريبية (بند في كل سطر)</label><textarea class="fi" id="mpi-agenda" rows="4" placeholder="مثال:&#10;اعتماد القوائم المالية&#10;متابعة تنفيذ القرارات"></textarea></div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-meeting-plan-item')">إلغاء</button><button class="btn btn-gold" onclick="savePlanItemDate()"><span class="ico-i ico-save"></span>حفظ</button></div>
   </div>
 </div>
@@ -4041,6 +4044,7 @@ window.hwkmLoadHeavyLibs = function(){
 
     <div class="sec-title" style="font-size:12.5px;margin-top:16px">٧. أسئلة استقصائية</div>
     <div id="df-survey-list"></div>
+    <div id="df-custom-box"></div>
 
     <div class="sec-title" style="font-size:12.5px;margin-top:16px">٨. تعاملاتي مع أطراف ذات علاقة (من سجل الشركة)</div>
     <div id="df-rpt-box"></div>

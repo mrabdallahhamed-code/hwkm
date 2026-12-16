@@ -151,8 +151,14 @@ function ok(name, cond, extra) {
     res.boardVote = votes(100).length === 1 && votes(100)[0].voter_email === "p@test.sa";
     res.myVoteShown = /صوّتك: موافق/.test(grid());
     // تغيير الصوت: يُحذف الصوت الحالي ثم يُعاد التصويت
+    // الآن التعديل يتطلب طلبًا يعتمده أمين السر: الطلب يُسجَّل والصوت يبقى حتى الاعتماد
+    promptAnswer = "تغيّر رأيي";
+    await changeMeetingDecisionVote(100); await settle();
+    res.reqCreated = (__db.vote_change_requests||[]).length === 1 && votes(100).length === 1;
+    (__db.vote_change_requests||[]).forEach(q => { q.status = "معتمد"; });
     await changeMeetingDecisionVote(100); await settle();
     res.afterDelete = votes(100).length;
+    res.logged = (__db.vote_change_log||[]).length === 1;
     await castMeetingDecisionVote(100, "معارض"); await settle();
     res.afterChange = votes(100).map((v) => v.vote).join(",");
 
@@ -177,7 +183,7 @@ function ok(name, cond, extra) {
   });
   ok("عضو المجلس يرى أزرار التصويت ويُسجَّل صوته", f3.boardButtons && f3.boardVote, f3);
   ok("يظهر للعضو صوته الحالي", f3.myVoteShown, f3);
-  ok("تغيير الصوت: يُحذف الأول ثم يُسجَّل الجديد (صوت واحد فقط)", f3.afterDelete === 0 && f3.afterChange === "معارض", f3);
+  ok("تغيير الصوت: طلب ثم اعتماد ثم يُحذف الأول ويُسجَّل الجديد مع سجل التغيير", f3.reqCreated && f3.logged && f3.afterDelete === 0 && f3.afterChange === "معارض", f3);
   ok("إلغاء نافذة سبب الامتناع لا يسجّل صوتًا", f3.abstainCancelled, f3);
   ok("الامتناع يُحفظ مع سببه", f3.abstainReason, f3);
   ok("اجتماع اللجنة: غير الأعضاء لا يرون القسم", f3.nonMemberHidden, f3);

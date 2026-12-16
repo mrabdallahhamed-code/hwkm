@@ -61,6 +61,7 @@ async function loadSigning(){
           return `<div class="card">
             <div class="card-body">
               <div style="font-weight:800;font-size:13.5px;color:var(--dark);margin-bottom:2px">${orgEsc(s.document_name||"")}</div>
+              <div style="margin-bottom:6px"><button class="btn-xs" onclick="annotateSigningDoc(${s.id})">✍️ تأشير (إعداد/مراجعة)</button> <button class="btn-xs" onclick="showSigningDocAnnotations(${s.id})">عرض التأشيرات</button></div>
               <div style="font-size:11px;color:var(--gray3);margin-bottom:10px">${orgEsc(s.doc_type||"—")} ${s.due_date?(' · موعد: '+s.due_date):''}</div>
               <div style="background:var(--gray1);border-radius:3px;height:5px;overflow:hidden;margin-bottom:6px">
                 <div style="background:var(--gold);height:100%;width:${pct}%"></div>
@@ -125,4 +126,23 @@ function openSignaturePad(docId){
   openM("m-signature-pad");
   // Canvas must be sized/initialized after the modal is visible, otherwise it has zero size
   setTimeout(initSignaturePad, 50);
+}
+
+
+/* التأشير: يشبه التوقيع لكنه ممن ليس له صلاحية توقيع (معدّ أو مراجع)؛ يُسجَّل باسمه ودوره وتاريخه ولا يُحتسب ضمن التواقيع المطلوبة. */
+async function annotateSigningDoc(docId){
+  const role = await uiPrompt("صفتك في هذا المستند (مثال: معدّ، مراجع):", "مراجع");
+  if(role === null) return;
+  const note = await uiPrompt("ملاحظة التأشير (اختياري):", "");
+  if(note === null) return;
+  const { data: u } = await sb.auth.getUser();
+  const email = u?.user?.email;
+  const { error } = await sb.from("document_annotations").insert([{ company_id: currentCompanyId, document_id: docId, annotator_email: email, annotator_name: (currentUserProfile && currentUserProfile.full_name) || email, role_label: role.trim() || "مراجع", note: (note||"").trim() || null }]);
+  if(error){ alert("تعذّر التأشير: " + error.message); return; }
+  alert("تم تسجيل تأشيرك ✅");
+}
+async function showSigningDocAnnotations(docId){
+  const { data } = await sb.from("document_annotations").select("*").eq("document_id", docId).order("id");
+  if(!data || !data.length){ alert("لا توجد تأشيرات على هذا المستند."); return; }
+  alert(data.map(a => `${a.annotator_name} (${a.role_label}) — ${new Date(a.created_at).toLocaleDateString("ar-SA-u-ca-gregory")}${a.note ? "\n   " + a.note : ""}`).join("\n\n"));
 }

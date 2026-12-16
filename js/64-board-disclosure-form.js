@@ -92,6 +92,40 @@ function renderDisclosureSurvey(){
   }).join("");
 }
 
+/* أسئلة إضافية تخص الشركة يضيفها سكرتير المجلس (أو مدير النظام) وتظهر لكل عضو في نموذج الإفصاح */
+let dfCustomQuestions = [];
+async function renderCustomDisclosureQuestions(){
+  const box = document.getElementById("df-custom-box");
+  if(!box) return;
+  const { data } = await sb.from("company_disclosure_questions").select("*").eq("company_id", currentCompanyId).eq("is_active", true).order("id");
+  dfCustomQuestions = data || [];
+  const canManage = ["سكرتير المجلس","مدير النظام"].includes(getCurrentRole());
+  const cur = (disclosureDraft.survey_answers._custom) || {};
+  box.innerHTML = (dfCustomQuestions.length ? `<div style="font-size:12px;font-weight:800;margin:12px 0 6px">أسئلة إضافية من الشركة</div>` : "") +
+    dfCustomQuestions.map(q => `<div style="background:#fff;border:1.5px solid var(--gray1);border-radius:10px;padding:12px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">${orgEsc(q.question_text)}${canManage ? ` <button type="button" class="btn-xs" style="color:var(--red)" onclick="removeCustomDisclosureQuestion(${q.id})">حذف السؤال</button>` : ""}</div>
+      <textarea class="fi" rows="2" oninput="setCustomDisclosureAnswer(${q.id}, this.value)">${orgEsc((cur[q.id]||{}).answer||"")}</textarea></div>`).join("") +
+    (canManage ? `<button type="button" class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="addCustomDisclosureQuestion()">+ إضافة سؤال لنموذج الإفصاح</button>` : "");
+}
+function setCustomDisclosureAnswer(qid, val){
+  const q = dfCustomQuestions.find(x => x.id === qid);
+  disclosureDraft.survey_answers._custom = disclosureDraft.survey_answers._custom || {};
+  disclosureDraft.survey_answers._custom[qid] = { question: q ? q.question_text : "", answer: val };
+}
+async function addCustomDisclosureQuestion(){
+  const t = await uiPrompt("نص السؤال الجديد (يظهر لكل أعضاء المجلس):");
+  if(!t || !t.trim()) return;
+  const { data: u } = await sb.auth.getUser();
+  const { error } = await sb.from("company_disclosure_questions").insert([{ company_id: currentCompanyId, question_text: t.trim(), created_by: u?.user?.email }]);
+  if(error){ alert("تعذّرت الإضافة: " + error.message); return; }
+  renderCustomDisclosureQuestions();
+}
+async function removeCustomDisclosureQuestion(id){
+  if(!await uiConfirm("إخفاء هذا السؤال من النموذج؟ (الإجابات السابقة تبقى محفوظة)")) return;
+  await sb.from("company_disclosure_questions").update({ is_active: false }).eq("id", id);
+  renderCustomDisclosureQuestions();
+}
+
 function renderSurveyDetailRows(key, cols){
   const ans = disclosureDraft.survey_answers[key] || { answer:false, details:[] };
   const rows = ans.details && ans.details.length ? ans.details : [cols.map(()=>"")];
@@ -202,6 +236,7 @@ async function openDisclosureForm(){
   renderDisclosureTable('experience');
   renderDisclosureTable('other_memberships');
   renderDisclosureSurvey();
+  await renderCustomDisclosureQuestions();
   const fn = document.getElementById("df-fullname"); fn.onchange = loadDisclosureRpt;
   await loadDisclosureRpt();
   openM("m-disclosure-form");
@@ -334,6 +369,12 @@ async function buildDisclosureFormCanvasPages(form, signaturesMap, orderedRoles)
     }
   });
 
+  const custom = (form.survey_answers||{})._custom;
+  if(custom && Object.keys(custom).length){
+    b.spacer(6);
+    b.wrapAndDraw("أسئلة إضافية من الشركة", { font:`bold ${12*b.scale}px Tajawal, Arial`, color:"#1A3A6B", lineHeight:20*b.scale });
+    Object.values(custom).forEach(c => b.wrapAndDraw(`${c.question} — ${c.answer || "بدون إجابة"}`, { font:`${9.5*b.scale}px Tajawal, Arial`, lineHeight:17*b.scale, color:"#0D2447" }));
+  }
   const rpt = (form.survey_answers||{})._rpt;
   if(rpt && rpt.items && rpt.items.length){
     b.spacer(6);
