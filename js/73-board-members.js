@@ -183,15 +183,36 @@ async function loadMembers(){
        تُحسب من تاريخ الانضمام ومدد سجلات الشخص نفسه؛ وإن غاب التاريخ نقول ذلك صراحة. */
     let indepTxt = "";
     if(["سكرتير المجلس","مدير النظام","رئيس لجنة الترشيحات","عضو لجنة الترشيحات"].includes(getCurrentRole())){
-      if(!m.join_date) indepTxt = '<div class="mb-meta" style="color:#B7791F">الاستقلالية: لا يوجد تاريخ انضمام لحساب المدة</div>';
-      else {
+      const isIndep = m.independence === "مستقل";
+      if(!m.join_date){
+        indepTxt = `<div class="mb-ten" style="--ten:#B4923F">
+          <div class="mb-ten-top"><span class="mb-ten-l">${isIndep ? "مدة الاستقلالية" : "مدة العضوية"}</span><span class="mb-ten-v">—</span></div>
+          <div class="mb-ten-c"><i class="mb-ten-dot"></i>أضف تاريخ الانضمام لحساب المدة</div>
+        </div>`;
+      } else {
         const now = new Date();
         const same = data.filter(o => o.id === m.id || (m.national_id && o.national_id && String(o.national_id) === String(m.national_id)));
         let yrs = 0;
         same.forEach(o => { if(!o.join_date) return; const en = o.term_end_date ? new Date(o.term_end_date) : now; if(en > new Date(o.join_date)) yrs += (en - new Date(o.join_date)) / (365.25*86400000); });
-        const left = 9 - yrs;
-        const c = left <= 0 ? "#C0392B" : (left <= 1 ? "#B7791F" : "#1B5E4A");
-        indepTxt = `<div class="mb-meta" style="color:${m.independence === "مستقل" ? c : "#6B655A"};font-weight:700">${m.independence === "مستقل" ? "الاستقلالية" : "مدة العضوية"}: قضى ${yrs.toFixed(1)} سنة — ${left <= 0 ? "تجاوز حد 9 سنوات" : "المتبقي " + left.toFixed(1) + " سنة قبل حد 9 سنوات"}</div>`;
+        const srv = yrs.toFixed(1);
+        if(isIndep){
+          /* م19/ج/9: أكثر من تسع سنوات (متصلة أو منفصلة) مانع من موانع الاستقلال */
+          const left = 9 - yrs, pct = Math.min(100, Math.max(2, yrs/9*100));
+          const col = left <= 0 ? "#C0392B" : (left <= 1 ? "#B4923F" : "#1B5E4A");
+          const cap = left <= 0
+            ? "تجاوز حدّ ٩ سنوات — يُراجع وصف الاستقلال"
+            : (left <= 1 ? `يقترب من الحدّ — المتبقي <b>${left.toFixed(1)}</b> سنة` : `المتبقي <b>${left.toFixed(1)}</b> سنة قبل الحدّ`);
+          indepTxt = `<div class="mb-ten" style="--ten:${col}">
+            <div class="mb-ten-top"><span class="mb-ten-l">مدة الاستقلالية</span><span class="mb-ten-v">${srv} / 9 سنة</span></div>
+            <div class="mb-ten-bar"><span style="width:${pct.toFixed(0)}%"></span></div>
+            <div class="mb-ten-c"><i class="mb-ten-dot"></i>${cap}</div>
+          </div>`;
+        } else {
+          /* غير المستقل: نعرض المدة فقط — حدّ ٩ سنوات متعلق بوصف الاستقلال لا بالعضوية */
+          indepTxt = `<div class="mb-ten" style="--ten:#0F2138">
+            <div class="mb-ten-top"><span class="mb-ten-l">مدة العضوية</span><span class="mb-ten-v">${srv} سنة</span></div>
+          </div>`;
+        }
       }
     }
     return `<div class="mb-card">

@@ -1386,6 +1386,45 @@ function ok(name, cond, extra) {
   ok("بطاقة الخطة تعرض العنوان والتاريخ والبنود", f39.cardTitle && f39.cardDate && f39.cardAgenda, f39);
   ok("نافذة التعديل تُحمّل القيم وتحفظ التعديل", f39.editLoaded && f39.editSaved, f39);
 
+  /* ───────── مسار 40: مدة الاستقلالية على بطاقة العضو ───────── */
+  console.log("مسار 40) مدة الاستقلالية: العرض وحدّ ٩ سنوات");
+  const f40 = await pg.evaluate(async () => {
+    window.alert = () => {};
+    const t = new Date(), y = (n) => new Date(t.getFullYear() - n, t.getMonth(), t.getDate()).toISOString().slice(0, 10);
+    __db.companies = [{ id: 1, name: "ش" }];
+    __db.board_disclosure_forms = [];
+    __db.board_members = [
+      { id: 1, company_id: 1, name: "سعد", position: "عضو", position_level: "عضو", independence: "مستقل", join_date: y(3), status: "نشط" },
+      { id: 2, company_id: 1, name: "فهد", position: "عضو", position_level: "عضو", independence: "مستقل", join_date: y(11), status: "نشط" },
+      { id: 3, company_id: 1, name: "خالد", position: "عضو", position_level: "عضو", independence: "غير مستقل", join_date: y(2), status: "نشط" },
+      { id: 4, company_id: 1, name: "ريم", position: "عضو", position_level: "عضو", independence: "مستقل", status: "نشط" },
+    ];
+    currentCompanyId = 1;
+    currentUserProfile = { email: "a@t.sa", full_name: "م", is_platform_admin: false };
+    __fakeUser = { email: "a@t.sa" };
+    const settle = () => new Promise((r) => setTimeout(r, 250));
+    const r = {};
+    // المالك/مدير النظام يرى المدة لكل الأعضاء
+    userMemberships = [{ company_id: 1, role: "مدير النظام" }];
+    await loadMembers(); await settle();
+    const cards = [...document.querySelectorAll("#membersGrid .mb-card")];
+    const of = (n) => (cards.find((c) => c.innerText.includes(n)) || { innerText: "", innerHTML: "" });
+    r.count = document.querySelectorAll("#membersGrid .mb-ten").length;
+    r.normal = /3\.0 \/ 9/.test(of("سعد").innerText) && /المتبقي/.test(of("سعد").innerText);
+    r.over = /11\.0 \/ 9/.test(of("فهد").innerText) && /تجاوز/.test(of("فهد").innerText) && /C0392B/.test(of("فهد").innerHTML);
+    r.nonIndep = /مدة العضوية/.test(of("خالد").innerText) && !/\/ 9/.test(of("خالد").innerText);
+    r.noDate = /أضف تاريخ الانضمام/.test(of("ريم").innerText);
+    // عضو عادي لا يرى المدة
+    userMemberships = [{ company_id: 1, role: "عضو مجلس" }];
+    await loadMembers(); await settle();
+    r.hiddenForMember = document.querySelectorAll("#membersGrid .mb-ten").length === 0;
+    return r;
+  });
+  ok("المدة تظهر لكل الأعضاء للمالك/أمين السر", f40.count === 4 && f40.normal, f40);
+  ok("تجاوز حدّ ٩ سنوات يظهر بتنبيه أحمر", f40.over, f40);
+  ok("غير المستقل تظهر مدة عضويته بلا حدّ ٩ سنوات، ومن بلا تاريخ انضمام يُنبَّه", f40.nonIndep && f40.noDate, f40);
+  ok("عضو المجلس العادي لا يرى المدة", f40.hiddenForMember, f40);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
