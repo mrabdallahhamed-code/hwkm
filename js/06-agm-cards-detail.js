@@ -105,8 +105,60 @@ async function loadShareholderAGMView(agmMeetings){
    complete picture: type, date/time, status, meeting link (if live), calendar buttons, the
    signed invitation, and every supporting document — each offered as either VIEW (opens in
    a new tab, no forced download) or DOWNLOAD (saves the file), never just one or the other. */
+/* نتائج الجمعية ومحضرها للمساهم — إفصاح لا يظهر إلا بعد توقيع المحضر بالكامل، حتى لا يرى
+   المساهم أرقامًا قد تتغير قبل اعتماد المحضر. الاحتساب هنا يستخدم نفس قاعدة الأغلبية
+   المستخدمة في المحضر الرسمي (agmEvaluateTopic) فلا تختلف النتيجة بين الشاشتين. */
+async function shareholderAGMResultsHTML(m){
+  let res = null;
+  try{
+    const { data, error } = await sb.rpc("get_agm_results", { p_meeting_id: m.id });
+    if(error) return "";
+    res = data;
+  }catch(e){ return ""; }
+  if(!res || !res.exists) return "";
+  if(!res.fully_signed){
+    return `<div class="sh-docs-label"><span class="ico-i ico-scroll"></span>محضر الجمعية ونتائجها</div>
+      <div style="background:var(--offwhite);border-radius:10px;padding:10px 12px;margin-bottom:16px;font-size:11.5px;color:var(--gray3)">
+        المحضر قيد التوقيع (${res.signed_count||0}/${res.signers_total||"?"}) — تُعرض النتائج بعد اكتمال توقيعه.
+      </div>`;
+  }
+  const topics = res.topics || [];
+  const rows = topics.map((t, i) => {
+    const yes = Number(t.yes_shares)||0, no = Number(t.no_shares)||0, ab = Number(t.abs_shares)||0;
+    const voted = yes + no + ab;
+    const rep = Math.max(Number(res.attendee_shares)||0, voted) || 0;
+    const ev = agmEvaluateTopic(res.agm_type, t.topic_text, yes, rep);
+    const pc = (x) => rep > 0 ? Math.round(x / rep * 100) : 0;
+    return `<tr>
+      <td style="text-align:center">${i+1}</td>
+      <td>${orgEsc(t.topic_text||"")}</td>
+      <td style="text-align:center;color:var(--green);font-weight:800">${pc(yes)}%</td>
+      <td style="text-align:center;color:var(--red);font-weight:800">${pc(no)}%</td>
+      <td style="text-align:center;color:var(--gray3);font-weight:800">${Math.max(0, 100 - pc(yes) - pc(no))}%</td>
+      <td style="text-align:center;font-weight:800;color:${ev.passed ? "var(--green)" : "var(--red)"}">${ev.passed ? "تمت الموافقة" : "لم تتم الموافقة"}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="sh-docs-label"><span class="ico-i ico-scroll"></span>محضر الجمعية ونتائجها</div>
+    <div style="margin-bottom:10px">
+      ${res.file_url ? `<div class="sh-doc-row">
+        <div class="sh-doc-name"><span class="ico-i ico-document"></span>محضر الجمعية (موقّع)</div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <a class="btn-xs" style="background:var(--gray1);color:var(--primary);border:none;border-radius:6px;padding:5px 12px;font-size:10.5px;text-decoration:none" href="${hwkmSafeUrl(res.file_url)}" target="_blank" rel="noopener">عرض</a>
+          <a class="btn-xs" style="background:var(--gold);color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:10.5px;text-decoration:none" href="${hwkmSafeUrl(res.file_url)}" download>تحميل</a>
+        </div></div>` : ""}
+    </div>
+    ${topics.length ? `<div style="overflow-x:auto;margin-bottom:16px">
+      <table class="tbl" style="width:100%;font-size:11.5px">
+        <thead><tr><th style="text-align:center">#</th><th>البند</th><th style="text-align:center">موافق</th><th style="text-align:center">معارض</th><th style="text-align:center">ممتنع</th><th style="text-align:center">النتيجة</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div style="font-size:10.5px;color:var(--gray3);margin-top:6px">النسب محسوبة من حقوق التصويت الممثلة في الاجتماع.</div>
+    </div>` : '<div style="font-size:11.5px;color:var(--gray3);margin-bottom:16px">لا توجد بنود تصويت مسجّلة.</div>'}`;
+}
+
 async function shareholderAGMDetailHTML(m){
   const { invitationDoc, invitationFullySigned, invitationProgress, invitationUnpublished, supDocs } = await fetchShareholderAGMDocs(m.id);
+  const resultsHTML = await shareholderAGMResultsHTML(m);
 
   const todayStr = new Date().toISOString().slice(0,10);
   let statusBadge;
@@ -155,6 +207,7 @@ async function shareholderAGMDetailHTML(m){
     ${calendarHTML}
     <div class="sh-docs-label"><span class="ico-i ico-send"></span>الدعوة</div>
     <div style="margin-bottom:16px">${invitationHTML}</div>
+    ${resultsHTML}
     <div class="sh-docs-label"><span class="ico-i ico-paperclip"></span>المرفقات الداعمة</div>
     ${supHTML}
   `;

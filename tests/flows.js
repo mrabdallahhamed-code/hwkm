@@ -1505,6 +1505,50 @@ function ok(name, cond, extra) {
   ok("التحقق يسمح بتعديل الرئيس نفسه وبالبيانات الصحيحة", f41.vChairEditSelf && f41.vOk, f41);
   ok("ملف العضو يعرض العضوية والحساب والصلاحيات والإفصاح واللجان والحضور والتصويت", f41.profIdentity && f41.profAccount && f41.profDisc && f41.profCommittee && f41.profAtt, f41);
 
+  /* ───────── مسار 42: نتائج الجمعية للمساهم بعد توقيع المحضر ───────── */
+  console.log("مسار 42) نتائج الجمعية للمساهم: لا تظهر إلا بعد توقيع المحضر");
+  const f42 = await pg.evaluate(async () => {
+    window.alert = () => {};
+    __db.companies = [{ id: 1, name: "ش", total_shares: 1000 }];
+    const mt = { id: 70, company_id: 1, title: "الجمعية السنوية", meeting_type: "الجمعية العامة", agm_type: "عادية", meeting_date: "2026-03-01", method: "عن بُعد" };
+    __db.meetings = [mt];
+    agmMeetingsCache = [mt];
+    currentCompanyId = 1;
+    currentUserProfile = { email: "s@t.sa", full_name: "مساهم", is_platform_admin: false };
+    userMemberships = [{ company_id: 1, role: "مساهم" }];
+    __fakeUser = { email: "s@t.sa" };
+    window.__rpc = window.__rpc || {};
+    __rpc.get_agm_invitation = async () => ({ data: null, error: null });
+    __rpc.get_agm_supporting_docs = async () => ({ data: [], error: null });
+    const r = {};
+
+    // 1) لا يوجد محضر بعد
+    __rpc.get_agm_results = async () => ({ data: { exists: false }, error: null });
+    r.noneHidden = !/محضر الجمعية ونتائجها/.test(await shareholderAGMDetailHTML(mt));
+
+    // 2) المحضر قيد التوقيع: لا نتائج ولا ملف
+    __rpc.get_agm_results = async () => ({ data: { exists: true, fully_signed: false, signed_count: 1, signers_total: 2 }, error: null });
+    const pending = await shareholderAGMDetailHTML(mt);
+    r.pendingNoResults = /قيد التوقيع/.test(pending) && !/تمت الموافقة/.test(pending) && !/minutes\.pdf/.test(pending);
+
+    // 3) بعد اكتمال التوقيع: الملف + نتائج كل بند
+    __rpc.get_agm_results = async () => ({ data: {
+      exists: true, fully_signed: true, signed_count: 2, signers_total: 2,
+      file_url: "https://x/minutes.pdf", agm_type: "عادية", attendee_shares: 800,
+      topics: [
+        { topic_text: "اعتماد القوائم المالية", yes_shares: 600, no_shares: 200, abs_shares: 0 },
+        { topic_text: "توزيع أرباح", yes_shares: 300, no_shares: 500, abs_shares: 0 }
+      ] }, error: null });
+    const done = await shareholderAGMDetailHTML(mt);
+    r.fileShown = /minutes\.pdf/.test(done);
+    r.topic1 = /اعتماد القوائم المالية/.test(done) && /75%/.test(done);
+    r.passFail = (done.match(/تمت الموافقة/g) || []).length >= 1 && /لم تتم الموافقة/.test(done);
+    return r;
+  });
+  ok("لا يظهر للمساهم شيء قبل وجود محضر", f42.noneHidden, f42);
+  ok("أثناء توقيع المحضر: لا تُعرض النتائج ولا ملف المحضر", f42.pendingNoResults, f42);
+  ok("بعد اكتمال التوقيع: يظهر المحضر الموقّع ونتائج كل بند بنسبها", f42.fileShown && f42.topic1 && f42.passFail, f42);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
