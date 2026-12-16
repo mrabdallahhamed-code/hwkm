@@ -57,6 +57,7 @@ async function loadMeetingPlans(){
       <div class="plan-badge">${converted ? "✅ تحوّل لاجتماع" : "مخطط له"}</div>
       <div class="plan-title">${planItemLabel(it.seq_number)}${it.title ? " — " + orgEsc(it.title) : ""}</div>
       <div class="plan-period"><span class="ico-i ico-calendar"></span>${orgEsc(it.expected_date || it.planned_period || "— لم يُحدَّد بعد")}</div>
+      ${(!it.title && !it.tentative_agenda && !converted) ? `<button class="plan-edit" style="width:100%;margin:6px 0;font-size:11px" onclick="openEditPlanItemModal(${it.id})">＋ أضف عنوان الاجتماع والتاريخ المتوقع والبنود</button>` : ""}
       ${it.tentative_agenda ? `<ul style="margin:6px 18px 0;font-size:11.5px;color:var(--dark);text-align:right">${String(it.tentative_agenda).split("\n").filter(x=>x.trim()).map(x=>"<li>"+orgEsc(x)+"</li>").join("")}</ul>` : ""}
       <div class="plan-type">${orgEsc(currentMeetingPlan.frequency)} · ${orgEsc(currentMeetingPlan.year||"")}</div>
       <div class="plan-actions">
