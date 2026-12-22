@@ -67,6 +67,22 @@ const OFFICIAL_DOC_TYPES = {
       b.wrapAndDraw("أولاً: الحضور", { font: f(12.5,true) });
       b.spacer(4);
       members.forEach((x,i) => b.wrapAndDraw(`${i+1}. ${x.name}${x.position ? " — " + x.position : ""} : ${stOf[x.id] || "لم يُسجَّل"}`, { font: f(11), lineHeight: 19*b.scale }));
+      {
+        const total = members.length, present = members.filter(x => stOf[x.id] === "حاضر").length;
+        const recorded = members.some(x => stOf[x.id]);
+        b.spacer(6);
+        if(!recorded || !total){
+          b.wrapAndDraw("النصاب: لم يُسجَّل حضور الأعضاء بعد، ويجب تسجيله لإثبات صحة انعقاد الاجتماع.", { font: f(11,true), lineHeight: 19*b.scale, color:"#B7791F" });
+        } else if(m.committee_id){
+          b.wrapAndDraw(`النصاب: حضر ${present} من ${total} عضوًا، ويُراعى النصاب المحدد في ميثاق اللجنة.`, { font: f(11), lineHeight: 19*b.scale });
+        } else {
+          const need = Math.max(3, Math.ceil(total / 2));
+          const pct = Math.round(present / total * 100);
+          const ok = present >= need;
+          b.wrapAndDraw(`النصاب: حضر ${present} من ${total} عضوًا (${pct}%)، والنصاب اللازم لصحة اجتماع مجلس الإدارة حضور نصف الأعضاء على الأقل بما لا يقل عن ثلاثة (أي ${need} أعضاء) ما لم ينص النظام الأساس للشركة على نصاب أعلى.`, { font: f(11), lineHeight: 19*b.scale });
+          b.wrapAndDraw(ok ? "وعليه فقد انعقد الاجتماع بنصاب صحيح." : "وعليه لم يكتمل النصاب النظامي، ولا تُعدّ قرارات هذا الاجتماع صحيحة ما لم يُعَد انعقاده بنصاب كامل.", { font: f(11,true), lineHeight: 20*b.scale, color: ok ? "#1E8E4E" : "#C0392B" });
+        }
+      }
       b.spacer(10);
       b.wrapAndDraw("ثانياً: جدول الأعمال", { font: f(12.5,true) });
       b.spacer(4);
