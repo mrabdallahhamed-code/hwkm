@@ -482,6 +482,21 @@ async function regenerateOfficialDoc(signingDocId){
     return file_url;
   }
 
+  if(doc.doc_type === "نموذج هيئة ووزارة"){
+    const snap = doc.signature_slots && doc.signature_slots.cma;
+    if(!snap) return null;
+    const { data: sigs } = await sb.from("official_doc_signatures").select("*").eq("document_id", signingDocId);
+    const signaturesMap = {};
+    (sigs||[]).forEach(x => { signaturesMap[x.role] = { name: x.signer_name, image: x.signature_image }; });
+    const roles = doc.signer_roles || [];
+    const b = await cmaBuildPdf(snap, signaturesMap, roles.map(r => r.role), roles);
+    const blob = new Blob([await b.toPDFBytes()], { type: "application/pdf" });
+    const file_url = await uploadBlobToStorage(blob, "official-documents", "cma-form-" + snap.id + "-" + Date.now() + ".pdf");
+    if(!file_url) return null;
+    await sb.from("signing_documents").update({ file_url }).eq("id", signingDocId);
+    return file_url;
+  }
+
   if(!OFFICIAL_DOC_TYPES[doc.doc_type] || !doc.related_meeting_id) return null;
   const config = OFFICIAL_DOC_TYPES[doc.doc_type];
   const roleNames = {};

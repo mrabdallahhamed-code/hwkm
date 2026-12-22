@@ -135,7 +135,7 @@ const CMA_FORMS = {
     ref: "نظام الشركات والنظام الأساسي — استقالة عضو مجلس الإدارة أو اللجنة",
     fields: [
       { k: "resign_from", label: "الاستقالة من", type: "select", opts: ["عضوية المجلس", "عضوية لجنة", "المجلس واللجان"], req: true },
-      { k: "committee", label: "اسم اللجنة (إن وُجدت)", type: "text" },
+      { k: "committee", label: "اللجنة", type: "select", opts: [], showIf: ["resign_from", "عضوية لجنة"] },
       { k: "effective", label: "تاريخ سريان الاستقالة", type: "date", req: true },
       { k: "reason", label: "سبب الاستقالة", type: "textarea", req: true },
       { k: "handover", label: "ما يلزم تسليمه أو استكماله قبل المغادرة", type: "textarea" },
@@ -245,6 +245,10 @@ function cmaValidate(type, d){
   if(type === "إقرار صفة العضوية"){
     CMA_INDEP_OBSTACLES.forEach((_, i) => { if(d["ob" + (i + 1)] === "نعم" && !d["ob" + (i + 1) + "_d"]) errs.push("اكتب تفاصيل البند " + (i + 1)); });
   }
+  if(type === "طلب استقالة"){
+    if(d.resign_from === "عضوية لجنة" && !d.committee) errs.push("اختر اللجنة");
+    if(d.effective && d.effective < new Date().toISOString().slice(0, 10)) errs.push("تاريخ سريان الاستقالة يجب ألا يسبق تاريخ اليوم");
+  }
   if(type === "إفصاح عمل منافس" && d.license === "حاصل على ترخيص ساري" && !d.license_date) errs.push("تاريخ قرار الجمعية العامة");
   return errs;
 }
@@ -255,7 +259,12 @@ async function openCmaForm(type, rowId){
   let row = rowId ? (cmaRowsCache.find(r => r.id === rowId) || null) : null;
   if(rowId && !row){ const { data } = await sb.from("cma_forms").select("*").eq("id", rowId).limit(1); row = (data || [])[0] || null; }
   const def = CMA_FORMS[type];
-  const data = row ? (row.data || {}) : {};
+  let data = row ? (row.data || {}) : {};
+  if(type === "طلب استقالة"){
+    const f = def.fields.find(x => x.k === "committee");
+    f.opts = (typeof committeesCache !== "undefined" ? committeesCache : []).map(c => c.committee_name).filter(Boolean);
+    if(!row && cmaCtx && cmaCtx.committee) data = { resign_from: "عضوية لجنة", committee: cmaCtx.committee.name };
+  }
   const isRev = cmaIsReviewer();
   const locked = !!row && !isRev && !["مسودة", "مطلوب استكمال"].includes(row.status);
   cmaCtx = { subject, type, row, fromCommittee: cmaCtx ? cmaCtx.fromCommittee : false, committee: cmaCtx ? cmaCtx.committee : null, locked };
@@ -299,9 +308,78 @@ async function saveCmaForm(submit){
   else { res = await sb.from("cma_forms").insert(payload).select().single(); }
   if(res.error){ uiToast("تعذّر الحفظ: " + res.error.message); return; }
   closeM("m-cma-form");
-  uiToast(submit ? "تم إرسال النموذج." : "تم حفظ المسودة.");
+  let signMsg = "";
+  if(submit && res.data){
+    try{ signMsg = await cmaCreateSigningDoc(res.data, subject, d); }catch(e){ signMsg = " (تعذّر إنشاء مستند التوقيع: " + e.message + ")"; }
+  }
+  uiToast((submit ? "تم إرسال النموذج." : "تم حفظ المسودة.") + signMsg);
   if(type === "إقرار صفة العضوية" && submit) cmaOfferIndependenceSync(subject, d);
   cmaAfterChange();
+}
+/* ── التوجيه (للاستقالة) والتوقيع الإلكتروني ── */
+async function cmaRoute(subject, d){
+  const { data: bms } = await sb.from("board_members").select("id,name,position_level,status,term_end").eq("company_id", currentCompanyId);
+  const chair = (bms || []).find(x => x.position_level === "رئيس" && (typeof memberIsActive === "function" ? memberIsActive(x) : true));
+  const subjIsChair = !!(chair && subject.memberId && chair.id === subject.memberId);
+  const cm = d.resign_from === "عضوية لجنة" ? (typeof committeesCache !== "undefined" ? committeesCache : []).find(c => c.committee_name === d.committee) : null;
+  const sameName = (a, b) => { const x = normArName(a), y = normArName(b); return !!x && x === y; };
+  if(cm){
+    const chName = cm.chairman_name || "";
+    if(chName && !sameName(chName, subject.name)) return { to: "رئيس لجنة " + cm.committee_name + " (" + chName + ")", recipient: { role: "المستلم — رئيس اللجنة", name: chName } };
+    return { to: "أعضاء لجنة " + cm.committee_name + " وأمين السر", recipient: null };
+  }
+  if(subjIsChair || !chair) return { to: "أعضاء مجلس الإدارة وأمين السر", recipient: null };
+  return { to: "رئيس مجلس الإدارة (" + chair.name + ")", recipient: { role: "المستلم — رئيس المجلس", name: chair.name } };
+}
+async function cmaCreateSigningDoc(row, subject, d){
+  if(!subject.email) return " — العضو بلا حساب مرتبط، لذا لم يُنشأ مستند توقيع إلكتروني؛ اطبع النموذج ووقّعه ورقيًا.";
+  const type = row.form_type;
+  const route = type === "طلب استقالة" ? await cmaRoute(subject, d) : null;
+  const roles = [{ role: "مقدّم الطلب", name: subject.name }];
+  if(route && route.recipient) roles.push(route.recipient);
+  const snap = { cma: { id: row.id, form_type: type, subject_name: subject.name, data: d, submitted_on: new Date().toISOString().slice(0, 10), to: route ? route.to : null } };
+  const bytes = await (await cmaBuildPdf(snap.cma, {}, roles.map(r => r.role), roles)).toPDFBytes();
+  const file_url = await uploadBlobToStorage(new Blob([bytes], { type: "application/pdf" }), "official-documents", "cma-form-" + row.id + "-" + Date.now() + ".pdf");
+  if(!file_url) throw new Error("فشل رفع الملف");
+  const { data: sd, error } = await sb.from("signing_documents").insert([{
+    company_id: currentCompanyId, document_name: CMA_FORMS[type].title + " — " + subject.name, doc_type: "نموذج هيئة ووزارة",
+    file_url, signers_total: roles.length, signer_roles: roles, signature_slots: snap
+  }]).select().single();
+  if(error) throw error;
+  await sb.from("cma_forms").update({ signing_document_id: sd.id }).eq("id", row.id);
+  return " أُنشئ مستند التوقيع" + (route ? " ووُجّه إلى: " + route.to : "") + "؛ يوقّعه العضو من «التوقيع الإلكتروني».";
+}
+async function cmaBuildPdf(c, signaturesMap, orderedRoles, roles){
+  const def = CMA_FORMS[c.form_type], d = c.data || {};
+  const b = await CanvasPDFBuilder.create(currentCompanyId);
+  const { data: co } = await sb.from("companies").select("name").eq("id", currentCompanyId).single();
+  const F = (n, bold) => (bold ? "bold " : "") + (n * b.scale) + "px Tajawal, Arial";
+  b.wrapAndDraw(def.title, { align: "center", font: F(16, 1), color: "#1A3A6B" });
+  b.spacer(14);
+  b.wrapAndDraw("الشركة: " + (co && co.name || ""), { font: F(11), lineHeight: 20 * b.scale });
+  b.wrapAndDraw("اسم مقدّم الطلب: " + (c.subject_name || ""), { font: F(11), lineHeight: 20 * b.scale });
+  b.wrapAndDraw("تاريخ تقديم الطلب: " + (c.submitted_on || ""), { font: F(11), lineHeight: 20 * b.scale });
+  if(c.to) b.wrapAndDraw("الجهة الموجّه إليها: " + c.to, { font: F(11, 1), lineHeight: 20 * b.scale, color: "#0D2447" });
+  if(c.form_type === "طلب استقالة" && d.effective) b.wrapAndDraw("تاريخ سريان الاستقالة: " + d.effective, { font: F(11, 1), lineHeight: 20 * b.scale, color: "#0D2447" });
+  if(d.committee_name) b.wrapAndDraw("في إطار لجنة: " + d.committee_name, { font: F(11), lineHeight: 20 * b.scale });
+  b.wrapAndDraw("المرجع: " + def.ref, { font: F(9.5), lineHeight: 17 * b.scale, color: "#5B6572" });
+  b.spacer(10);
+  def.fields.filter(f => f.type !== "info" && d[f.k] !== undefined && d[f.k] !== "" && d[f.k] !== false).forEach(f => {
+    b.wrapAndDraw(f.label.replace(/^\d+\.\s*/, "") + ": " + (f.type === "check" ? "أُقر ✔" : d[f.k]), { font: F(10.5), lineHeight: 19 * b.scale });
+  });
+  b.spacer(8);
+  b.wrapAndDraw("نموذج داخلي من منصة حوكم على نمط النماذج الرسمية، ولا يغني عن النموذج الرسمي عند رفعه على نظام الهيئة أو الجهة المختصة.", { font: F(9), lineHeight: 16 * b.scale, color: "#6b655a" });
+  if(orderedRoles && orderedRoles.length){
+    b.spacer(26);
+    await b.preloadSignatures(signaturesMap);
+    orderedRoles.forEach(role => {
+      b.ensureSpace(65 * b.scale);
+      const r = (roles || []).find(x => x.role === role);
+      b.drawSigSlot(role, r ? r.name : "", b.W / 2, b.y, signaturesMap);
+      b.spacer(70);
+    });
+  }
+  return b;
 }
 /* بعد إرسال إقرار الصفة: نعرض على المراجع مواءمة صفة العضو في سجل الأعضاء (لا نغيّرها تلقائيًا) */
 function cmaOfferIndependenceSync(subject, d){
@@ -342,7 +420,7 @@ function cmaPrint(){
   w.document.open();
   w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${orgEsc(def.title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:34px;color:#1b2430;line-height:1.8}h1{font-size:20px;text-align:center;margin:0 0 4px}.s{text-align:center;color:#5B6572;font-size:12px;margin-bottom:18px}table{border-collapse:collapse;width:100%;font-size:13px}.sig{display:flex;gap:40px;margin-top:40px;font-size:13px}.sig div{flex:1;border-top:1px solid #444;padding-top:6px;text-align:center}.n{font-size:11px;color:#6b655a;margin-top:18px}</style></head><body>
     <h1>${orgEsc(def.title)}</h1><div class="s">${orgEsc(company)} — ${orgEsc(def.ref)}</div>
-    <table><tr><td style="width:55%;padding:7px 9px;border:1px solid #d9d4c7;background:#faf8f3">اسم العضو</td><td style="padding:7px 9px;border:1px solid #d9d4c7">${orgEsc(subject.name || "")}</td></tr>${rows}</table>
+    ${type === "طلب استقالة" ? `<div class="s">تاريخ الطباعة: ${new Date().toISOString().slice(0,10)}</div>` : ""}<table><tr><td style="width:55%;padding:7px 9px;border:1px solid #d9d4c7;background:#faf8f3">اسم العضو</td><td style="padding:7px 9px;border:1px solid #d9d4c7">${orgEsc(subject.name || "")}</td></tr>${rows}</table>
     <div class="sig"><div>التوقيع</div><div>التاريخ</div></div>
     <div class="n">نموذج داخلي من منصة حوكم على نمط النماذج الرسمية، ولا يغني عن النموذج الرسمي عند رفعه على نظام الهيئة أو الجهة المختصة.</div>
     <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
