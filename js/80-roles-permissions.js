@@ -36,8 +36,8 @@ function hwkmStaffLabel(){ return hwkmIsPlatformAdmin() ? "إدارة حوكم" 
 
 /* ══════════ عرض كدور (معاينة) — لمالك المنصة في الشركة التجريبية فقط ══════════
    يتيح استعراض المنصة بعيون كل دور (رئيس مجلس، سكرتير، عضو، مساهم، موظف...) دون إنشاء
-   حسابات حقيقية. معاينة واجهة فقط: لا تمنح صلاحية ولا تُنقص واحدة في قاعدة البيانات، ويُجبر
-   الوضع على «عرض فقط» طوال المعاينة حتى لا يُنفَّذ أي إجراء باسم غير صاحبه. */
+   حسابات حقيقية. معاينة واجهة: لا تمنح صلاحية ولا تُنقص واحدة في قاعدة البيانات. تُطبَّق صلاحية الدور المختار كما
+   هي (تعديل أو عرض فقط) وفي الشركة التجريبية فقط. */
 const ROLE_PREVIEW_COMPANY_ID = 2;
 const ROLE_PREVIEW_ROLES = ['مدير النظام','رئيس مجلس','سكرتير المجلس','عضو مجلس','رئيس لجنة المراجعة','عضو لجنة المراجعة','رئيس لجنة الترشيحات','عضو لجنة الترشيحات','مساهم','موظف'];
 let rolePreviewRole = null;
@@ -59,9 +59,9 @@ function renderRolePreviewBar(){
     .concat(ROLE_PREVIEW_ROLES.map(x => `<option value="${x}"${x === rolePreviewRole ? " selected" : ""}>${x}</option>`));
   bar.style.cssText = `display:flex;align-items:center;gap:6px;background:${rolePreviewRole ? "#0F2138" : "transparent"};border:1.5px solid ${rolePreviewRole ? "#0F2138" : "var(--gray1)"};border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;color:${rolePreviewRole ? "#fff" : "var(--dark)"}`;
   bar.innerHTML = `<span style="color:${rolePreviewRole ? "#E3C77A" : "var(--gray3)"};white-space:nowrap">عرض كدور</span>
-    <select onchange="setRolePreview(this.value)" title="استعرض المنصة بعيون أي دور — معاينة عرض فقط"
+    <select onchange="setRolePreview(this.value)" title="استعرض المنصة بعيون أي دور — تُطبَّق صلاحية الدور كما هي"
       style="font-family:inherit;font-size:11px;padding:4px 6px;border-radius:6px;border:1px solid var(--gray1);background:#fff;color:var(--dark);max-width:150px">${opts.join("")}</select>
-    ${rolePreviewRole ? `<span style="background:#E3C77A;color:#0F2138;border-radius:20px;padding:1px 8px;white-space:nowrap">عرض فقط</span>
+    ${rolePreviewRole ? `<span style="background:#E3C77A;color:#0F2138;border-radius:20px;padding:1px 8px;white-space:nowrap">معاينة الدور</span>
       <button onclick="setRolePreview('')" title="إنهاء المعاينة" style="background:none;border:1px solid #fff;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;font-family:inherit">إنهاء</button>` : ""}`;
 }
 

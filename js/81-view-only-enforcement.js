@@ -88,8 +88,8 @@ function restrictMutatingButtons(){
   if(pageOverride === 'edit') restricted = false;
   else if(pageOverride === 'view') restricted = true;
   else restricted = FULL_ACCESS_ROLES.indexOf(getCurrentRole()) === -1 && getCurrentRole() !== 'مساهم';
-  // أثناء معاينة الدور: عرض فقط دائمًا، فالمعاينة لإظهار الشاشات لا لتنفيذ إجراء باسم غير صاحبه
-  if(typeof rolePreviewActive === "function" && rolePreviewActive()) restricted = true;
+  // أثناء معاينة الدور (في الشركة التجريبية فقط): تُطبَّق صلاحية الدور المختار كما هي، فيعدّل المالك
+  // حيث يعدّل صاحب الدور ويرى «عرض فقط» حيث يكون الدور للعرض — لتجربة التعديلات دون دخول شركة حقيقية
   // Reset first (in case role changed to a full-access one after a prior restriction pass)
   document.querySelectorAll('[data-role-hidden="1"]').forEach(el=>{
     el.style.display = '';

@@ -1618,6 +1618,13 @@ function ok(name, cond, extra) {
     await setRolePreview("مساهم"); await settle();
     r.previewRole = getCurrentRole() === "مساهم" && rolePreviewActive() === true;
     r.barShown = !!document.getElementById("rolePreviewBar") && /معاينة/.test(document.getElementById("rolePreviewBar").innerText);
+    // المعاينة لا تُجبر «عرض فقط»: دور بصلاحية كاملة يرى أزرار التعديل، والمساهم لا يراها
+    document.body.insertAdjacentHTML("beforeend", '<button id="__pv" onclick="deleteMeeting(1)">x</button>');
+    await setRolePreview("عضو مجلس"); restrictMutatingButtons();
+    r.pvShareholderHidden = document.getElementById("__pv").style.display === "none";
+    await setRolePreview("مدير النظام"); restrictMutatingButtons();
+    r.pvAdminEditable = document.getElementById("__pv").style.display !== "none";
+    document.getElementById("__pv").remove();
     await setRolePreview(""); await settle();
     r.previewEnded = getCurrentRole() === "مدير النظام" && rolePreviewActive() === false;
     // مستخدم عادي لا تظهر له المعاينة إطلاقًا
@@ -1629,7 +1636,7 @@ function ok(name, cond, extra) {
   ok("التقرير السنوي: سنة واحدة فقط وبإحصاءات الإنجاز", f43.annYear && f43.annStats, f43);
   ok("التقرير السنوي: خانة توقيع لكل عضو نشط وأمين السر دون المنتهية عضويته", f43.annSigners, f43);
   ok("خطة سنوية مستقلة لكل لجنة لا تختلط بخطة المجلس", f43.scopeSelector && f43.committeeEmpty && f43.twoPlans && f43.backToBoard, f43);
-  ok("عرض كدور: للمالك في الشركة التجريبية فقط", f43.shownDemo && f43.hiddenOtherCompany && f43.notForUsers, f43);
+  ok("عرض كدور: للمالك في الشركة التجريبية فقط", f43.shownDemo && f43.hiddenOtherCompany && f43.notForUsers && f43.pvShareholderHidden && f43.pvAdminEditable, f43);
   ok("عرض كدور: يبدّل الدور ثم يعود، ويظهر شريط المعاينة", f43.ownerRole && f43.previewRole && f43.barShown && f43.previewEnded, f43);
 
   /* الشريط يعيش في الشريط العلوي لا أسفل الشاشة، ولا يزاحم زر الجولة الإرشادية */
