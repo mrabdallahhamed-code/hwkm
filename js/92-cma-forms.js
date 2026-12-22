@@ -282,7 +282,7 @@ async function openCmaForm(type, rowId){
     <button class="btn btn-ghost" style="color:var(--red)" onclick="cmaReview('مرفوض')">رفض</button>
     <button class="btn btn-gold" onclick="cmaReview('معتمد')">اعتماد</button>` : "";
   document.getElementById("cmaf-foot").innerHTML = `<button class="btn btn-ghost" onclick="closeM('m-cma-form')">إغلاق</button>
-    ${row ? '<button class="btn btn-ghost" onclick="cmaPrint()">طباعة / PDF</button>' : ""}
+    ${row ? '<button class="btn btn-ghost" onclick="cmaPrint()">عرض الخطاب / PDF</button>' : ""}
     ${row && row.status === "مرسل" && !row.signing_document_id ? '<button class="btn btn-ghost" onclick="cmaMakeSigningDoc()">إنشاء مستند التوقيع</button>' : ""}
     ${canEditNow ? '<button class="btn btn-ghost" onclick="saveCmaForm(false)">حفظ كمسودة</button><button class="btn btn-gold" onclick="saveCmaForm(true)">' + (cmaIsSelf(subject) ? "إرسال" : "حفظ وإرسال") + '</button>' : ""}
     ${rev}`;
@@ -452,24 +452,22 @@ async function cmaMakeSigningDoc(){
     closeM("m-cma-form"); uiToast("تم." + msg); cmaAfterChange();
   }catch(e){ uiToast("تعذّر الإنشاء: " + e.message); }
 }
-function cmaPrint(){
+async function cmaPrint(){
   if(!cmaCtx) return;
-  const { subject, type } = cmaCtx;
-  const def = CMA_FORMS[type];
-  const d = cmaCtx.locked || !document.getElementById("cmaf-body") ? (cmaCtx.row ? cmaCtx.row.data : {}) : cmaCollect(type);
-  const company = document.getElementById("reportCompanyName1")?.textContent || "";
-  const rows = def.fields.filter(f => f.type !== "info" && d[f.k] !== undefined && d[f.k] !== "" && !(f.type === "yn" && f.k.endsWith("_d")))
-    .map(f => `<tr><td style="width:55%;padding:7px 9px;border:1px solid #d9d4c7;background:#faf8f3">${orgEsc(f.label)}</td><td style="padding:7px 9px;border:1px solid #d9d4c7">${f.type === "check" ? (d[f.k] ? "أُقر ✔" : "—") : orgEsc(d[f.k])}</td></tr>`).join("");
-  const w = typeof openPrintWindow === "function" ? openPrintWindow() : window.open("", "_blank");
-  if(!w){ uiToast("تعذّر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة."); return; }
-  w.document.open();
-  w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${orgEsc(def.title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:34px;color:#1b2430;line-height:1.8}h1{font-size:20px;text-align:center;margin:0 0 4px}.s{text-align:center;color:#5B6572;font-size:12px;margin-bottom:18px}table{border-collapse:collapse;width:100%;font-size:13px}.sig{display:flex;gap:40px;margin-top:40px;font-size:13px}.sig div{flex:1;border-top:1px solid #444;padding-top:6px;text-align:center}.n{font-size:11px;color:#6b655a;margin-top:18px}</style></head><body>
-    <h1>${orgEsc(def.title)}</h1><div class="s">${orgEsc(company)} — ${orgEsc(def.ref)}</div>
-    ${type === "طلب استقالة" ? `<div class="s">تاريخ الطباعة: ${new Date().toISOString().slice(0,10)}</div>` : ""}<table><tr><td style="width:55%;padding:7px 9px;border:1px solid #d9d4c7;background:#faf8f3">اسم العضو</td><td style="padding:7px 9px;border:1px solid #d9d4c7">${orgEsc(subject.name || "")}</td></tr>${rows}</table>
-    <div class="sig"><div>التوقيع</div><div>التاريخ</div></div>
-    <div class="n">نموذج داخلي من منصة حوكم على نمط النماذج الرسمية، ولا يغني عن النموذج الرسمي عند رفعه على نظام الهيئة أو الجهة المختصة.</div>
-    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
-  w.document.close();
+  const { subject, type, row } = cmaCtx;
+  const w = window.open("", "_blank");
+  try{
+    if(row && row.signing_document_id){
+      const { data: sd } = await sb.from("signing_documents").select("file_url").eq("id", row.signing_document_id).single();
+      if(sd && sd.file_url){ if(w) w.location.href = sd.file_url; else window.open(sd.file_url, "_blank"); return; }
+    }
+    const d = (cmaCtx.locked && row) ? (row.data || {}) : cmaCollect(type);
+    const route = type === "طلب استقالة" ? await cmaRoute(subject, d) : null;
+    const snap = { form_type: type, subject_name: subject.name, data: d, submitted_on: new Date().toISOString().slice(0, 10), to: route ? route.to : null };
+    const b = await cmaBuildPdf(snap, {}, ["مقدّم الطلب"], [{ role: "مقدّم الطلب", name: subject.name }]);
+    const url = URL.createObjectURL(new Blob([await b.toPDFBytes()], { type: "application/pdf" }));
+    if(w) w.location.href = url; else window.open(url, "_blank");
+  }catch(e){ if(w) w.close(); uiToast("تعذّر فتح الملف: " + e.message); }
 }
 
 /* ── شاشة اللجان: نظرة جامعة على نماذج أعضاء اللجنة ── */
