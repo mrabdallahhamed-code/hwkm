@@ -360,6 +360,8 @@ async function openMemberProfile(memberId){
         : `<div class="mp-empty">${m.claimed_by_email ? "لم يعبّئ نموذج الإفصاح بعد." : "يلزم ربط حساب أولًا حتى يعبّئ العضو إفصاحه."}</div>`}
     </div>
 
+    <div id="mp-cma"></div>
+
     <div class="mp-sec"><h4>اللجان</h4>
       ${(links.data || []).length
         ? (links.data || []).map(l => `<div class="mp-row"><span>${orgEsc(cName[l.committee_id] || "لجنة")}</span><b>${l.term_start || l.term_end ? orgEsc((l.term_start || "—") + " ← " + (l.term_end || "—")) : "بدون مدة محددة"}</b></div>`).join("")
@@ -381,6 +383,7 @@ async function openMemberProfile(memberId){
         <div><b>${vConf}</b><span>تعارض مصالح</span></div>
       </div>
     </div>`;
+  if(typeof cmaRenderProfileSection === "function") cmaRenderProfileSection(m);
 }
 
 /* Linking a formal board_members row to an actual login (claimed_by_email) is what makes

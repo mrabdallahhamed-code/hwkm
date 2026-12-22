@@ -100,7 +100,8 @@ async function loadCommittees(){
         ${expiredBy[c.id] ? `<div style="font-size:11.5px;color:var(--red);font-weight:800;margin-bottom:6px">⚠️ انتهت مدة ${expiredBy[c.id]} من الأعضاء</div>` : ""}
         ${soonBy[c.id] ? `<div style="font-size:11.5px;color:var(--orange);font-weight:800;margin-bottom:6px">⏳ تنتهي خلال 90 يومًا مدة ${soonBy[c.id]} من الأعضاء</div>` : ""}
         ${c.scope ? `<div style="font-size:11.5px;color:var(--gray3);background:var(--offwhite);border-radius:8px;padding:8px;margin-bottom:8px">${orgEsc(c.scope)}</div>` : ""}
-        <button class="btn-xs" style="width:100%;margin-top:auto;background:${hasCharter?'#E8F8EF':'var(--offwhite)'};color:${hasCharter?'var(--green)':'var(--dark)'};border:1px solid ${hasCharter?'transparent':'var(--gray1)'};border-radius:6px;padding:6px;font-size:11px;cursor:pointer" onclick="openCharterModal(${c.id})"><span class="ico-i ico-scroll"></span>${hasCharter?'عرض/تعديل الميثاق ✅':'إعداد ميثاق اللجنة'}</button>
+        <button class="btn-xs" style="width:100%;margin-top:auto;background:var(--offwhite);color:var(--dark);border:1px solid var(--gray1);border-radius:6px;padding:6px;font-size:11px;cursor:pointer" onclick="openCommitteeForms(${c.id})"><span class="ico-i ico-clipboard"></span>نماذج الأعضاء (ترشح، استقلال، مصلحة، منافسة)</button>
+        <button class="btn-xs" style="width:100%;margin-top:6px;background:${hasCharter?'#E8F8EF':'var(--offwhite)'};color:${hasCharter?'var(--green)':'var(--dark)'};border:1px solid ${hasCharter?'transparent':'var(--gray1)'};border-radius:6px;padding:6px;font-size:11px;cursor:pointer" onclick="openCharterModal(${c.id})"><span class="ico-i ico-scroll"></span>${hasCharter?'عرض/تعديل الميثاق ✅':'إعداد ميثاق اللجنة'}</button>
       </div>
     </div>`;
   }).join("");
