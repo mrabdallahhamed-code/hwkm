@@ -283,6 +283,7 @@ async function openCmaForm(type, rowId){
     <button class="btn btn-gold" onclick="cmaReview('معتمد')">اعتماد</button>` : "";
   document.getElementById("cmaf-foot").innerHTML = `<button class="btn btn-ghost" onclick="closeM('m-cma-form')">إغلاق</button>
     ${row ? '<button class="btn btn-ghost" onclick="cmaPrint()">طباعة / PDF</button>' : ""}
+    ${row && row.status === "مرسل" && !row.signing_document_id ? '<button class="btn btn-ghost" onclick="cmaMakeSigningDoc()">إنشاء مستند التوقيع</button>' : ""}
     ${canEditNow ? '<button class="btn btn-ghost" onclick="saveCmaForm(false)">حفظ كمسودة</button><button class="btn btn-gold" onclick="saveCmaForm(true)">' + (cmaIsSelf(subject) ? "إرسال" : "حفظ وإرسال") + '</button>' : ""}
     ${rev}`;
   openM("m-cma-form");
@@ -407,6 +408,13 @@ function cmaAfterChange(){
   }
 }
 
+async function cmaMakeSigningDoc(){
+  if(!cmaCtx || !cmaCtx.row) return;
+  try{
+    const msg = await cmaCreateSigningDoc(cmaCtx.row, cmaCtx.subject, cmaCtx.row.data || {});
+    closeM("m-cma-form"); uiToast("تم." + msg); cmaAfterChange();
+  }catch(e){ uiToast("تعذّر الإنشاء: " + e.message); }
+}
 function cmaPrint(){
   if(!cmaCtx) return;
   const { subject, type } = cmaCtx;
