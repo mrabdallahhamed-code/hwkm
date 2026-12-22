@@ -327,9 +327,10 @@ async function cmaRoute(subject, d){
   if(cm){
     const chName = cm.chairman_name || "";
     if(chName && !sameName(chName, subject.name)) return { to: "رئيس لجنة " + cm.committee_name + " (" + chName + ")", recipient: { role: "المستلم — رئيس اللجنة", name: chName } };
-    return { to: "أعضاء لجنة " + cm.committee_name + " وأمين السر", recipient: null };
+    return { to: chName && sameName(chName, subject.name) ? "أعضاء لجنة " + cm.committee_name + " وأمين السر" : "رئيس لجنة " + cm.committee_name, recipient: null };
   }
-  if(subjIsChair || !chair) return { to: "أعضاء مجلس الإدارة وأمين السر", recipient: null };
+  if(subjIsChair) return { to: "أعضاء مجلس الإدارة وأمين السر", recipient: null };
+  if(!chair) return { to: "رئيس مجلس الإدارة", recipient: null };
   return { to: "رئيس مجلس الإدارة (" + chair.name + ")", recipient: { role: "المستلم — رئيس المجلس", name: chair.name, email: String(chair.claimed_by_email || "").toLowerCase() || undefined } };
 }
 async function cmaCreateSigningDoc(row, subject, d){
@@ -355,29 +356,64 @@ async function cmaBuildPdf(c, signaturesMap, orderedRoles, roles){
   const b = await CanvasPDFBuilder.create(currentCompanyId);
   const { data: co } = await sb.from("companies").select("name").eq("id", currentCompanyId).single();
   const F = (n, bold) => (bold ? "bold " : "") + (n * b.scale) + "px Tajawal, Arial";
-  b.wrapAndDraw(def.title, { align: "center", font: F(16, 1), color: "#1A3A6B" });
-  b.spacer(14);
-  b.wrapAndDraw("الشركة: " + (co && co.name || ""), { font: F(11), lineHeight: 20 * b.scale });
-  b.wrapAndDraw("اسم مقدّم الطلب: " + (c.subject_name || ""), { font: F(11), lineHeight: 20 * b.scale });
-  b.wrapAndDraw("تاريخ تقديم الطلب: " + (c.submitted_on || ""), { font: F(11), lineHeight: 20 * b.scale });
-  if(c.to) b.wrapAndDraw("الجهة الموجّه إليها: " + c.to, { font: F(11, 1), lineHeight: 20 * b.scale, color: "#0D2447" });
-  if(c.form_type === "طلب استقالة" && d.effective) b.wrapAndDraw("تاريخ سريان الاستقالة: " + d.effective, { font: F(11, 1), lineHeight: 20 * b.scale, color: "#0D2447" });
-  if(d.committee_name) b.wrapAndDraw("في إطار لجنة: " + d.committee_name, { font: F(11), lineHeight: 20 * b.scale });
-  b.wrapAndDraw("المرجع: " + def.ref, { font: F(9.5), lineHeight: 17 * b.scale, color: "#5B6572" });
-  b.spacer(10);
-  def.fields.filter(f => f.type !== "info" && d[f.k] !== undefined && d[f.k] !== "" && d[f.k] !== false).forEach(f => {
-    b.wrapAndDraw(f.label.replace(/^\d+\.\s*/, "") + ": " + (f.type === "check" ? "أُقر ✔" : d[f.k]), { font: F(10.5), lineHeight: 19 * b.scale });
-  });
+  const P = (t, o) => b.wrapAndDraw(t, Object.assign({ font: F(11.5), lineHeight: 23 * b.scale }, o || {}));
+  const H = "#1A3A6B";
+  P(def.title, { align: "center", font: F(17, 1), color: H, lineHeight: 28 * b.scale });
   b.spacer(8);
-  b.wrapAndDraw("نموذج داخلي من منصة حوكم على نمط النماذج الرسمية، ولا يغني عن النموذج الرسمي عند رفعه على نظام الهيئة أو الجهة المختصة.", { font: F(9), lineHeight: 16 * b.scale, color: "#6b655a" });
+  P("التاريخ: " + (c.submitted_on || ""), { font: F(11) });
+  if(c.form_type === "طلب استقالة"){
+    const who = c.subject_name || "";
+    const from = d.resign_from === "عضوية لجنة" ? "عضوية لجنة " + (d.committee || "") : (d.resign_from === "المجلس واللجان" ? "عضوية مجلس الإدارة وجميع اللجان" : "عضوية مجلس الإدارة");
+    P("إلى: " + (c.to || "رئيس مجلس الإدارة") + " — المحترم/المحترمين", { font: F(13, 1), color: "#0D2447" });
+    P("السلام عليكم ورحمة الله وبركاته،،،");
+    P("الموضوع: طلب استقالة من " + from, { font: F(12, 1), color: H });
+    b.spacer(6);
+    P("أتقدم أنا / " + who + " إلى سعادتكم بطلب الاستقالة من " + from + " في شركة " + (co && co.name || "") + "، اعتبارًا من تاريخ " + (d.effective || "") + "، وذلك للسبب الآتي: " + (d.reason || "—") + ".");
+    if(d.handover) P("وأوضح أن ما يلزم تسليمه أو استكماله قبل المغادرة: " + d.handover + ".");
+    P("وأُقرّ بأنني لا أقدّم هذه الاستقالة في وقت غير مناسب يلحق الضرر بالشركة، وبصحة البيانات الواردة أعلاه، وأرجو التكرّم بقبولها واتخاذ ما يلزم نظامًا.");
+    b.spacer(6);
+    P("وتفضلوا بقبول فائق الاحترام والتقدير،،،");
+  } else {
+    const who = c.subject_name || "", cname = co && co.name || "";
+    P("إلى: " + (c.to || "رئيس مجلس الإدارة وأمين السر") + " — المحترم/المحترمين", { font: F(13, 1), color: "#0D2447" });
+    P("السلام عليكم ورحمة الله وبركاته،،،");
+    P("الموضوع: " + def.title, { font: F(12, 1), color: H });
+    b.spacer(6);
+    const val = f => (d[f.k] === undefined || d[f.k] === "" || d[f.k] === false) ? null : d[f.k];
+    const checks = def.fields.filter(f => f.type === "check" && d[f.k]).map(f => f.label.replace(/\.$/, ""));
+    if(c.form_type === "إقرار صفة العضوية"){
+      const yes = def.fields.filter(f => f.obstacle && d[f.k] === "نعم");
+      P("أنا / " + who + "، أُقرّ في شركة " + cname + " بأن صفتي في مجلس الإدارة: " + (d.capacity || "—") + ".");
+      if(!yes.length) P("وأُقرّ بعدم انطباق أيٍّ من عوارض الاستقلال الواردة في لائحة حوكمة الشركات عليّ.");
+      else {
+        P("وأُفصح عن انطباق العوارض الآتية عليّ:");
+        yes.forEach(f => P("• " + f.label.replace(/^\d+\.\s*/, "") + (d[f.k + "_d"] ? " — التفاصيل: " + d[f.k + "_d"] : ""), { font: F(10.5), lineHeight: 20 * b.scale }));
+      }
+    } else {
+      P("أنا / " + who + "، أتقدّم إليكم في شركة " + cname + " بهذا الخطاب بخصوص " + def.title + "، وأفيد بما يأتي:");
+      const items = def.fields.filter(f => f.type !== "info" && f.type !== "check" && val(f) !== null).map(f => f.label.replace(/^\d+\.\s*/, "").replace(/[:؟?]$/, "") + ": " + d[f.k]);
+      items.forEach(t => P("• " + t, { font: F(11), lineHeight: 21 * b.scale }));
+    }
+    if(checks.length){ P("وأُقرّ وألتزم بما يأتي:"); checks.forEach(t => P("• " + t, { font: F(10.5), lineHeight: 20 * b.scale })); }
+    b.spacer(4);
+    P("وتفضلوا بقبول فائق الاحترام والتقدير،،،");
+    P("المرجع النظامي: " + def.ref, { font: F(9.5), lineHeight: 17 * b.scale, color: "#5B6572" });
+  }
+  b.spacer(8);
+  P("نموذج داخلي من منصة حوكم على نمط النماذج الرسمية، ولا يغني عن النموذج الرسمي عند رفعه على نظام الهيئة أو الجهة المختصة.", { font: F(9), lineHeight: 16 * b.scale, color: "#6b655a" });
   if(orderedRoles && orderedRoles.length){
     b.spacer(26);
     await b.preloadSignatures(signaturesMap);
     orderedRoles.forEach(role => {
-      b.ensureSpace(65 * b.scale);
+      b.ensureSpace(135 * b.scale);
       const r = (roles || []).find(x => x.role === role);
-      b.drawSigSlot(role, r ? r.name : "", b.W / 2, b.y, signaturesMap);
-      b.spacer(70);
+      const sig = (signaturesMap || {})[role], img = b.sigImageCache[role], x = b.W / 2, y = b.y;
+      b.ctx.textAlign = "center";
+      b.ctx.font = F(11); b.ctx.fillStyle = "#5B6572"; b.ctx.fillText(role, x, y + 12 * b.scale);
+      b.ctx.font = F(13, 1); b.ctx.fillStyle = "#0D2447"; b.ctx.fillText((sig && sig.name) || (r && r.name) || "", x, y + 36 * b.scale);
+      if(sig && img){ const w = 130 * b.scale; b.ctx.drawImage(img, x - w / 2, y + 46 * b.scale, w, w * (img.height / img.width)); }
+      else { b.ctx.font = F(10); b.ctx.fillStyle = "#8B95A5"; b.ctx.fillText("التوقيع: ..............................", x, y + 80 * b.scale); }
+      b.spacer(135);
     });
   }
   return b;
