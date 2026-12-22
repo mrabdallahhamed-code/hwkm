@@ -29,6 +29,18 @@ async function loadSigning(){
     (officialSigs||[]).forEach(s => { if(!signingOfficialSigsByDoc[s.document_id]) signingOfficialSigsByDoc[s.document_id]=[]; signingOfficialSigsByDoc[s.document_id].push(s); });
   }
 
+  // نماذج الهيئة والوزارة المولَّدة بالتصميم القديم: تُعاد صياغتها (خطاب) مرة واحدة مع التواقيع الموجودة
+  for(const d of signingDocsCache.filter(x => x.doc_type === "نموذج هيئة ووزارة" && x.signature_slots && x.signature_slots.cma && !(x.signature_slots.cma.v >= 2))){
+    try{
+      const url = await regenerateOfficialDoc(d.id);
+      if(url){
+        const slots = Object.assign({}, d.signature_slots, { cma: Object.assign({}, d.signature_slots.cma, { v: 2 }) });
+        await sb.from("signing_documents").update({ signature_slots: slots }).eq("id", d.id);
+        d.file_url = url; d.signature_slots = slots;
+      }
+    }catch(e){}
+  }
+
   const { data: userData } = await sb.auth.getUser();
   const myEmail = userData && userData.user ? userData.user.email : null;
   window.__myEmailForSigning = myEmail;

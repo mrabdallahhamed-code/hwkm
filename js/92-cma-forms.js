@@ -339,7 +339,7 @@ async function cmaCreateSigningDoc(row, subject, d){
   const route = type === "طلب استقالة" ? await cmaRoute(subject, d) : null;
   const roles = [{ role: "مقدّم الطلب", name: subject.name, email: subject.email }];
   if(route && route.recipient) roles.push(route.recipient);
-  const snap = { cma: { id: row.id, form_type: type, subject_name: subject.name, data: d, submitted_on: new Date().toISOString().slice(0, 10), to: route ? route.to : null } };
+  const snap = { cma: { v: 2, id: row.id, form_type: type, subject_name: subject.name, data: d, submitted_on: new Date().toISOString().slice(0, 10), to: route ? route.to : null } };
   const bytes = await (await cmaBuildPdf(snap.cma, {}, roles.map(r => r.role), roles)).toPDFBytes();
   const file_url = await uploadBlobToStorage(new Blob([bytes], { type: "application/pdf" }), "official-documents", "cma-form-" + row.id + "-" + Date.now() + ".pdf");
   if(!file_url) throw new Error("فشل رفع الملف");
