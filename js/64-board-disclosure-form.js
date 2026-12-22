@@ -447,7 +447,7 @@ async function generateOfficialDoc(docTypeKey, meetingId){
   const { data: newDoc, error } = await sb.from("signing_documents").insert([{
     company_id: currentCompanyId, document_name: `${docTypeKey} — ${data.m?.title||'الجمعية'}`, doc_type: docTypeKey,
     file_url, signers_total: signerList.length, related_meeting_id: meetingId,
-    signer_roles: signerList.map(x => ({ role: x.role, name: roleNames[x.role] })),
+    signer_roles: signerList.map(x => ({ role: x.role, name: roleNames[x.role], email: x.email })),
     signature_slots: extra
   }]).select().single();
   if(error){ alert("تعذّر الإنشاء: " + error.message); return; }
@@ -644,22 +644,43 @@ async function buildMeetingMinutesHTML(meetingId){
    isn't linked yet, one is created automatically requiring every eligible member's signature;
    if one exists but hasn't collected any signatures yet, its file is kept in sync so it
    always reflects the latest votes right up until someone actually starts signing it. */
+/* المحضر الذي تولّده المنصة يُوقَّع كمستند رسمي: ملف PDF تظهر فيه التواقيع داخله بالاسم والمنصب (رئيس، أعضاء، أمين السر)،
+   ويبقى ملف Word مسودةً يعدّلها أمين السر. المحاضر القديمة التي لم يوقّعها أحد تُحوَّل إلى الصيغة نفسها. */
+async function createOfficialMinutesDoc(meetingId, m, existingDocId){
+  const config = OFFICIAL_DOC_TYPES["محضر اجتماع مجلس"];
+  const signerList = await config.dynamicRoles(meetingId);
+  if(!signerList.length) return null;
+  const roleNames = {}; signerList.forEach(x => { roleNames[x.role] = x.name; });
+  const data = await config.prepareData(meetingId);
+  const b = await CanvasPDFBuilder.create(currentCompanyId);
+  await config.draw(b, data, {}, roleNames, {});
+  const blob = new Blob([await b.toPDFBytes()], { type: "application/pdf" });
+  const file_url = await uploadBlobToStorage(blob, "official-documents", `محضر-${(m && m.title) || "اجتماع"}-${Date.now()}.pdf`);
+  if(!file_url) return null;
+  const fields = {
+    document_name: `محضر اجتماع — ${(m && m.title) || ""}`, doc_type: "محضر اجتماع مجلس", file_url,
+    signers_total: signerList.length, related_meeting_id: meetingId, signature_slots: {},
+    signer_roles: signerList.map(x => ({ role: x.role, name: x.name, email: x.email }))
+  };
+  if(existingDocId){
+    const { error } = await sb.from("signing_documents").update(Object.assign({ status: "قيد التوقيع", signers_done: 0 }, fields)).eq("id", existingDocId);
+    return error ? null : existingDocId;
+  }
+  const { data: doc, error } = await sb.from("signing_documents").insert([Object.assign({ company_id: currentCompanyId, status: "قيد التوقيع", signers_done: 0 }, fields)]).select().single();
+  if(error || !doc) return null;
+  await sb.from("meetings").update({ signing_doc_id: doc.id }).eq("id", meetingId);
+  return doc.id;
+}
 async function linkGeneratedMinutesForSigning(meetingId, file_url, m){
   if(m.signing_doc_id){
     const { data: existingDoc } = await sb.from("signing_documents").select("*").eq("id", m.signing_doc_id).single();
-    if(existingDoc && !(existingDoc.signers_done > 0)){
-      await sb.from("signing_documents").update({ file_url }).eq("id", m.signing_doc_id);
+    if(existingDoc && !existingDoc.signer_roles){
+      const { count } = await sb.from("document_signatures").select("*", { count: "exact", head: true }).eq("document_id", m.signing_doc_id);
+      if(!count) await createOfficialMinutesDoc(meetingId, m, m.signing_doc_id);
     }
     return;
   }
-  const eligible = await getEligibleDecisionVoters(meetingId);
-  const signers_total = eligible.length || 1;
-  const { data: doc, error } = await sb.from("signing_documents").insert([{
-    document_name: `محضر اجتماع — ${m.title||""}`, doc_type: m.committee_id ? "محضر اجتماع لجنة" : "محضر اجتماع مجلس",
-    signers_total, signers_done: 0, status: "قيد التوقيع", file_url, company_id: currentCompanyId
-  }]).select().single();
-  if(error || !doc) return;
-  await sb.from("meetings").update({ signing_doc_id: doc.id }).eq("id", meetingId);
+  await createOfficialMinutesDoc(meetingId, m, null);
 }
 
 async function generateMeetingMinutesDoc(meetingId){
@@ -698,7 +719,7 @@ async function autoGenerateMinutesIfDue(meetingId){
   const file_url = await uploadBlobToStorage(blob, "meeting-minutes", `محضر-${m.title||built.scopeLabel}-${Date.now()}.doc`);
   if(!file_url) return false;
   await sb.from("meetings").update({ minutes_file_url: file_url }).eq("id", meetingId);
-  await autoArchiveDocument(`محضر ${built.scopeLabel} — ${m.title||""}`, "محاضر", file_url);
+  // مسودة Word لا تُؤرشف؛ يدخل الأرشيف المحضر الموقّع النهائي فقط
   await linkGeneratedMinutesForSigning(meetingId, file_url, m);
   return true;
 }

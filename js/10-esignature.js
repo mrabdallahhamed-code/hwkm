@@ -41,6 +41,17 @@ async function loadSigning(){
     }catch(e){}
   }
 
+  // محاضر الاجتماع القديمة (Word + شهادة) التي لم يوقّعها أحد بعد: تُحوَّل إلى محضر PDF تظهر فيه التواقيع داخله
+  for(const d of signingDocsCache.filter(x => ["محضر اجتماع مجلس", "محضر اجتماع لجنة"].includes(x.doc_type) && !x.signer_roles && x.status !== "موقّع بالكامل" && !(signingSigsByDoc[x.id] || []).length).slice(0, 3)){
+    try{
+      const { data: mm } = await sb.from("meetings").select("*").eq("signing_doc_id", d.id).maybeSingle();
+      if(mm && await createOfficialMinutesDoc(mm.id, mm, d.id)){
+        const { data: nd } = await sb.from("signing_documents").select("*").eq("id", d.id).single();
+        if(nd) Object.assign(d, nd);
+      }
+    }catch(e){}
+  }
+
   const { data: userData } = await sb.auth.getUser();
   const myEmail = userData && userData.user ? userData.user.email : null;
   window.__myEmailForSigning = myEmail;

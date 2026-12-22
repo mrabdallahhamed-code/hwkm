@@ -13,20 +13,27 @@ const OFFICIAL_DOC_TYPES = {
     async dynamicRoles(meetingId){
       const members = await getEligibleDecisionVoters(meetingId);
       const { data: att } = await sb.from("meeting_attendance").select("*").eq("meeting_id", meetingId);
+      const { data: mrow } = await sb.from("meetings").select("committee_id").eq("id", meetingId).maybeSingle();
+      const isCommittee = !!(mrow && mrow.committee_id);
       const st = {}; (att||[]).forEach(a => { st[a.member_id] = a.status; });
-      const present = members.filter(x => st[x.id] === "حاضر");
+      let present = members.filter(x => st[x.id] === "حاضر");
+      if(!present.length) present = members.slice(); // لم يُسجَّل الحضور بعد: يوقّع كل الأعضاء المعنيين
       const isChair = x => (/رئيس/.test(x.position_level||"") && !/نائب/.test(x.position_level||"")) || /^رئيس/.test(x.position||"");
       const isSec = x => /أمين|سكرتير/.test(x.position||"");
       const out = [];
       const chair = present.find(isChair) || members.find(isChair);
-      if(chair) out.push({ role: "رئيس الاجتماع", name: chair.name });
-      present.filter(x => x !== chair && !isSec(x)).forEach(x => out.push({ role: "عضو: " + x.name, name: x.name }));
+      if(chair) out.push({ role: isCommittee ? "رئيس اللجنة" : "رئيس مجلس الإدارة", name: chair.name, email: String(chair.claimed_by_email||"").toLowerCase() || undefined });
+      const rest = present.filter(x => x !== chair && !isSec(x));
+      const baseLabel = x => (x.position && x.position !== "عضو" && !/^رئيس/.test(x.position)) ? x.position : (isCommittee ? "عضو اللجنة" : "عضو مجلس الإدارة");
+      const counts = {}; rest.forEach(x => { const l = baseLabel(x); counts[l] = (counts[l]||0) + 1; });
+      const seen = {};
+      rest.forEach(x => { const l = baseLabel(x); seen[l] = (seen[l]||0) + 1; out.push({ role: counts[l] > 1 ? `${l} (${seen[l]})` : l, name: x.name, email: String(x.claimed_by_email||"").toLowerCase() || undefined }); });
       let sec = members.find(isSec);
       if(!sec){
         const { data: all } = await sb.from("board_members").select("*").eq("company_id", currentCompanyId);
         sec = (all||[]).find(isSec);
       }
-      if(sec) out.push({ role: "أمين السر", name: sec.name });
+      if(sec) out.push({ role: "أمين السر", name: sec.name, email: String(sec.claimed_by_email||"").toLowerCase() || undefined });
       return out;
     },
     async prepareData(meetingId){
@@ -78,6 +85,12 @@ const OFFICIAL_DOC_TYPES = {
         b.wrapAndDraw(`النتيجة: موافق ${yes} — رفض ${no} — ممتنع ${ab}`, { font: f(10.5), lineHeight: 18*b.scale });
       });
       else b.wrapAndDraw("لا توجد قرارات مسجّلة.", { font: f(11) });
+      if(m.minutes_notes){
+        b.spacer(10);
+        b.wrapAndDraw("رابعاً: ملاحظات وما يستجد من أعمال", { font: f(12.5,true) });
+        b.spacer(4);
+        String(m.minutes_notes).split(/\n+/).forEach(line => b.wrapAndDraw(line, { font: f(11), lineHeight: 19*b.scale }));
+      }
       b.spacer(24);
       b.wrapAndDraw("التوقيعات", { font: f(12.5,true) });
       b.spacer(10);

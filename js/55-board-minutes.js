@@ -361,6 +361,7 @@ async function loadMeetingTopics(meetingId){
     box.innerHTML = '<div style="font-size:11px;color:var(--gray3);padding:6px 0">لا توجد بنود مضافة بعد.</div>';
     return;
   }
+  const notesBlock = await minutesNotesBlockHTML(meetingId, canWrite);
   box.innerHTML = data.map((t,i) => {
     /* ملخص المناقشة يُكتب للبنود الموضوعية فقط، لا لبندَي الافتتاح والختام الثابتين */
     const fixed = t.topic_text === AGENDA_OPENING_ITEM || t.topic_text === AGENDA_CLOSING_ITEM;
@@ -373,12 +374,50 @@ async function loadMeetingTopics(meetingId){
       ${canWrite ? `<button class="topic-del" onclick="deleteMeetingTopic(${t.id},${meetingId})"><span class="ico ico-trash" style="width:16px;height:16px"></span></button>` : ""}
       ${disc ? `<div style="flex-basis:100%">${disc}</div>` : ""}
     </div>`;
-  }).join("");
+  }).join("") + notesBlock;
+}
+
+/* المحضر يُحرَّر داخل المنصة ثم يُولَّد PDF؛ بعد أول توقيع يُقفل النص حتى لا يتغير ما وُقِّع عليه */
+async function minutesIsLocked(meetingId){
+  const { data: m } = await sb.from("meetings").select("signing_doc_id").eq("id", meetingId).maybeSingle();
+  if(!m || !m.signing_doc_id) return false;
+  const { count } = await sb.from("official_doc_signatures").select("*", { count: "exact", head: true }).eq("document_id", m.signing_doc_id);
+  return (count || 0) > 0;
+}
+async function minutesNotesBlockHTML(meetingId, canWrite){
+  const { data: m } = await sb.from("meetings").select("minutes_notes").eq("id", meetingId).maybeSingle();
+  const locked = await minutesIsLocked(meetingId);
+  const txt = (m && m.minutes_notes) || "";
+  if(!canWrite && !txt) return "";
+  return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--gray1)">
+    <div style="font-size:12px;font-weight:800;margin-bottom:4px">ملاحظات المحضر وما يستجد من أعمال (يظهر في المحضر)</div>
+    <textarea class="fs" rows="3" style="width:100%;font-size:12px" ${canWrite && !locked ? "" : "disabled"} onchange="saveMinutesNotes(${meetingId}, this)">${orgEsc(txt)}</textarea>
+    ${canWrite ? (locked
+      ? '<div style="font-size:11px;color:var(--gray3);margin-top:6px">بدأ التوقيع على المحضر، فأُقفل النص حتى لا يتغير ما وُقِّع عليه.</div>'
+      : `<button class="btn btn-gold" style="margin-top:8px;font-size:12px;padding:7px 16px" onclick="refreshMinutesPdf(${meetingId})">تحديث ملف المحضر (PDF) وإرساله للتوقيع</button>`) : ""}
+  </div>`;
+}
+async function saveMinutesNotes(meetingId, el){
+  const role = getCurrentRole();
+  if(role !== "سكرتير المجلس" && role !== "مدير النظام"){ alert("تحرير المحضر مقصور على سكرتير المجلس أو مدير النظام."); return; }
+  if(await minutesIsLocked(meetingId)){ alert("بدأ التوقيع على المحضر فلا يمكن تعديل نصه."); return; }
+  const { error } = await sb.from("meetings").update({ minutes_notes: (el.value || "").trim() || null }).eq("id", meetingId);
+  if(error){ alert("تعذّر الحفظ: " + error.message); return; }
+  if(typeof uiToast === "function") uiToast("تم حفظ ملاحظات المحضر");
+}
+async function refreshMinutesPdf(meetingId){
+  if(await minutesIsLocked(meetingId)){ alert("بدأ التوقيع على المحضر فلا يمكن تحديثه."); return; }
+  const { data: m } = await sb.from("meetings").select("*").eq("id", meetingId).single();
+  if(!m) return;
+  const id = await createOfficialMinutesDoc(meetingId, m, m.signing_doc_id || null);
+  if(typeof uiToast === "function") uiToast(id ? "تم تحديث المحضر وإرساله للتوقيع من صفحة «التوقيع الإلكتروني»." : "تعذّر إنشاء المحضر: لا يوجد أعضاء موقّعون في هذا الاجتماع.");
 }
 
 async function saveTopicDiscussion(topicId, el){
   const role = getCurrentRole();
   if(role !== "سكرتير المجلس" && role !== "مدير النظام"){ alert("تسجيل ملخص المناقشة مقصور على سكرتير المجلس أو مدير النظام."); return; }
+  { const { data: mt } = await sb.from("vote_topics").select("meeting_id").eq("id", topicId).maybeSingle();
+    if(mt && await minutesIsLocked(mt.meeting_id)){ alert("بدأ التوقيع على المحضر فلا يمكن تعديل نصه."); return; } }
   const discussion_summary = (el.value || "").trim() || null;
   const { error } = await sb.from("vote_topics").update({ discussion_summary }).eq("id", topicId);
   if(error){ alert("تعذّر حفظ ملخص المناقشة: " + error.message); return; }
