@@ -157,6 +157,12 @@ async function archiveIfFullySigned(signingDocId, latestFileUrl){
   const signedCount = count || 0;
   if(signedCount < (doc.signers_total || 1)) return; // still missing a signature — not final yet
   await sb.from("signing_documents").update({ status: "موقّع بالكامل" }).eq("id", signingDocId);
+  // المحاضر: يصبح ملف المحضر النهائي الموقّع هو ملف الاجتماع نفسه (إضافةً إلى الأرشيف)
+  if(["محضر اجتماع مجلس", "محضر جمعية عامة"].includes(doc.doc_type)){
+    let mid = doc.related_meeting_id;
+    if(!mid){ const { data: mm } = await sb.from("meetings").select("id").eq("signing_doc_id", signingDocId).maybeSingle(); mid = mm && mm.id; }
+    if(mid) await sb.from("meetings").update({ minutes_file_url: latestFileUrl || doc.file_url }).eq("id", mid);
+  }
   const category = ARCHIVE_CATEGORY_BY_DOC_TYPE[doc.doc_type] || "أخرى";
   await autoArchiveDocument(doc.document_name || doc.doc_type, category, latestFileUrl || doc.file_url);
   if(doc.doc_type === "بطاقة توصيف وظيفي"){

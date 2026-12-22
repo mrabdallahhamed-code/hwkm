@@ -187,11 +187,18 @@ async function cmaRenderProfileSection(m){
   const key = cmaSubjectKey(subject);
   const { rows, error } = await cmaLoadRows();
   if(error){ box.innerHTML = `<div class="mp-sec"><h4>نماذج الهيئة والوزارة</h4><div class="mp-empty">تعذّر التحميل: ${orgEsc(error.message)}</div></div>`; return; }
+  const docIds = rows.filter(r => String(r.subject_email).toLowerCase() === key && r.signing_document_id).map(r => r.signing_document_id);
+  const docInfo = {};
+  if(docIds.length){
+    const { data: sds } = await sb.from("signing_documents").select("id,file_url,status,signers_total").in("id", docIds);
+    (sds || []).forEach(x => { docInfo[x.id] = x; });
+  }
   box.innerHTML = `<div class="mp-sec"><h4>نماذج الهيئة والوزارة</h4>` + CMA_FORM_ORDER.map(t => {
     const r = cmaLatest(rows, key, t);
     const editable = cmaCanFill(subject) && (!r || cmaIsReviewer() || ["مسودة", "مطلوب استكمال"].includes(r.status));
     return `<div class="mp-row" style="align-items:center;gap:8px"><span style="flex:1">${orgEsc(CMA_FORMS[t].title)}</span>
       ${r ? cmaBadge(r.status) : '<span style="font-size:11px;color:#8a8478">لم يُعبَّأ</span>'}
+      ${r && docInfo[r.signing_document_id] ? `<a href="${hwkmSafeUrl(docInfo[r.signing_document_id].file_url)}" target="_blank" rel="noopener" style="font-size:11px">${docInfo[r.signing_document_id].status === "موقّع بالكامل" ? "الملف الموقّع" : "الملف (قيد التوقيع)"}</a>` : ""}
       <button class="btn-xs" onclick="openCmaForm('${t}', ${r ? r.id : "null"})">${r ? (editable ? "فتح / تعديل" : "عرض") : "تعبئة"}</button></div>`;
   }).join("") + `<div style="font-size:11px;color:#8a8478;margin-top:6px">نماذج داخلية على نمط النماذج الرسمية؛ يظل نموذج الهيئة رقم 3 في «نموذج الإفصاح».</div></div>`;
 }
