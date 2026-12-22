@@ -319,7 +319,7 @@ async function saveCmaForm(submit){
 }
 /* ── التوجيه (للاستقالة) والتوقيع الإلكتروني ── */
 async function cmaRoute(subject, d){
-  const { data: bms } = await sb.from("board_members").select("id,name,position_level,status,term_end").eq("company_id", currentCompanyId);
+  const { data: bms } = await sb.from("board_members").select("id,name,position_level,status,term_end,claimed_by_email").eq("company_id", currentCompanyId);
   const chair = (bms || []).find(x => x.position_level === "رئيس" && (typeof memberIsActive === "function" ? memberIsActive(x) : true));
   const subjIsChair = !!(chair && subject.memberId && chair.id === subject.memberId);
   const cm = d.resign_from === "عضوية لجنة" ? (typeof committeesCache !== "undefined" ? committeesCache : []).find(c => c.committee_name === d.committee) : null;
@@ -330,13 +330,13 @@ async function cmaRoute(subject, d){
     return { to: "أعضاء لجنة " + cm.committee_name + " وأمين السر", recipient: null };
   }
   if(subjIsChair || !chair) return { to: "أعضاء مجلس الإدارة وأمين السر", recipient: null };
-  return { to: "رئيس مجلس الإدارة (" + chair.name + ")", recipient: { role: "المستلم — رئيس المجلس", name: chair.name } };
+  return { to: "رئيس مجلس الإدارة (" + chair.name + ")", recipient: { role: "المستلم — رئيس المجلس", name: chair.name, email: String(chair.claimed_by_email || "").toLowerCase() || undefined } };
 }
 async function cmaCreateSigningDoc(row, subject, d){
   if(!subject.email) return " — العضو بلا حساب مرتبط، لذا لم يُنشأ مستند توقيع إلكتروني؛ اطبع النموذج ووقّعه ورقيًا.";
   const type = row.form_type;
   const route = type === "طلب استقالة" ? await cmaRoute(subject, d) : null;
-  const roles = [{ role: "مقدّم الطلب", name: subject.name }];
+  const roles = [{ role: "مقدّم الطلب", name: subject.name, email: subject.email }];
   if(route && route.recipient) roles.push(route.recipient);
   const snap = { cma: { id: row.id, form_type: type, subject_name: subject.name, data: d, submitted_on: new Date().toISOString().slice(0, 10), to: route ? route.to : null } };
   const bytes = await (await cmaBuildPdf(snap.cma, {}, roles.map(r => r.role), roles)).toPDFBytes();

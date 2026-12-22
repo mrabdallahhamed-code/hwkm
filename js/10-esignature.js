@@ -61,7 +61,7 @@ async function loadSigning(){
           return `<div class="card">
             <div class="card-body">
               <div style="font-weight:800;font-size:13.5px;color:var(--dark);margin-bottom:2px">${orgEsc(s.document_name||"")}</div>
-              <div style="margin-bottom:6px"><button class="btn-xs" onclick="annotateSigningDoc(${s.id})">✍️ تأشير (إعداد/مراجعة)</button> <button class="btn-xs" onclick="showSigningDocAnnotations(${s.id})">عرض التأشيرات</button></div>
+              ${s.doc_type === "نموذج هيئة ووزارة" ? "" : `<div style="margin-bottom:6px"><button class="btn-xs" onclick="annotateSigningDoc(${s.id})">✍️ تأشير (إعداد/مراجعة)</button> <button class="btn-xs" onclick="showSigningDocAnnotations(${s.id})">عرض التأشيرات</button></div>`}
               <div style="font-size:11px;color:var(--gray3);margin-bottom:10px">${orgEsc(s.doc_type||"—")} ${s.due_date?(' · موعد: '+s.due_date):''}</div>
               <div style="background:var(--gray1);border-radius:3px;height:5px;overflow:hidden;margin-bottom:6px">
                 <div style="background:var(--gold);height:100%;width:${pct}%"></div>

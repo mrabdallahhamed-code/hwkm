@@ -14,14 +14,20 @@ function isMyName(name){
   const small = a.length <= b.length ? a : b, big = a.length <= b.length ? b : a;
   return small.length >= 2 && small.every(t => big.includes(t));
 }
+// الدور لي إذا طابق بريد الحساب بريد الدور (إن وُجد)، وإلا بالاسم
+function isMyRole(r){
+  const me = String((currentUserProfile && currentUserProfile.email) || "").toLowerCase();
+  if(r && r.email) return !!me && String(r.email).toLowerCase() === me;
+  return isMyName(r && r.name);
+}
 // حالة المستند بالنسبة لحسابي: أدواري المتبقية، وهل وقّعت، وما بقي على الآخرين
 function officialDocMyState(doc, sigs, myEmail){
   const roles = doc.signer_roles || [];
   const signedRoles = (sigs||[]).map(x => x.role);
   const remaining = roles.filter(r => !signedRoles.includes(r.role));
-  const myPending = remaining.filter(r => isMyName(r.name)).map(r => r.role);
+  const myPending = remaining.filter(r => isMyRole(r)).map(r => r.role);
   const iSigned = !!(myEmail && (sigs||[]).some(x => (x.signer_email||"").toLowerCase() === myEmail.toLowerCase()));
-  return { remaining, myPending, iSigned, othersPending: remaining.filter(r => !isMyName(r.name)).map(r => r.role) };
+  return { remaining, myPending, iSigned, othersPending: remaining.filter(r => !isMyRole(r)).map(r => r.role) };
 }
 function officialActionHTML(doc, sigs, myEmail, big){
   const st = officialDocMyState(doc, sigs, myEmail);
@@ -39,7 +45,7 @@ async function openOfficialSignModal(docId){
   if(!doc || !doc.signer_roles){ alert("هذا المستند لا يستخدم نظام التوقيع بالمواضع"); return; }
   const { data: sigs } = await sb.from("official_doc_signatures").select("role").eq("document_id", docId);
   const signedRoles = (sigs||[]).map(s => s.role);
-  const remainingRoles = (doc.signer_roles||[]).filter(r => !signedRoles.includes(r.role) && isMyName(r.name)).map(r => r.role);
+  const remainingRoles = (doc.signer_roles||[]).filter(r => !signedRoles.includes(r.role) && isMyRole(r)).map(r => r.role);
   const anyRemaining = (doc.signer_roles||[]).some(r => !signedRoles.includes(r.role));
   if(remainingRoles.length === 0){
     alert(anyRemaining ? "لا يوجد دور توقيع باسمك في هذا المستند، أو أنك وقّعت دورك بالفعل. التوقيع لصاحب الدور فقط." : "اكتمل توقيع كل الأطراف المطلوبة.");
@@ -99,7 +105,7 @@ async function confirmOfficialSignature(){
     const { data: docChk } = await sb.from("signing_documents").select("signer_roles").eq("id", currentOfficialSignDocId).single();
     const { data: sigChk } = await sb.from("official_doc_signatures").select("role").eq("document_id", currentOfficialSignDocId);
     const roleRow = ((docChk && docChk.signer_roles) || []).find(r => r.role === role);
-    if(!roleRow || !isMyName(roleRow.name)){ alert("هذا الدور ليس لك، التوقيع لصاحب الدور فقط."); closeM("m-official-sign"); return; }
+    if(!roleRow || !isMyRole(roleRow)){ alert("هذا الدور ليس لك، التوقيع لصاحب الدور فقط."); closeM("m-official-sign"); return; }
     if((sigChk||[]).some(x => x.role === role)){ alert("هذا الدور وقّع بالفعل ✅"); closeM("m-official-sign"); loadSigning(); return; }
   }
   if(!(await lockFirstSignature("officialSigCanvas"))) return;
