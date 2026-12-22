@@ -320,7 +320,8 @@ async function saveCmaForm(submit){
 /* ── التوجيه (للاستقالة) والتوقيع الإلكتروني ── */
 async function cmaRoute(subject, d){
   const { data: bms } = await sb.from("board_members").select("id,name,position_level,status,term_end,claimed_by_email").eq("company_id", currentCompanyId);
-  const chair = (bms || []).find(x => x.position_level === "رئيس" && (typeof memberIsActive === "function" ? memberIsActive(x) : true));
+  const today = new Date().toISOString().slice(0, 10);
+  const chair = (bms || []).find(x => x.position_level === "رئيس" && x.status === "نشط" && !(x.term_end && x.term_end < today));
   const subjIsChair = !!(chair && subject.memberId && chair.id === subject.memberId);
   const cm = d.resign_from === "عضوية لجنة" ? (typeof committeesCache !== "undefined" ? committeesCache : []).find(c => c.committee_name === d.committee) : null;
   const sameName = (a, b) => { const x = normArName(a), y = normArName(b); return !!x && x === y; };
