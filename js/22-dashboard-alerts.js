@@ -55,7 +55,7 @@ async function loadNotifications(force){
     // تسجيلات المستخدمين الجدد (يراها مالك المنصة فقط؛ تختفي بعد الضغط عليها)
     try {
       const { data: su } = await sb.from("signup_events").select("*").eq("acknowledged", false).order("id", { ascending: false }).limit(20);
-      (su||[]).forEach(r => { items.push({ icon:"🆕", ack: r.id, text:`تسجيل جديد: ${r.full_name || r.email}${r.account_type ? " (" + r.account_type + ")" : ""} — ${r.email}`, page:"adminrequests" }); });
+      (su||[]).forEach(r => { items.push({ icon:"🆕", ack: r.id, text:`تسجيل جديد: ${r.full_name || r.email}${r.account_type ? " (" + r.account_type + ")" : ""}${r.signup_purpose && r.signup_purpose !== "غير محدد" ? " — " + r.signup_purpose : ""} — ${r.email}`, page:"adminrequests" }); });
     } catch(e){}
   }
 

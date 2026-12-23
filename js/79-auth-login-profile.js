@@ -14,6 +14,7 @@ function toggleAuthMode(){
     : 'لديك حساب بالفعل؟ <b>تسجيل الدخول</b>';
   document.getElementById("signupTypeField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupNameField").style.display = authMode === "signup" ? "block" : "none";
+  { const pf = document.getElementById("signupPurposeField"); if(pf) pf.style.display = (authMode === "signup" && document.getElementById("signupAccountType").value !== "مستكشف مهني") ? "block" : "none"; }
   document.getElementById("signupNationalIdField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupPhoneField").style.display = authMode === "signup" ? "block" : "none";
   document.getElementById("signupInviteField").style.display = (authMode === "signup" && new URLSearchParams(window.location.search).get("invite")) ? "block" : "none";  // رمز الدعوة مخفي حاليًا — يظهر فقط لمن وصل برابط دعوة
@@ -203,6 +204,7 @@ async function startNafathVerification(){
 function toggleShareholderFields(){
   const type = document.getElementById("signupAccountType").value;
   const isExplorer = authMode==="signup" && type==="مستكشف مهني";
+  { const pf = document.getElementById("signupPurposeField"); if(pf) pf.style.display = (authMode==="signup" && !isExplorer) ? "block" : "none"; }
   const kf = document.getElementById("signupExplorerKindField"); if(kf) kf.style.display = isExplorer ? "block" : "none";
   const idf = document.getElementById("signupNationalIdField"); if(idf) idf.style.display = (authMode==="signup" && !isExplorer) ? "block" : "none";
   const ccf = document.getElementById("signupCompanyCodeField"); if(ccf) ccf.style.display = (authMode==="signup" && !isExplorer) ? "block" : "none";
@@ -257,6 +259,9 @@ async function handleAuth(){
     const national_id = hwkmCleanDigits(document.getElementById("signupNationalId").value);
     const phone_number = hwkmCleanDigits(document.getElementById("signupPhone").value);
     const shares_count = document.getElementById("signupShares").value ? Number(document.getElementById("signupShares").value) : null;
+    const __codeTyped = !isExplorerSignup && ((document.getElementById("signupCompanyCode").value || "").trim() || (document.getElementById("signupInviteCode").value || "").trim());
+    const signup_purpose = isExplorerSignup ? "للاطلاع" : (document.getElementById("signupPurpose").value || (__codeTyped ? "غير محدد" : ""));
+    if(!signup_purpose){ showLoginMsg("الرجاء اختيار الغرض من التسجيل: للاطلاع أو للاشتراك", false); return; }
     if(!full_name){ showLoginMsg("الرجاء إدخال الاسم الكامل", false); return; }
     if(!national_id && !isExplorerSignup){ showLoginMsg("الرجاء إدخال رقم الهوية", false); return; }
     if(!phone_number){ showLoginMsg("الرجاء إدخال رقم الجوال", false); return; }
@@ -274,7 +279,7 @@ async function handleAuth(){
     if(signupPhoneProof) signupMeta.phone_proof = signupPhoneProof;   // server-signed; claimed on the first signed-in visit
     // الملف الشخصي لا يُدرَج من الزائر: تُحفظ بياناته هنا في حساب الدخول، ويُنشأ صفّه في قاعدة البيانات
     // عند أول دخول موثَّق (ensureProfileFromSignup) ببريد الجلسة نفسه، فلا يمكن اختلاق ملف ببريد غيرك.
-    signupMeta.hwkm_profile = { account_type, full_name, national_id, phone_number };
+    signupMeta.hwkm_profile = { account_type, full_name, national_id, phone_number, signup_purpose };
     const { data: signUpData, error } = await sb.auth.signUp({ email, password, options: { data: signupMeta, captchaToken } });
     tsReset("tsLoginBox");
     if(error){ const __m = hwkmAuthErrorAr(error); if(!/مسجّل بحساب موجود/.test(__m)) logSignupFail(__m); showLoginMsg(__m, false); return; }
@@ -336,6 +341,7 @@ async function handleAuth(){
     document.getElementById("loginBtn").textContent = "تسجيل الدخول";
     document.getElementById("signupTypeField").style.display = "none";
     document.getElementById("signupNameField").style.display = "none";
+    { const pf = document.getElementById("signupPurposeField"); if(pf) pf.style.display = "none"; }
     document.getElementById("signupNationalIdField").style.display = "none";
     document.getElementById("signupPhoneField").style.display = "none";
     document.getElementById("signupInviteField").style.display = "none";
@@ -455,6 +461,7 @@ async function ensureProfileFromSignup(user){
       full_name: clip(m.full_name, 120),
       national_id: clip(m.national_id, 20),
       phone_number: clip(m.phone_number, 20),
+      signup_purpose: (m.signup_purpose === "للاطلاع" || m.signup_purpose === "للاشتراك") ? m.signup_purpose : "غير محدد",
       shares_count: null, terms_accepted_at: null, terms_version: null
     };
     const { error } = await sb.from("user_profiles").insert([payload]);

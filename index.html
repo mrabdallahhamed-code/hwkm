@@ -121,6 +121,14 @@ window.hwkmLoadHeavyLibs = function(){
         </select>
         <div style="font-size:11.5px;color:#6b7280;margin-top:6px;line-height:1.8;text-align:right">تتجوّل في نسخة تجريبية من المنصة لمدة 14 يوماً بعد أن يفعّل فريق حوكم حسابك، دون الحاجة إلى شركة.</div>
       </div>
+      <div class="login-field" id="signupPurposeField" style="display:none;margin-bottom:12px">
+        <label>الغرض من التسجيل</label>
+        <select class="fs" id="signupPurpose" style="width:100%;padding:10px 12px;border-radius:6px;border:1.5px solid var(--gray1);font-family:'Tajawal',sans-serif;font-size:13px">
+          <option value="">— اختر —</option>
+          <option value="للاطلاع">أريد الاطلاع على المنصة وتجربتها</option>
+          <option value="للاشتراك">أريد الاشتراك لشركتي</option>
+        </select>
+      </div>
       <div class="login-field" id="signupNameField" style="display:none;margin-bottom:12px">
         <label>الاسم الكامل</label>
         <input class="fi" id="signupFullName" placeholder="الاسم الثلاثي" />
@@ -2320,7 +2328,7 @@ window.hwkmLoadHeavyLibs = function(){
   <div class="card">
     <div class="card-body" style="padding:0;overflow-x:auto">
       <table class="tbl">
-        <thead><tr><th>التاريخ</th><th>الاسم</th><th>البريد</th><th>الجوال</th><th>النوع</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>التاريخ</th><th>الاسم</th><th>البريد</th><th>الجوال</th><th>النوع</th><th>الغرض</th><th>الحالة</th></tr></thead>
         <tbody id="signupsTbody"><tr><td colspan="6" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">جارِ التحميل...</td></tr></tbody>
       </table>
     </div>
@@ -4289,7 +4297,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/01-supabase-config-const.js?v=20"></script>
 <script src="js/77-i18n-english-layer.js?v=1"></script>
 <script src="js/78-client-hygiene-upload.js?v=3"></script>
-<script src="js/79-auth-login-profile.js?v=9"></script>
+<script src="js/79-auth-login-profile.js?v=10"></script>
 <script src="js/80-roles-permissions.js?v=9"></script>
 <script src="js/81-view-only-enforcement.js?v=3"></script>
 <script src="js/02-team-invites.js?v=60"></script>
@@ -4335,7 +4343,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/52-circulation-resolutions.js?v=4"></script>
 <script src="js/20-gap-report.js?v=1"></script>
 <script src="js/21-cr-verification.js?v=2"></script>
-<script src="js/22-dashboard-alerts.js?v=14"></script>
+<script src="js/22-dashboard-alerts.js?v=15"></script>
 <script src="js/23-support-export.js?v=1"></script>
 <script src="js/24-corrective-actions.js?v=1"></script>
 <script src="js/25-audit-services.js?v=3"></script>
@@ -4351,7 +4359,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/35-global-search-shareholders.js?v=4"></script>
 <script src="js/36-company-onboarding.js?v=1"></script>
 <script src="js/37-platform-owner.js?v=4"></script>
-<script src="js/38-platform-owner-companies.js?v=7"></script>
+<script src="js/38-platform-owner-companies.js?v=8"></script>
 <script src="js/39-phone-verification.js?v=1"></script>
 <script src="js/40-company-join-code.js?v=2"></script>
 <script src="js/41-activity-log.js?v=2"></script>
