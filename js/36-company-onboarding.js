@@ -60,7 +60,7 @@ async function loadCompanyRequestPage(){
       <div style="font-size:10.5px;color:var(--gray3);margin-top:5px">إلزامي للشركات المدرجة، ونتحقق منه من موقع تداول. إن كانت شركتك غير مدرجة فاختر نوعها الصحيح من القائمة أعلاه.</div>
     </div>
     <div class="row2">
-      <div class="fg"><label>رقم السجل التجاري أو الرقم الموحد <span style="color:var(--red)">*</span></label><input class="fi" id="cr-cr-number" inputmode="numeric" maxlength="10" placeholder="10 أرقام — مثال: 1010XXXXXX"/></div>
+      <div class="fg"><label>رقم السجل التجاري أو الرقم الموحد <span style="color:var(--gray3);font-weight:400;font-size:11px">(اختياري عند بدء التجربة — إلزامي عند طلب الإدراج)</span></label><input class="fi" id="cr-cr-number" inputmode="numeric" maxlength="10" placeholder="10 أرقام — مثال: 1010XXXXXX"/></div>
       <div class="fg"><label>تاريخ السجل</label><input type="date" class="fi" id="cr-cr-date"/></div>
     </div>
     <div class="fg"><label>الشخص المسؤول (أنت)</label><input class="fi" id="cr-resp-name" value="${orgEsc(currentUserProfile.full_name||'')}"/></div>
@@ -134,8 +134,10 @@ async function startInstantTrial(){
   const company_name = document.getElementById("cr-name").value.trim();
   if(!company_name){ alert("الرجاء إدخال اسم الشركة"); return; }
   const company_type = document.getElementById("cr-type").value;
-  const cr_number = normCrNumber(document.getElementById("cr-cr-number").value);
-  if(!validCrNumber(cr_number)){ alert(CR_REQUIRED_MSG); return; }
+  const cr_raw = normCrNumber(document.getElementById("cr-cr-number").value);
+  // التجربة الفورية: رقم السجل اختياري، لكن إن كُتب يجب أن يكون صحيحًا (10 أرقام)
+  if(cr_raw && !validCrNumber(cr_raw)){ alert("رقم السجل التجاري يجب أن يكون 10 أرقام، أو اتركه فارغًا وأضفه لاحقًا من «اشتراكي»."); return; }
+  const cr_number = cr_raw || null;
   const tdw = readCrTadawul(company_type); if(!tdw.ok) return;
   const cr_date = document.getElementById("cr-cr-date").value || null;
   const responsible_person = document.getElementById("cr-resp-name").value.trim();

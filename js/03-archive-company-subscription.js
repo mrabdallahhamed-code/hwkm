@@ -398,6 +398,7 @@ function renderMySubscription(){
       <div class="ms-big"><b>${big}</b><span>${bigl}</span></div></div>
     <div class="ms-grid">${cells}</div>
     ${note ? `<div class="ms-note">${note}</div>` : ""}
+    <div id="tfCard"></div>
     ${(!s || !(s.paid || s.ends) || (s.expiredTrial && currentCompanyLocked)) ? renderPlanCards() : ""}
     <div class="pd-sec">تواصل معنا</div>
     <div class="ms-contact">
@@ -405,6 +406,35 @@ function renderMySubscription(){
       <a class="ms-btn" href="tel:+966509015864"><span>📞</span><div><b>اتصال</b><small dir="ltr">+966 50 901 5864</small></div></a>
       <a class="ms-btn" href="mailto:info@hwkm.net"><span>✉️</span><div><b>البريد</b><small>info@hwkm.net</small></div></a>
     </div>`;
+  renderTrialFeedbackCard();
+}
+
+// بطاقة «ما الذي يمنعك من الاستمرار؟»: تظهر قبل نهاية التجربة بـ3 أيام أو أقل، أو بعد انتهائها، مرة واحدة لكل شركة
+const TRIAL_FEEDBACK_REASONS = ["لا أحتاجها الآن","معقّدة","ينقصها شيء","السعر","وجدت بديلًا"];
+async function renderTrialFeedbackCard(){
+  const box = document.getElementById("tfCard"); const s = currentCompanySub;
+  if(!box || !s || s.paid || !currentCompanyId) return;
+  const endsAt = s.expiredTrial || s.trial; if(!endsAt) return;
+  const daysLeft = Math.ceil((new Date(endsAt) - new Date()) / 86400000);
+  if(daysLeft > 3) return;
+  if(getCurrentRole() !== "مدير النظام" || (currentUserProfile && currentUserProfile.is_platform_admin === true)) return;
+  const cid = currentCompanyId;
+  const { data: ex } = await sb.from("trial_feedback").select("reason").eq("company_id", cid).maybeSingle();
+  if(ex){ box.innerHTML = '<div class="ms-note">شكرًا لك — وصلتنا ملاحظتك («' + orgEsc(ex.reason) + '») وسنعمل عليها.</div>'; return; }
+  box.innerHTML = `<div class="ms-note" style="background:var(--offwhite);border:1px solid var(--gray2,#ddd)">
+    <b>ساعدنا نتحسّن: ما أقرب سبب يمنعك من الاستمرار؟</b>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
+      ${TRIAL_FEEDBACK_REASONS.map((r,i)=>`<label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="tfReason" value="${r}"${i===0?" checked":""}/>${r}</label>`).join("")}
+    </div>
+    <textarea class="fi" id="tfNote" rows="2" maxlength="500" placeholder="ملاحظة اختيارية (ما الذي ينقصك؟)"></textarea>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="submitTrialFeedback()">إرسال</button></div>`;
+}
+async function submitTrialFeedback(){
+  const r = document.querySelector('input[name="tfReason"]:checked'); if(!r || !currentCompanyId) return;
+  const note = (document.getElementById("tfNote")||{}).value || null;
+  const { data, error } = await sb.rpc("submit_trial_feedback", { p_company_id: currentCompanyId, p_reason: r.value, p_note: note });
+  if(error || !data || data.status !== "ok"){ alert("تعذّر الإرسال، حاول مرة أخرى."); return; }
+  renderTrialFeedbackCard();
 }
 
 async function renewSubscription(companyId){

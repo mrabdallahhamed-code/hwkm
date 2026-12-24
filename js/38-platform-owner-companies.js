@@ -103,6 +103,8 @@ async function loadManageCompanies(){
   if(!data || data.length===0){ box.innerHTML = '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:20px">لا توجد شركات بعد.</div>'; return; }
 
   manageCompaniesCache = data;
+  const tfMap = {};
+  try{ const { data: tfs } = await sb.from("trial_feedback").select("company_id,reason,note"); (tfs||[]).forEach(t => { tfMap[t.company_id] = t; }); }catch(e){}
   const nameCount = {};
   data.forEach(x => { const k = (x.name||"").trim().toLowerCase(); nameCount[k] = (nameCount[k]||0) + 1; });
   const isOwner = currentUserProfile && currentUserProfile.is_platform_admin === true;
@@ -126,6 +128,7 @@ async function loadManageCompanies(){
         </div>
         ${inTrial ? `<span class="badge pending"><span class="ico-i ico-package"></span>تجربة — متبقٍ ${daysLeft} يوم</span>` : c.trial_ends_at ? `<span class="badge urgent"><span class="ico-i ico-warning"></span>انتهت التجربة</span>` : hasPlan ? `<span class="badge done"><span class="ico-i ico-check"></span>مشترك${c.subscription_package ? " — " + orgEsc(c.subscription_package) : ""}${c.subscription_ends_at ? " · حتى " + new Date(c.subscription_ends_at).toLocaleDateString("ar-SA-u-ca-gregory") : ""}</span>${c.subscription_price != null ? ` <span class="pd-chip">${Number(c.subscription_price).toLocaleString("en-US")} ر.س / ${CYCLE_AR[c.billing_cycle]||""}</span>` : ""}${isOwner ? ` <button class="btn-xs" style="margin-inline-start:6px" onclick="renewSubscription(${c.id})">${c.subscription_ends_at ? "🔄 تجديد" : "📅 تحديد مدة الاشتراك"}</button>` : ""}` : `<span class="badge urgent"><span class="ico-i ico-warning"></span>غير مفعَّل — بلا تجربة ولا اشتراك</span>`}
       </div>
+      ${tfMap[c.id] ? `<div style="background:#EEF1F6;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:11.5px"><b>سبب عدم الاستمرار:</b> ${orgEsc(tfMap[c.id].reason)}${tfMap[c.id].note ? " — " + orgEsc(tfMap[c.id].note) : ""}</div>` : ""}
       ${c.pending_subscription_approval ? `<div style="background:#FEF3E2;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:11px;color:var(--gold);font-weight:700"><span class="ico-i ico-dot"></span>اعتماد أولي من ${orgEsc(c.staff_activated_by||"—")} — بانتظار الاعتماد النهائي
         ${(currentUserProfile && currentUserProfile.is_platform_admin===true) ? `<button class="btn-xs" style="background:#E8F8EF;color:var(--green);border:none;border-radius:6px;padding:4px 10px;font-size:10.5px;cursor:pointer;margin-right:8px" onclick="finalApproveSubscription(${c.id})"><span class="ico-i ico-check"></span>اعتماد نهائي</button>` : ""}
       </div>` : ""}

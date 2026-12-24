@@ -419,6 +419,13 @@ function ok(name, cond, extra) {
     res.err = await trial();
     const call = __rpcLog.filter((x) => x.n === "create_trial_company").pop();
     res.args = call && call.a;
+    // التجربة بلا رقم سجل: مسموحة وتُمرَّر null
+    q("cr-cr-number").value = "";
+    __rpc = { create_trial_company: () => ({ data: { status: "limit" }, error: null }) };
+    await trial();
+    const callNoCr = __rpcLog.filter((x) => x.n === "create_trial_company").pop();
+    res.noCrArgs = callNoCr && callNoCr.a && callNoCr.a.p_cr_number;
+    q("cr-cr-number").value = "٧٠٤٩٣٨٨٢٠٥";
     res.lockReleased = trialSubmitLock === false;
     // طلب الاشتراك المباشر (بدون تجربة)
     q("cr-type").value = "ذات مسؤولية محدودة"; toggleCrLLCFields();
@@ -441,7 +448,8 @@ function ok(name, cond, extra) {
     return res;
   });
   ok("نموذج التسجيل يعرض بيانات المسؤول، والحقول تظهر حسب نوع الشركة", f7.formShown && f7.toggles.join("|") === "block/none/none|none/block/none|none/none/block|none/none/none", f7);
-  ok("الاسم الفارغ والسجل غير المكتمل ورمز تداول الناقص تُرفض قبل أي استدعاء للخادم", f7.noName.rpc === 0 && f7.shortCr.rpc === 0 && f7.noSymbol.rpc === 0 && /اسم الشركة/.test(f7.noName.msg) && /إلزامي/.test(f7.shortCr.msg) && /تداول/.test(f7.noSymbol.msg), f7);
+  ok("التجربة الفورية بلا رقم سجل تُنشأ (يُمرَّر null) والسجل يبقى إلزاميًا لطلب الإدراج", f7.noCrArgs === null && f7.requests === 1, { noCr: f7.noCrArgs, req: f7.requests });
+  ok("الاسم الفارغ والسجل غير المكتمل (إن كُتب) ورمز تداول الناقص تُرفض قبل أي استدعاء للخادم", f7.noName.rpc === 0 && f7.shortCr.rpc === 0 && f7.noSymbol.rpc === 0 && /اسم الشركة/.test(f7.noName.msg) && /10 أرقام/.test(f7.shortCr.msg) && /تداول/.test(f7.noSymbol.msg), f7);
   ok("الأرقام العربية تُحوَّل إلى أرقام لاتينية في الطلب المرسل للخادم", f7.args && f7.args.p_cr_number === "7049388205" && f7.args.p_name === "شركة النخبة" && f7.args.p_type === "مساهمة مدرجة", f7.args);
   ok("حد التجارب والجوال غير الموثق وخطأ الخادم تُعرض برسائل واضحة ويُفك قفل الزر", /من الشركات التجريبية/.test(f7.limit.msg) && /توثيق رقم الجوال/.test(f7.phone.msg) && /تعذّر إنشاء الشركة/.test(f7.err.msg) && f7.lockReleased, f7);
   ok("طلب الاشتراك المباشر يُسجَّل بحالة «قيد المراجعة» وببيانات صحيحة ويظهر للمستخدم", f7.requests === 1 && f7.row.by === "owner@test.sa" && f7.row.status === "قيد المراجعة" && f7.row.cr === "7049388205" && f7.pendingShown && f7.formHiddenWhilePending, f7);
