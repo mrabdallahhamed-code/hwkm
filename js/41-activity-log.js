@@ -1,7 +1,11 @@
 /* ══════════ ACTIVITY LOG (universal, non-blocking) ══════════ */
 async function logActivity(action_type, entity_type, entity_label, details){
   try{
-    if(!currentCompanyId) return;
+    if(!currentCompanyId){
+      /* من لا شركة له (مسجَّل جديد أو مستكشف): يُسجَّل دخوله بلا شركة ليراه مالك المنصة */
+      if(action_type === "دخول"){ try{ await sb.rpc("hwkm_log_event", { p_action: "دخول", p_entity: entity_type, p_label: entity_label || "", p_details: details || "" }); }catch(_){} }
+      return;
+    }
     const { data: userData } = await sb.auth.getUser();
     const actor_email = userData && userData.user ? userData.user.email : null;
     const actor_name = currentUserProfile ? (currentUserProfile.full_name || actor_email) : actor_email;

@@ -303,8 +303,8 @@ async function loadPlatformActivity(){
 
   const companyNameById = {}; (companies||[]).forEach(c=>{ companyNameById[c.id]=c.name; });
   tbody.innerHTML = logs.map(l => `<tr>
-    <td>${orgEsc(companyNameById[l.company_id]||"—")}</td>
-    <td style="font-size:11.5px">${orgEsc(l.action_type||"")} — ${orgEsc(l.entity_type||"")} — ${orgEsc(l.entity_label||"")}</td>
+    <td>${orgEsc(companyNameById[l.company_id]||(l.company_id ? "—" : "بلا شركة"))}</td>
+    <td style="font-size:11.5px">${orgEsc(l.action_type||"")} — ${orgEsc(l.entity_type||"")} — ${orgEsc(l.entity_label||"")}${l.action_type==="تسجيل" && l.details ? `<br><span style="color:var(--gray3)">${orgEsc(l.details)}</span>` : ""}</td>
     <td style="font-size:11px">${orgEsc(l.actor_name||l.actor_email||"—")}</td>
     <td style="font-size:12.5px;white-space:nowrap">${new Date(l.created_at).toLocaleString('ar-SA-u-ca-gregory')}</td>
   </tr>`).join("");
