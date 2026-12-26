@@ -1605,7 +1605,7 @@ function ok(name, cond, extra) {
     await saveMeetingPlan(); await settle();
     // خطة اللجنة
     await setPlanScope("7"); await settle();
-    r.committeeEmpty = /لا توجد خطة معدّة بعد/.test(document.getElementById("meetingPlansStrip").innerText);
+    r.committeeEmpty = /لا توجد خطة سنوية بعد/.test(document.getElementById("meetingPlansStrip").innerText);
     openMeetingPlanSetupModal();
     document.getElementById("mplan-year").value = "2028";
     await saveMeetingPlan(); await settle();

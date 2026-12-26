@@ -53,6 +53,17 @@ function emptyActionBtn(label, fn, force){
   }catch(e){ return ""; }
   return `<div style="margin-top:10px"><button class="btn btn-gold" style="font-size:12px;padding:7px 18px" onclick="${fn}">${label}</button></div>`;
 }
+/* حالة فارغة بطاقية: أيقونة وعنوان وتلميح وزر إجراء اختياري (يضغط زرّ الصفحة الأصلي إن كان ظاهرًا للمستخدم) */
+function hwkmClickSource(sub){
+  try{ const el = [...document.querySelectorAll('[onclick]')].find(e => (e.getAttribute('onclick')||'').includes(sub) && e.offsetParent !== null && !/hwkmClickSource/.test(e.getAttribute('onclick')||'')); if(el) el.click(); }catch(e){}
+}
+function emptyBlockHTML(icon, title, hint, actionLabel, sourceSub){
+  let act = "";
+  if(actionLabel && sourceSub){
+    try{ if([...document.querySelectorAll('[onclick]')].some(e => (e.getAttribute('onclick')||'').includes(sourceSub) && e.offsetParent !== null)) act = `<button type="button" class="btn btn-gold es-act" onclick="hwkmClickSource(${JSON.stringify(sourceSub).replace(/"/g,'&quot;')})">${actionLabel}</button>`; }catch(e){}
+  }
+  return `<div class="es-block"><div class="es-ic">${icon}</div><div class="es-t">${title}</div>${hint ? `<div class="es-h">${hint}</div>` : ""}${act}</div>`;
+}
 function emptyRowHTML(cols, text, actionLabel, actionFn){
   return `<tr><td colspan="${cols}" class="empty-cell">${text}${emptyActionBtn(actionLabel, actionFn)}</td></tr>`;
 }
@@ -72,3 +83,41 @@ function riskSeverityColor(impact, probability){
   if(impact === "منخفض" && (probability||0) < 34) return "var(--teal)";
   return "#8B6F1F";
 }
+
+
+/* ══════════ قائمة «المزيد» في الشريط العلوي + تفضيل الأرقام ══════════ */
+function toggleTbMore(ev){
+  if(ev){ ev.stopPropagation(); }
+  const m = document.getElementById("tbMore"), b = document.getElementById("tbMoreBtn"); if(!m) return;
+  const open = m.style.display === "none";
+  m.style.display = open ? "block" : "none";
+  if(b) b.setAttribute("aria-expanded", open ? "true" : "false");
+  if(open){ const first = m.querySelector("button:not([style*='display:none'])"); if(first) try{ first.focus(); }catch(e){} }
+}
+document.addEventListener("click", function(e){
+  const m = document.getElementById("tbMore"); if(!m || m.style.display === "none") return;
+  if(!e.target.closest || !e.target.closest("#tbMoreWrap") || e.target.closest("#tbMore button")){ m.style.display = "none"; const b = document.getElementById("tbMoreBtn"); if(b) b.setAttribute("aria-expanded","false"); }
+});
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Escape") return;
+  const m = document.getElementById("tbMore"); if(m && m.style.display !== "none"){ m.style.display = "none"; const b = document.getElementById("tbMoreBtn"); if(b){ b.setAttribute("aria-expanded","false"); try{ b.focus(); }catch(x){} } }
+});
+
+/* الأرقام: هندية (٠١٢) افتراضيًا كما هي، أو لاتينية (012) بتفضيل يحفظه المستخدم على جهازه.
+   نطبّقه مركزيًا على كل toLocale*String ذات اللغة العربية بدل تعديل مئات المواضع. */
+function hwkmDigitsLatin(){ try{ return localStorage.getItem("hwkm_digits") === "latn"; }catch(e){ return false; } }
+(function(){
+  function fix(loc){ return (typeof loc === "string" && /^ar/i.test(loc) && !/-nu-/.test(loc) && hwkmDigitsLatin()) ? loc + (/-u-/.test(loc) ? "-nu-latn" : "-u-nu-latn") : loc; }
+  ["toLocaleString","toLocaleDateString","toLocaleTimeString"].forEach(function(k){
+    [Date.prototype, Number.prototype].forEach(function(proto){
+      const orig = proto[k]; if(typeof orig !== "function") return;
+      proto[k] = function(loc){ const a = Array.prototype.slice.call(arguments); a[0] = fix(loc); return orig.apply(this, a); };
+    });
+  });
+})();
+function toggleDigitsPref(){
+  try{ localStorage.setItem("hwkm_digits", hwkmDigitsLatin() ? "arab" : "latn"); }catch(e){}
+  location.reload();
+}
+function hwkmSyncDigitsLabel(){ const l = document.getElementById("digitsPrefLbl"); if(l) l.textContent = hwkmDigitsLatin() ? "لاتينية (123)" : "هندية (١٢٣)"; }
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", hwkmSyncDigitsLabel); else hwkmSyncDigitsLabel();

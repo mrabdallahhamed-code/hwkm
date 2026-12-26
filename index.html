@@ -58,7 +58,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.100.1" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2&quot;><\/script>')"></script>
-<link rel="stylesheet" href="style.css?v=96">
+<link rel="stylesheet" href="style.css?v=98">
 <script>
 /* مكتبات ثقيلة (PDF/Excel/Word) لا تلزم عند فتح الصفحة: تُحمَّل بعد دخول المستخدم وفتح المنصة، فلا تؤخر الشاشة الأولى */
 window.hwkmLoadHeavyLibs = function(){
@@ -517,9 +517,6 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
   <div class="tb-right">
     <button id="btnLangToggle" class="btn btn-ghost" style="font-size:11px;padding:6px 12px;font-weight:800" onclick="toggleLanguage()" title="English">EN</button>
-    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openSupportModal()" title="الدعم الفني"><span class="ico-i ico-message"></span>الدعم</button>
-    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openOnboardingGuide()" title="دليل الاستخدام"><span class="ico ico-question" style="width:16px;height:16px"></span></button>
-    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openM('m-privacy-policy')" title="سياسة الخصوصية"><span class="ico ico-shield" style="width:16px;height:16px"></span></button>
     <div style="position:relative">
       <input id="globalSearchInput" class="search-in" placeholder="🔍 ابحث بالمنصة..." oninput="handleGlobalSearchInput(this.value)" onfocus="handleGlobalSearchInput(this.value)">
       <div id="globalSearchResults" style="display:none;position:absolute;top:calc(100% + 6px);left:0;width:340px;max-height:420px;overflow-y:auto;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.18);z-index:500;padding:6px"></div>
@@ -528,10 +525,21 @@ window.hwkmLoadHeavyLibs = function(){
       <option>جارِ التحميل...</option>
     </select>
     <div id="rolePreviewBar" style="display:none"></div>
-    <button id="btnAddCompany" class="btn btn-ghost" style="font-size:11px;padding:6px 12px;display:none" onclick="openNewCompanyModal()">+ شركة</button>
-    <button id="btnJoinByCode" class="btn btn-ghost" style="font-size:11px;padding:6px 12px;display:none" onclick="openJoinByCodeModal()"><span class="ico-i ico-key"></span>انضمام بكود</button>
-    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openEditCompanyModal()"><span class="ico-i ico-edit"></span>تعديل الشركة</button>
-    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="exportAllCompanyData()"><span class="ico-i ico-package"></span>تصدير بياناتي</button>
+    <div style="position:relative" id="tbMoreWrap">
+      <button type="button" class="btn btn-ghost" id="tbMoreBtn" style="font-size:11px;padding:6px 12px;font-weight:800" onclick="toggleTbMore(event)" aria-haspopup="true" aria-expanded="false" title="المزيد">⋯ المزيد</button>
+      <div id="tbMore" class="tb-more" role="menu" style="display:none">
+        <button type="button" role="menuitem" onclick="openSupportModal()"><span class="ico-i ico-message"></span>الدعم الفني</button>
+        <button type="button" role="menuitem" onclick="openOnboardingGuide()"><span class="ico ico-question" style="width:15px;height:15px"></span>دليل الاستخدام</button>
+        <button type="button" role="menuitem" onclick="openM('m-privacy-policy')"><span class="ico ico-shield" style="width:15px;height:15px"></span>سياسة الخصوصية</button>
+        <div class="tb-more-sep"></div>
+        <button type="button" role="menuitem" onclick="openEditCompanyModal()"><span class="ico-i ico-edit"></span>تعديل الشركة</button>
+        <button type="button" role="menuitem" onclick="exportAllCompanyData()"><span class="ico-i ico-package"></span>تصدير بياناتي</button>
+        <button type="button" role="menuitem" id="btnJoinByCode" style="display:none" onclick="openJoinByCodeModal()"><span class="ico-i ico-key"></span>انضمام بكود</button>
+        <button type="button" role="menuitem" id="btnAddCompany" style="display:none" onclick="openNewCompanyModal()">+ شركة</button>
+        <div class="tb-more-sep"></div>
+        <button type="button" role="menuitem" onclick="toggleDigitsPref()" id="btnDigitsPref"><span class="ico-i ico-dashboard"></span>الأرقام: <b id="digitsPrefLbl">هندية</b></button>
+      </div>
+    </div>
     <div style="position:relative">
       <button class="notif-btn" onclick="toggleNotifPanel()" title="التنبيهات"><span class="ico ico-bell" style="width:16px;height:16px"></span><div class="notif-dot" id="notifDot" style="display:none"></div></button>
       <div id="notifPanel" style="display:none;position:absolute;left:0;top:calc(100% + 8px);width:320px;max-height:420px;overflow-y:auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(10,22,40,0.18);z-index:200;padding:10px">
@@ -4305,11 +4313,11 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/04-auth-mfa-session.js?v=81"></script>
 <script src="js/73-board-members.js?v=6"></script>
 <script src="js/74-meetings-core.js?v=1"></script>
-<script src="js/05-annual-meeting-plan.js?v=9"></script>
+<script src="js/05-annual-meeting-plan.js?v=10"></script>
 <script src="js/55-board-minutes.js?v=7"></script>
 <script src="js/56-meeting-decisions-voting.js?v=5"></script>
-<script src="js/57-meeting-cards.js?v=1"></script>
-<script src="js/06-agm-cards-detail.js?v=6"></script>
+<script src="js/57-meeting-cards.js?v=2"></script>
+<script src="js/06-agm-cards-detail.js?v=7"></script>
 <script src="js/75-announcement-types-registry.js?v=1"></script>
 <script src="js/76-announcements-page.js?v=2"></script>
 <script src="js/07-announcement-engine.js?v=3"></script>
@@ -4319,9 +4327,9 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/60-policies.js?v=1"></script>
 <script src="js/61-policy-board-review.js?v=2"></script>
 <script src="js/62-policy-workflow.js?v=1"></script>
-<script src="js/63-generic-helpers.js?v=2"></script>
+<script src="js/63-generic-helpers.js?v=3"></script>
 <script src="js/09-compliance.js?v=6"></script>
-<script src="js/71-internal-governance-evaluation.js?v=2"></script>
+<script src="js/71-internal-governance-evaluation.js?v=3"></script>
 <script src="js/10-esignature.js?v=10"></script>
 <script src="js/68-permanent-signature.js?v=1"></script>
 <script src="js/69-official-doc-signing.js?v=1"></script>
@@ -4343,7 +4351,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/52-circulation-resolutions.js?v=4"></script>
 <script src="js/20-gap-report.js?v=1"></script>
 <script src="js/21-cr-verification.js?v=2"></script>
-<script src="js/22-dashboard-alerts.js?v=15"></script>
+<script src="js/22-dashboard-alerts.js?v=16"></script>
 <script src="js/23-support-export.js?v=1"></script>
 <script src="js/24-corrective-actions.js?v=1"></script>
 <script src="js/25-audit-services.js?v=3"></script>

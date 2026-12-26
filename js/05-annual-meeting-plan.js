@@ -54,7 +54,7 @@ async function loadMeetingPlans(){
   if(!currentMeetingPlan){
     currentMeetingPlanItems = [];
     if(headerActions) headerActions.innerHTML = planScopeSelectorHTML() + `<button class="btn btn-ghost" style="font-size:11px;padding:6px 14px" onclick="openMeetingPlanSetupModal()">+ إعداد الخطة</button>`;
-    box.innerHTML = `<div class="plan-empty">لا توجد خطة معدّة بعد لـ«${orgEsc(planScopeLabel())}» — اضغط "+ إعداد الخطة" لتبدأ التخطيط السنوي.</div>`;
+    box.innerHTML = emptyBlockHTML("🧭", `لا توجد خطة سنوية بعد لـ«${orgEsc(planScopeLabel())}»`, "حدّد عدد الاجتماعات ومواعيدها لهذا العام لتظهر هنا ويتابعها النظام.", "+ إعداد الخطة", "openMeetingPlanSetupModal");
     return;
   }
 

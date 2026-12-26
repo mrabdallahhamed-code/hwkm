@@ -256,7 +256,7 @@ function renderUpcomingAGMCards(upcoming){
   const wrap = document.getElementById("upcomingAGMCards");
   if(!wrap) return;
   if(upcoming.length === 0){
-    wrap.innerHTML = '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:20px;grid-column:1/-1">لا توجد جمعيات عامة قادمة هذا العام حاليًا.</div>';
+    wrap.innerHTML = emptyBlockHTML("🏛️", "لا توجد جمعيات عامة قادمة هذا العام", "ابدأ بجدولة الجمعية العامة العادية وسيتتبع النظام النصاب والتصويت والمحضر.", "+ جمعية عامة جديدة", "toggleVotingDatesFields");
     return;
   }
   wrap.innerHTML = upcoming.map(m => {

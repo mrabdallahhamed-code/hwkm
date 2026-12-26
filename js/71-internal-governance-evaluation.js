@@ -35,7 +35,7 @@ async function loadGovEval(){
   (permCells||[]).forEach(c => { if(c.code) permCellsByItemId[c.item_id] = true; });
 
   if(govEvalCache.length === 0){
-    listBox.innerHTML = '<div style="text-align:center;color:var(--gray3);font-size:12px;padding:20px">لا توجد بنود تقييم بعد. اضغط "+ إضافة بند تقييم" للبدء.</div>';
+    listBox.innerHTML = emptyBlockHTML("📊", "لا توجد بنود تقييم بعد", "أضف بنود تقييم الحوكمة ليُحسب مؤشر الفعالية وتظهر فجواتك.");
     if(scoreBox) scoreBox.innerHTML = '<div style="text-align:center;color:var(--gray3);font-size:12px">لا توجد بيانات بعد.</div>';
     return;
   }

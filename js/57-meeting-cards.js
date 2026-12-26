@@ -85,19 +85,19 @@ async function renderMeetingCardsGroup(meetings, scope){
   if(currentBox){
     currentBox.innerHTML = current
       ? meetingCardHTML(current)
-      : `<div style="text-align:center;color:var(--gray3);font-size:12px;padding:16px;grid-column:1/-1">لا يوجد اجتماع ${noun} قادم مؤكد حاليًا${requestCards.length?' — تحقق من الطلبات بانتظار الموافقة أدناه.':'.'}</div>`;
+      : emptyBlockHTML("📅", `لا يوجد اجتماع ${noun} قادم`, requestCards.length ? "تحقق من الطلبات بانتظار الموافقة أدناه." : "جدول الاجتماع القادم وسيصل المدعوين تنبيه تلقائي.", "+ طلب اجتماع", "mtr-type");
   }
 
   if(upcomingBox){
     const cards = [...others.map(meetingCardHTML), ...requestCards.map(meetingRequestCardHTML)];
     upcomingBox.innerHTML = cards.length
       ? cards.join("")
-      : `<div style="text-align:center;color:var(--gray3);font-size:12px;padding:16px;grid-column:1/-1">لا توجد اجتماعات ${noun} مجدولة أخرى حاليًا.</div>`;
+      : emptyBlockHTML("🗓️", `لا توجد اجتماعات ${noun} مجدولة أخرى`, "ستظهر هنا الاجتماعات التالية فور جدولتها.");
   }
 
   if(pastBox){
     pastBox.innerHTML = past.length
       ? past.map(pastMeetingCardHTML).join("")
-      : `<div style="text-align:center;color:var(--gray3);font-size:12px;padding:16px;grid-column:1/-1">لا يوجد سجل اجتماعات ${noun} سابقة بعد.</div>`;
+      : emptyBlockHTML("🗂️", `لا يوجد سجل اجتماعات ${noun} سابقة بعد`, "تُحفظ هنا المحاضر والقرارات بعد انعقاد أول اجتماع.");
   }
 }
