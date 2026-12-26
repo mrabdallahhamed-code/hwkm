@@ -1940,3 +1940,13 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .gal3-list .gal3-cta{min-width:118px;text-align:center}
 .gal3-sub{padding:12px 22px 0}
 @media(max-width:640px){.gal3-list .gal3-tile{flex-wrap:wrap}.gal3-list .gal3-cta{margin-inline-start:auto}}
+
+/* تنبيهات الرئيسية (نهائي): بطاقات متساوية، شريط لون جانبي، نص كامل ثم الزر تحته */
+.gal3-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;padding:10px 18px 6px}
+.gal3-list .gal3-tile{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;background:#fff;border:1px solid #E6E0D0;border-inline-start:4px solid #B8962E;border-radius:10px;padding:14px 16px;min-height:0;flex-wrap:nowrap}
+.gal3-list .gal3-tile.gal3-high{border-inline-start-color:#C8443A;background:#FFFBFA}
+.gal3-list .gal3-tile:hover{background:#FBF8F1;box-shadow:0 4px 14px rgba(10,22,40,.08);transform:none}
+.gal3-list .gal3-dot{display:none}
+.gal3-list .gal3-t2{font-size:13.5px;line-height:1.85;font-weight:600}
+.gal3-list .gal3-cta{align-self:flex-start;min-width:0;margin:0;padding:6px 16px}
+.gal3-sub{padding:14px 22px 0;font-size:12.5px}
