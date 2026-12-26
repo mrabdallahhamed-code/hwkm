@@ -1428,12 +1428,6 @@ td.empty-cell:before{content:"🗂️";display:block;font-size:30px;opacity:.55;
 #p-dashboard:not(.dash-full) .cd-hero-meta{margin:2px 0 0}
 #p-dashboard:not(.dash-full) .cd-pill{padding:6px 14px;min-width:0;flex-direction:row;align-items:center;gap:8px;border-top-width:1px}
 #p-dashboard:not(.dash-full) .cd-pill b{font-size:18px}
-/* ابدأ من هنا: سطر واحد */
-#p-dashboard:not(.dash-full) #startHereCard{display:flex!important;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 16px!important;margin:0!important}
-#p-dashboard:not(.dash-full) #startHereCard>div:nth-child(2){display:none}
-#p-dashboard:not(.dash-full) #startHereCard>div:nth-child(1){margin:0!important;flex:none}
-#p-dashboard:not(.dash-full) #startHereCard>div:nth-child(3){display:flex!important;flex-wrap:wrap;gap:6px;flex:1}
-#p-dashboard:not(.dash-full) #startHereCard button[data-go]{padding:4px 10px!important;font-size:12px!important}
 /* مؤشرات مضغوطة: عنوان ورقم وشارة فقط */
 #p-dashboard:not(.dash-full) .kpi{position:relative;min-height:0;padding:12px 16px;border-top-width:3px}
 #p-dashboard:not(.dash-full) .kpi-label{font-size:13px;margin-bottom:2px}
@@ -1481,7 +1475,6 @@ td.empty-cell:before{content:"🗂️";display:block;font-size:30px;opacity:.55;
 .kpi:hover .kpi-go-arr{transform:translateX(-3px);opacity:1}
 #p-dashboard:not(.dash-full) .kpi-go{margin-top:8px;padding-top:7px}
 /* الاجتماعات القادمة تظهر في بطاقة المؤشر لشركات المجلس؛ التنبيهات تأخذ العرض كاملًا */
-#p-dashboard.no-core:not(.dash-full)>#dashCoreRow{display:none}
 #p-dashboard.no-core:not(.dash-full)>#govAlertsPanel{grid-column:1/-1}
 @media(min-width:1001px){#p-dashboard.no-core:not(.dash-full) #govAlertsPanel .gal2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -1950,3 +1943,30 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .gal3-list .gal3-t2{font-size:13.5px;line-height:1.85;font-weight:600}
 .gal3-list .gal3-cta{align-self:flex-start;min-width:0;margin:0;padding:6px 16px}
 .gal3-sub{padding:14px 22px 0;font-size:12.5px}
+
+/* ═══ إعادة ترتيب الرئيسية: ترحيب نحيل ← ابدأ من هنا (سطر) ← 4 مؤشرات ← التنبيهات ← الاجتماعات والتقدّم 50/50 ═══ */
+#hwkmTourBtn{display:none!important}
+.sh-bar{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #E6E0D0;border-radius:12px;padding:8px 16px}
+.sh-title{font-weight:800;font-size:13.5px;color:#0D2447;white-space:nowrap}
+.sh-prog{display:flex;align-items:center;gap:8px;min-width:150px}
+.sh-track{display:block;width:110px;height:6px;background:#EEF1F5;border-radius:6px;overflow:hidden}
+.sh-fill{display:block;height:100%;background:#B8972A}
+.sh-count{font-size:12px;color:#6B7A92;white-space:nowrap}
+.sh-next{flex:1;min-width:0;font-size:12.5px;color:#3A4A63;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-go{font-family:inherit;font-size:12px;font-weight:800;color:#6B4E10;background:#F6EBCB;border:1px solid #E3CF93;border-radius:999px;padding:5px 14px;cursor:pointer;white-space:nowrap}
+.sh-hide{font-family:inherit;font-size:11.5px;color:#8A97AB;background:none;border:0;cursor:pointer}
+@media(max-width:700px){.sh-bar{flex-wrap:wrap;gap:8px}.sh-next{flex-basis:100%;order:5}.sh-track{width:70px}}
+#p-dashboard:not(.dash-full)>#govAlertsPanel{order:4;grid-column:1/-1}
+#p-dashboard:not(.dash-full)>#dashCoreRow{order:5;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#p-dashboard:not(.dash-full) #dashCoreRow>.card:nth-child(2){display:block}
+#p-dashboard:not(.dash-full)>.dash-more{order:6}
+@media(max-width:1000px){#p-dashboard:not(.dash-full)>#dashCoreRow{grid-template-columns:1fr}}
+.gal-tabs{display:flex;gap:6px;margin-inline-start:6px}
+.gal-tab{font-family:inherit;font-size:12px;font-weight:700;color:#6B7A92;background:#F3F1EA;border:1px solid transparent;border-radius:999px;padding:4px 12px;cursor:pointer}
+.gal-tab b{margin-inline-start:4px}
+.gal-tab.on.gal-tab-high{background:#FBE6E3;color:#8E3028;border-color:#EBB9B3}
+.gal-tab.on.gal-tab-med{background:#F6EBCB;color:#6B4E10;border-color:#E3CF93}
+.gal-all{margin-inline-start:auto;font-family:inherit;font-size:12px;font-weight:700;color:#8A6A00;background:none;border:0;cursor:pointer}
+/* مؤشر غير مقيَّم: بلا نص رمادي، بل زر إجراء صغير */
+#p-dashboard:not(.dash-full) .kpi.kpi-na .kpi-val{display:none}
+#p-dashboard:not(.dash-full) .kpi.kpi-na .kpi-go{display:inline-flex!important;align-items:center;gap:6px;margin-top:8px;background:#F6EBCB;border:1px solid #E3CF93;color:#6B4E10;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800}

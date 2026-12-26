@@ -696,7 +696,7 @@ function ok(name, cond, extra) {
     const res = {}; const q = (id) => document.getElementById(id);
     try{ localStorage.removeItem(startHereKey()); }catch(e){}
     renderStartHere({ members: 0, policies: 0, meetings: 0, signing: 0 });
-    res.empty = !!q("startHereCard") && q("startHereCard").querySelectorAll("button[data-go]").length === 5 && q("startHereCard").textContent.includes("0 من 5");
+    res.empty = !!q("startHereCard") && q("startHereCard").querySelectorAll("button[data-go]").length === 1 && q("startHereCard").querySelector("button[data-go]").getAttribute("data-go") === "members" && q("startHereCard").textContent.includes("0 من 5");
     renderStartHere({ members: 2, policies: 1, meetings: 0, signing: 0 });
     res.partial = q("startHereCard") && q("startHereCard").textContent.includes("2 من 5");
     renderStartHere({ members: 2, policies: 1, meetings: 3, signing: 1, decisions: 1 });

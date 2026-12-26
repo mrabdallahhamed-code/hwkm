@@ -665,25 +665,29 @@ async function renderGovAlertsPanel(){
   const med = alerts.filter(a=>a.severity!=="high");
   const all = [...high, ...med];
   window._galItems = all;
-  const clip = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 110 ? t.slice(0, 108) + "…" : t; };
+  if(window._galTab !== "high" && window._galTab !== "med") window._galTab = high.length ? "high" : "med";
+  if(window._galTab === "high" && !high.length) window._galTab = "med";
+  if(window._galTab === "med" && !med.length) window._galTab = "high";
+  const tab = window._galTab, list = tab === "high" ? high : med, base = tab === "high" ? 0 : high.length;
+  const shown = window._galAll ? list : list.slice(0, 3);
   const tile = (a, idx) => `<div role="button" tabindex="0" class="gal3-tile ${a.severity==='high'?'gal3-high':'gal3-med'}" onclick="openGalAlert(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGalAlert(${idx});}">
-      <span class="gal3-dot"></span>
       <span class="gal3-body"><span class="gal3-t gal3-t2">${orgEsc(String(a.text || a.cta || "تنبيه").replace(/\s+/g," ").trim())}</span></span>
       <button type="button" class="gal3-cta" onclick="event.stopPropagation();go('${orgEsc(a.page || "dashboard")}',null)">${orgEsc(a.cta || "افتح")} ‹</button>
     </div>`;
-  const group = () => (high.length ? `<div class="gal3-sub gal3-sub-high">تحتاج تصرفًا الآن</div><div class="gal3-list">${high.map((a,i)=>tile(a,i)).join("")}</div>` : "")
-    + (med.length ? `<div class="gal3-sub">للعلم والمتابعة</div><div class="gal3-list">${med.map((a,i)=>tile(a,high.length+i)).join("")}</div>` : "");
+  const tabBtn = (k, n, label) => n ? `<button type="button" class="gal-tab ${tab===k?"on":""} gal-tab-${k}" onclick="galSetTab('${k}')">${label} <b>${n}</b></button>` : "";
   panel.style.display = "block";
   panel.innerHTML = `<div class="card gal-card">
     <div class="gal-head">
       <span class="ico ico-bolt" style="width:18px;height:18px"></span>
       <span class="gal-title">تنبيهات الحوكمة</span>
-      ${high.length ? `<span class="gal-chip gal-chip-high">${high.length} تحتاج تصرفاً الآن</span>` : ""}
-      ${med.length ? `<span class="gal-chip">${med.length} للعلم</span>` : ""}
+      <span class="gal-tabs">${tabBtn("high", high.length, "تحتاج تصرفًا")}${tabBtn("med", med.length, "للعلم")}</span>
+      ${list.length > 3 ? `<button type="button" class="gal-all" onclick="galToggleAll()">${window._galAll ? "عرض أقل" : "عرض الكل (" + list.length + ")"}</button>` : ""}
     </div>
-    ${group()}
+    <div class="gal3-list">${shown.map((a,i)=>tile(a, base+i)).join("")}</div>
   </div>`;
 }
+function galSetTab(k){ window._galTab = k; window._galAll = false; renderGovAlertsPanel(); }
+function galToggleAll(){ window._galAll = !window._galAll; renderGovAlertsPanel(); }
 
 /* Dashboard for entities that have no board: the meeting cards, "board members" and "committees"
    figures and the upcoming-meetings list describe things these companies don't have. Recent
@@ -710,7 +714,7 @@ async function applyDashboardEntityAdaptation(){
   const page = document.getElementById("p-dashboard");
   /* Companies with a board see the next meeting on the meetings KPI card instead, so this card is hidden for them. */
   if(page) page.classList.toggle("no-core", !noBoard);
-  card.style.display = noBoard ? "" : "none";
+  card.style.display = "";
   if(!noBoard){
     if(title) title.innerHTML = '<span class="ico-i ico-calendar"></span>الاجتماعات القادمة';
     if(btn){ btn.setAttribute("onclick","go('meetings',null)"); btn.textContent = "عرض الكل"; btn.style.display = ""; }
@@ -929,11 +933,11 @@ function enhanceDashboardKpis(c){
     const v = document.getElementById(valId); const k = v ? v.closest(".kpi") : null; if(!k) return;
     if(valText !== undefined){
       const isNa = valText === "غير مقيَّم" || valText === "لا بيانات";
-      v.textContent = isNa ? "لم يبدأ بعد" : valText; v.classList.toggle("kpi-val-na", isNa);
+      v.textContent = isNa ? "لم يبدأ بعد" : valText; v.classList.toggle("kpi-val-na", isNa); k.classList.toggle("kpi-na", isNa);
       const m = /^\s*(\d{1,3})(?:\.\d+)?\s*%/.exec(String(valText));
       if(m){ k.style.setProperty("--pct", Math.min(100, +m[1]) + "%"); k.classList.add("kpi-has-bar"); }
       else { k.style.removeProperty("--pct"); k.classList.remove("kpi-has-bar"); }
-    } else { v.classList.remove("kpi-val-na"); k.classList.remove("kpi-has-bar"); }
+    } else { v.classList.remove("kpi-val-na"); k.classList.remove("kpi-na"); k.classList.remove("kpi-has-bar"); }
     const foot = k.querySelector(".kpi-foot"); if(foot) foot.style.display = "none";
     let ins = k.querySelector(".kpi-ins"); if(!ins){ ins = document.createElement("div"); ins.className = "kpi-ins"; k.appendChild(ins); }
     const lbl = {good:"جيد", watch:"يحتاج متابعة", crit:"حرج", na:"غير مقيَّم"}[st];
