@@ -668,11 +668,11 @@ async function renderGovAlertsPanel(){
   const clip = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 110 ? t.slice(0, 108) + "…" : t; };
   const tile = (a, idx) => `<div role="button" tabindex="0" class="gal3-tile ${a.severity==='high'?'gal3-high':'gal3-med'}" onclick="openGalAlert(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGalAlert(${idx});}">
       <span class="gal3-dot"></span>
-      <span class="gal3-body"><span class="gal3-k">${a.severity==='high'?'يحتاج تصرفًا':'للعلم'}</span><span class="gal3-t gal3-t2">${orgEsc(clip(a.text) || a.cta || "تنبيه")}</span></span>
+      <span class="gal3-body"><span class="gal3-t gal3-t2">${orgEsc(String(a.text || a.cta || "تنبيه").replace(/\s+/g," ").trim())}</span></span>
       <button type="button" class="gal3-cta" onclick="event.stopPropagation();go('${orgEsc(a.page || "dashboard")}',null)">${orgEsc(a.cta || "افتح")} ‹</button>
     </div>`;
-  const group = () => (high.length ? `<div class="gal3-sub gal3-sub-high">تحتاج تصرفًا الآن</div><div class="gal3-grid">${high.map((a,i)=>tile(a,i)).join("")}</div>` : "")
-    + (med.length ? `<div class="gal3-sub">للعلم والمتابعة</div><div class="gal3-grid">${med.map((a,i)=>tile(a,high.length+i)).join("")}</div>` : "");
+  const group = () => (high.length ? `<div class="gal3-sub gal3-sub-high">تحتاج تصرفًا الآن</div><div class="gal3-list">${high.map((a,i)=>tile(a,i)).join("")}</div>` : "")
+    + (med.length ? `<div class="gal3-sub">للعلم والمتابعة</div><div class="gal3-list">${med.map((a,i)=>tile(a,high.length+i)).join("")}</div>` : "");
   panel.style.display = "block";
   panel.innerHTML = `<div class="card gal-card">
     <div class="gal-head">

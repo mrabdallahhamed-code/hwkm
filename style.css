@@ -1929,3 +1929,14 @@ button[onclick^="deleteDocumentTemplate"]{background:#fff!important;color:#8E302
 .gal3-high .gal3-cta{background:#FBE6E3;border-color:#EBB9B3;color:#8E3028}
 .gal3-cta:hover{filter:brightness(.96)}
 #govAlertsPanel .gal3-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+/* تنبيهات الرئيسية: قائمة صفوف بعرض كامل، نص كامل بلا قطع */
+.gal3-list{display:flex;flex-direction:column;padding:4px 18px 10px}
+.gal3-list .gal3-tile{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;background:transparent;border:0;border-bottom:1px solid #EFEADB;border-radius:0;padding:12px 4px;min-height:0;cursor:pointer;text-align:right}
+.gal3-list .gal3-tile:last-child{border-bottom:0}
+.gal3-list .gal3-tile:hover{background:#FBF8F1}
+.gal3-list .gal3-body{flex:1;min-width:0}
+.gal3-list .gal3-t2{display:block;-webkit-line-clamp:unset;overflow:visible;font-size:13.2px;line-height:1.8;color:#1B2A3F;font-weight:600}
+.gal3-list .gal3-cta{min-width:118px;text-align:center}
+.gal3-sub{padding:12px 22px 0}
+@media(max-width:640px){.gal3-list .gal3-tile{flex-wrap:wrap}.gal3-list .gal3-cta{margin-inline-start:auto}}
