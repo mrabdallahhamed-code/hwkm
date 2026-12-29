@@ -1674,6 +1674,55 @@ function ok(name, cond, extra) {
   });
   ok("شريط «عرض كدور» داخل الشريط العلوي، لا أسفل الشاشة، ولا يزاحم زر الجولة", f43b.inTopbar && f43b.notFixed && f43b.noOverlap && f43b.hiddenForUsers, f43b);
 
+  /* ───────── مسار 44: توزيعات الأرباح وزيادة رأس المال ───────── */
+  console.log("مسار 44) توزيعات الأرباح وزيادة رأس المال");
+  const f44 = await pg.evaluate(async () => {
+    window.alert = (m) => (window.__al = (window.__al || []).concat(String(m)));
+    window.uiConfirm = async () => true; window.uiPrompt = async (m, d) => (d || "قرار 1/1447");
+    __db.companies = [{ id: 1, name: "ش", total_shares: 1000, total_capital: 10000, share_nominal_value: 10, company_type: "مساهمة غير مدرجة" }];
+    __db.shareholders = [
+      { id: 1, company_id: 1, name: "أحمد", shares_count: 500 }, { id: 2, company_id: 1, name: "بسمة", shares_count: 300 }, { id: 3, company_id: 1, name: "جمال", shares_count: 200 }];
+    __db.profit_distributions = []; __db.profit_distribution_items = []; __db.capital_actions = []; __db.capital_action_items = [];
+    currentCompanyId = 1; currentCompanyType = "مساهمة غير مدرجة"; userMemberships = [{ company_id: 1, role: "مدير النظام" }];
+    currentUserProfile = { email: "admin@test.sa", full_name: "المدير", is_platform_admin: false }; __fakeUser = { email: "admin@test.sa" };
+    const q = (id) => document.getElementById(id), r = {}, settle = () => new Promise((x) => setTimeout(x, 300));
+    await loadShareholders(); await settle();
+    r.sectionLoaded = /لا توجد توزيعات/.test(q("pfTbody").innerHTML) && /رأس المال الحالي/.test(q("caCurrent").innerHTML);
+    // توزيع: 1000 ريال على 1000 سهم، استقطاع 5%
+    openPfNew(); q("pf-year").value = 2026; q("pf-amount").value = 1000; q("pf-wh").value = 5; pfPreview();
+    r.preview = /أحمد/.test(q("pf-preview").innerHTML);
+    await savePfNew(); await settle();
+    const d = __db.profit_distributions[0], its = __db.profit_distribution_items;
+    r.dist = d && d.total_amount === 1000 && d.per_share === 1 && d.status === "مقترح";
+    r.items = its.length === 3 && its.reduce((a, x) => a + x.gross_amount, 0) === 1000 && its.find((x) => x.shareholder_id === 1).net_amount === 475;
+    await pfApprove(); await settle(); r.approved = __db.profit_distributions[0].status === "معتمد";
+    await pfPay(its[0].id, true); await settle(); r.partial = __db.profit_distributions[0].status === "مصروف جزئيًا";
+    for (const x of its.slice(1)) { await pfPay(x.id, true); await settle(); }
+    r.paid = __db.profit_distributions[0].status === "مصروف";
+    // زيادة رأس المال: 10000 -> 20000 (1000 -> 2000 سهم)
+    openCaNew(); q("ca-nominal").value = 10; q("ca-newcap").value = 20000; caRecalc();
+    r.alloc = JSON.stringify(caDraft.map((x) => x.add)) === "[500,300,200]";
+    caEdit(0, 400); r.sumBad = /يجب أن يساوي/.test(q("ca-sum").innerHTML);
+    await saveCaNew(); r.rejectedBad = __db.capital_actions.length === 0;
+    caEdit(0, 500); await saveCaNew(); await settle();
+    const a = __db.capital_actions[0]; r.draft = a && a.status === "مسودة" && a.shares_after === 2000 && __db.capital_action_items.length === 3;
+    await caApprove(); await settle(); r.capApproved = __db.capital_actions[0].status === "معتمد" && !!__db.capital_actions[0].decision_ref;
+    window.__rpc = { apply_capital_action: ({ p_action_id }) => {
+      const x = __db.capital_actions.find((y) => y.id === p_action_id); x.status = "منفّذ";
+      __db.capital_action_items.filter((i) => i.action_id === p_action_id).forEach((i) => { __db.shareholders.find((s) => s.id === i.shareholder_id).shares_count = i.shares_after; });
+      Object.assign(__db.companies[0], { total_capital: x.capital_after, total_shares: x.shares_after }); return { data: null, error: null }; } };
+    await caExecute(); await settle();
+    r.executed = __db.capital_actions[0].status === "منفّذ" && __db.shareholders[0].shares_count === 1000 && __db.companies[0].total_shares === 2000;
+    r.rpcCalled = (window.__rpcLog || []).some((l) => l.n === "apply_capital_action");
+    r.refreshed = /20[,٬ ]?000|٢٠٬٠٠٠/.test(q("caCurrent").innerHTML);
+    return r;
+  });
+  ok("القسم الجديد يظهر في سجل المساهمين", f44.sectionLoaded, f44);
+  ok("توزيع الأرباح: معاينة ثم حفظ بحصص صحيحة واستقطاع", f44.preview && f44.dist && f44.items, f44);
+  ok("توزيع الأرباح: اعتماد ثم صرف جزئي ثم مصروف", f44.approved && f44.partial && f44.paid, f44);
+  ok("زيادة رأس المال: توزيع تلقائي ويرفض المجموع غير المطابق", f44.alloc && f44.sumBad && f44.rejectedBad, f44);
+  ok("زيادة رأس المال: مسودة ← اعتماد ← تنفيذ يحدّث الأسهم والإجمالي", f44.draft && f44.capApproved && f44.executed && f44.rpcCalled && f44.refreshed, f44);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

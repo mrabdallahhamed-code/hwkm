@@ -98,6 +98,7 @@ async function loadShareholders(){
   }
 
   loadShareTransfers();
+  if(typeof loadCapitalSection === "function") loadCapitalSection();
 }
 
 /* ══ م178: إخطار التنازل عن حصة لغير الشركاء في الشركة ذات المسؤولية المحدودة — حق استرداد خلال 30 يومًا ══

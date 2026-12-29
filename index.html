@@ -269,7 +269,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-terms">
-  <div class="modal" style="max-width:640px">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title"><span class="ico-i ico-clipboard"></span>شروط الاستخدام — منصة حوكم</div>
     <div style="font-size:12.5px;line-height:2;color:var(--dark);max-height:60vh;overflow-y:auto">
       <p><b>١. القبول والجهة المالكة</b><br>منصة حوكم مملوكة ومشغَّلة من <b>شركة أسس الأنظمة الجديدة</b> («مزوّد الخدمة»). باستخدامكم المنصة أو إنشاء حساب فيها فإنكم توافقون على هذه الشروط وعلى سياسة الخصوصية. إن كنتم تستخدمونها نيابةً عن شركة فإنكم تقرّون بأنكم مخوَّلون بقبولها عنها.</p>
@@ -343,7 +343,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-privacy-policy">
-  <div class="modal" style="max-width:640px">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title"><span class="ico-i ico-shield"></span>سياسة الخصوصية — منصة حوكم</div>
     <div style="font-size:12.5px;line-height:2;color:var(--dark);max-height:60vh;overflow-y:auto">
       <p><b>١. البيانات التي نجمعها</b><br>تُدير شركة أسس الأنظمة الجديدة منصة حوكم، وهي الجهة المسؤولة عن معالجة بياناتكم وفق هذه السياسة. نجمع بيانات التسجيل (الاسم، البريد الإلكتروني، رقم الجوال، رقم الهوية الوطنية عند الحاجة للتحقق التلقائي)، وبيانات الاستخدام (سجلات الدخول والنشاط، واسم الصفحات التي تفتحونها ووقت فتحها دون أي محتوى، لتحسين تجربة الاستخدام، وتُحذف بعد 90 يومًا)، والمحتوى الذي تُدخله شركتكم بالمنصة (محاضر، سياسات، بيانات مساهمين وأعضاء مجلس).</p>
@@ -728,7 +728,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-risk-request-detail">
-  <div class="modal" style="max-width:680px">
+  <div class="modal" style="width:min(680px,94vw);max-width:none">
     <div class="modal-title" id="rrd-title-h">تفاصيل الطلب</div>
     <div id="rrd-body"></div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-risk-request-detail')">إغلاق</button></div>
@@ -1005,6 +1005,25 @@ window.hwkmLoadHeavyLibs = function(){
       </table>
     </div>
   </div>
+
+  <div class="sec-title" style="margin-top:24px;display:flex;align-items:center;justify-content:space-between">
+    <span><span class="ico-i ico-refresh"></span>توزيعات الأرباح</span>
+    <button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="openPfNew()">+ توزيع أرباح جديد</button>
+  </div>
+  <div class="card" style="margin-bottom:18px"><div class="card-body" style="padding:0;overflow-x:auto">
+    <table class="tbl"><thead><tr><th>السنة المالية</th><th>النوع</th><th>الإجمالي (ريال)</th><th>للسهم</th><th>تاريخ الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+    <tbody id="pfTbody"><tr><td colspan="7" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">جارِ التحميل...</td></tr></tbody></table>
+  </div></div>
+
+  <div class="sec-title" style="margin-top:20px;display:flex;align-items:center;justify-content:space-between">
+    <span><span class="ico-i ico-refresh"></span>الإجراءات على رأس المال</span>
+    <button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="openCaNew()">+ زيادة رأس المال</button>
+  </div>
+  <div id="caCurrent" style="font-size:12px;color:var(--gray3);margin-bottom:8px"></div>
+  <div class="card"><div class="card-body" style="padding:0;overflow-x:auto">
+    <table class="tbl"><thead><tr><th>تاريخ القرار</th><th>الإجراء</th><th>رأس المال</th><th>الأسهم</th><th>مرجع القرار</th><th>الحالة</th><th>إجراء</th></tr></thead>
+    <tbody id="caTbody"><tr><td colspan="7" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">جارِ التحميل...</td></tr></tbody></table>
+  </div></div>
 </div>
 
 <!-- ══ FINANCIAL & OPERATIONAL INDICATORS ══════════ -->
@@ -1400,7 +1419,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-proc-approval">
-  <div class="modal" style="max-width:640px">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title">مسار اعتماد الإجراء</div>
     <div id="mpa-body"></div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-proc-approval')">إغلاق</button></div>
@@ -1729,7 +1748,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-audit-request-detail">
-  <div class="modal" style="max-width:640px">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title" id="ard-title-h">تفاصيل الطلب</div>
     <div id="ard-body"></div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-audit-request-detail')">إغلاق</button></div>
@@ -2455,7 +2474,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-riskadmin-detail">
-  <div class="modal" style="max-width:680px">
+  <div class="modal" style="width:min(680px,94vw);max-width:none">
     <div class="modal-title" id="rad-title-h">إدارة الطلب</div>
     <div id="rad-body"></div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-riskadmin-detail')">إغلاق</button></div>
@@ -2476,7 +2495,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-auditadmin-detail">
-  <div class="modal" style="max-width:640px">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title" id="aad-title-h">إدارة الطلب</div>
     <div id="aad-body"></div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-auditadmin-detail')">إغلاق</button></div>
@@ -2986,7 +3005,7 @@ window.hwkmLoadHeavyLibs = function(){
 
 <!-- Add committee modal -->
 <div class="modal-bg" id="m-cma-form">
-  <div class="modal" style="max-width:640px">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title"><span class="ico-i ico-clipboard"></span><span id="cmaf-title"></span></div>
     <div id="cmaf-body" style="max-height:62vh;overflow-y:auto;padding-left:4px"></div>
     <div class="modal-foot" id="cmaf-foot"></div>
@@ -3642,7 +3661,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-provider-add">
-  <div class="modal" style="max-width:640px">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title"><span class="ico-i ico-handshake"></span><span id="mpv-title">إضافة جهة</span></div>
     <input type="hidden" id="mpv-id" />
     <div class="row2">
@@ -3938,6 +3957,57 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
 </div>
 
+<div class="modal-bg" id="m-pf-new">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
+    <div class="modal-title">توزيع أرباح جديد</div>
+    <div style="font-size:11.5px;color:var(--gray3);line-height:1.8;margin-bottom:10px">تُحسب حصة كل مساهم من أسهمه المسجّلة اليوم وتُحفظ كما هي. الأسهم المجانية تُنفَّذ عبر «زيادة رأس المال» بطريقة أسهم مجانية.</div>
+    <div class="row2"><div class="fg"><label>السنة المالية</label><input type="number" class="fi" id="pf-year"/></div>
+    <div class="fg"><label>طريقة الإدخال</label><select class="fs" id="pf-mode" onchange="pfPreview()"><option value="total">إجمالي المبلغ</option><option value="per">مبلغ لكل سهم</option></select></div></div>
+    <div class="row2"><div class="fg"><label>المبلغ (ريال)</label><input type="number" min="0" step="0.01" class="fi" id="pf-amount" oninput="pfPreview()"/></div>
+    <div class="fg"><label>نسبة استقطاع % (اختياري، تُطبَّق على الجميع)</label><input type="number" min="0" max="100" step="0.01" class="fi" id="pf-wh" oninput="pfPreview()"/></div></div>
+    <div class="row2"><div class="fg"><label>تاريخ قرار التوزيع</label><input type="date" class="fi" id="pf-declared"/></div><div class="fg"><label>تاريخ الاستحقاق</label><input type="date" class="fi" id="pf-record"/></div></div>
+    <div class="row2"><div class="fg"><label>تاريخ الصرف المتوقع</label><input type="date" class="fi" id="pf-pay"/></div><div class="fg"><label>مرجع القرار (اختياري الآن)</label><input class="fi" id="pf-decision"/></div></div>
+    <div class="fg"><label>ملاحظات</label><input class="fi" id="pf-notes"/></div>
+    <div id="pf-preview"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-pf-new')">إلغاء</button><button class="btn btn-gold" onclick="savePfNew()">حفظ كمقترح</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="m-pf-detail">
+  <div class="modal" style="width:min(760px,94vw);max-width:none">
+    <div class="modal-title" id="pfd-title"></div>
+    <div id="pfd-info" style="font-size:12px;line-height:1.9;margin-bottom:8px"></div>
+    <div id="pfd-actions" style="margin-bottom:10px"></div>
+    <div style="max-height:320px;overflow:auto"><table class="tbl"><thead><tr><th>المساهم</th><th>الأسهم</th><th>المبلغ</th><th>الاستقطاع</th><th>الصافي</th><th>الصرف</th></tr></thead><tbody id="pfd-tbody"></tbody></table></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-pf-detail')">إغلاق</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="m-ca-new">
+  <div class="modal" style="width:min(660px,94vw);max-width:none">
+    <div class="modal-title">زيادة رأس المال</div>
+    <div style="font-size:11.5px;color:var(--gray3);line-height:1.8;margin-bottom:10px">تُسجَّل مسودة أولًا، ثم تُعتمد بقرار الجمعية غير العادية (أو الشركاء)، ثم تُنفَّذ فتتحدّث أسهم المساهمين تلقائيًا. تأكد من شروط الزيادة وإجراءاتها مع مستشارك النظامي.</div>
+    <div class="fg"><label>طريقة الزيادة</label><select class="fs" id="ca-method"><option>نقدية</option><option>أسهم مجانية من الأرباح المبقاة</option><option>تحويل دين إلى أسهم</option><option>أخرى</option></select></div>
+    <div class="row2"><div class="fg"><label>قيمة السهم الاسمية (ريال)</label><input type="number" min="0" step="0.01" class="fi" id="ca-nominal" oninput="caRecalc()"/></div>
+    <div class="fg"><label>رأس المال الجديد (ريال)</label><input type="number" min="0" class="fi" id="ca-newcap" oninput="caRecalc()"/></div></div>
+    <div class="row2"><div class="fg"><label>مرجع القرار (اختياري الآن)</label><input class="fi" id="ca-decision"/></div><div class="fg"><label>تاريخ القرار</label><input type="date" class="fi" id="ca-date"/></div></div>
+    <div class="fg"><label>ملاحظات</label><input class="fi" id="ca-notes"/></div>
+    <div id="ca-info" style="font-size:12px;line-height:1.8;margin:6px 0"></div>
+    <div id="ca-preview"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-ca-new')">إلغاء</button><button class="btn btn-gold" onclick="saveCaNew()">حفظ كمسودة</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="m-ca-detail">
+  <div class="modal" style="width:min(680px,94vw);max-width:none">
+    <div class="modal-title" id="cad-title"></div>
+    <div id="cad-info" style="font-size:12px;line-height:1.9;margin-bottom:8px"></div>
+    <div id="cad-actions" style="margin-bottom:10px"></div>
+    <div style="max-height:320px;overflow:auto"><table class="tbl"><thead><tr><th>المساهم</th><th>قبل</th><th>التغيّر</th><th>بعد</th></tr></thead><tbody id="cad-tbody"></tbody></table></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-ca-detail')">إغلاق</button></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="m-assign-notice">
   <div class="modal">
     <div class="modal-title">إخطار تنازل عن حصة لغير الشركاء (م178)</div>
@@ -4046,7 +4116,7 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <div class="modal-bg" id="m-disclosure-form">
-  <div class="modal" style="max-width:680px">
+  <div class="modal" style="width:min(680px,94vw);max-width:none">
     <div class="modal-title"><span class="ico-i ico-clipboard"></span>نموذج الإفصاح — عضوية مجلس الإدارة</div>
     <p style="font-size:11px;color:var(--gray3);margin-bottom:14px">يُملأ من العضو المرشّح، ويُرفع قبل ٣ أيام عمل من الجمعية العامة.</p>
 
@@ -4365,7 +4435,8 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/32-indicators-report.js?v=2"></script>
 <script src="js/33-calendar-whatsapp.js?v=1"></script>
 <script src="js/34-governance-approvals.js?v=1"></script>
-<script src="js/35-global-search-shareholders.js?v=4"></script>
+<script src="js/35-global-search-shareholders.js?v=5"></script>
+<script src="js/93-capital-profit.js?v=1"></script>
 <script src="js/36-company-onboarding.js?v=2"></script>
 <script src="js/37-platform-owner.js?v=5"></script>
 <script src="js/38-platform-owner-companies.js?v=9"></script>
