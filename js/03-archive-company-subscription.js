@@ -299,6 +299,7 @@ function updateBannerOffset(){
 }
 window.addEventListener("resize", () => { try{ updateBannerOffset(); }catch(e){} });
 let currentCompanySub = null;
+let currentDevAddon = null; /* باقة «ارتقاء» الإضافية إن وُجدت (جدول dev_unlocks) */
 function subDaysLeft(){
   if(!currentCompanySub || !currentCompanySub.ends) return null;
   return Math.ceil((new Date(currentCompanySub.ends) - new Date()) / 86400000);
@@ -360,6 +361,17 @@ function renderPlanCards(){
   </div><div class="pk-note">للأسعار أو الاشتراك: واتساب 0509015864 · info@hwkm.net</div>`;
 }
 
+function devAddonSubHTML(ad, onlyOne){
+  const fmt = d => d ? new Date(d).toLocaleDateString("ar-SA-u-ca-gregory",{year:"numeric",month:"long",day:"numeric"}) : "—";
+  const cell = (l,v) => `<div class="ms-cell"><span>${l}</span><b>${v}</b></div>`;
+  const d = ad.ends_at ? Math.ceil((new Date(ad.ends_at) - new Date()) / 86400000) : null, expired = d !== null && d < 0;
+  const tone = expired ? "red" : (d !== null && d <= 30 ? "gold" : "green");
+  const name = typeof DEV_ADDON_NAME !== "undefined" ? DEV_ADDON_NAME : "ارتقاء — التطوير وإعادة الهيكلة";
+  return `${onlyOne ? "" : `<div class="pd-sec">${orgEsc(name)}</div>`}
+    <div class="ms-hero ${tone}"><div><div class="ms-badge">${expired ? "⚠️ باقة منتهية" : "✅ باقة فعّالة"}</div><div class="ms-sub">${orgEsc(name)}</div></div>
+      <div class="ms-big"><b>${d === null ? "—" : Math.abs(d)}</b><span>${d === null ? "حتى التسليم" : (expired ? "يوم منذ الانتهاء" : "يوم متبقٍ")}</span></div></div>
+    <div class="ms-grid">${cell("الباقة", orgEsc(name)) + cell("نوع التعاقد", orgEsc(ad.billing_cycle || "—")) + (ad.price != null ? cell("قيمة التعاقد", Number(ad.price).toLocaleString("en-US") + " ريال") : "") + cell("بداية التعاقد", fmt(ad.starts_at)) + cell("نهاية التعاقد", ad.ends_at ? fmt(ad.ends_at) : "مفتوحة حتى التسليم")}</div>`;
+}
 function openMySubscription(){ go('mysub', document.getElementById('navMySub')); }
 function renderMySubscription(){
   const s = currentCompanySub, b = document.getElementById("mySubBody");
@@ -393,13 +405,15 @@ function renderMySubscription(){
     cells = cell("الوحدات","الحوكمة والاجتماعات (الأساسية)");
     note = "للاشتراك أو بدء تجربة مجانية تواصل معنا.";
   }
+  const ad = currentDevAddon, hasMain = !!(s && (s.trial || s.paid || s.ends || s.expiredTrial)), addonOnly = !!ad && !hasMain;
   b.innerHTML = `<div class="pd-head"><div class="pd-title"><span class="ico-i ico-package"></span>اشتراكي</div></div>
-    <div class="ms-hero ${tone}"><div><div class="ms-badge">${badge}</div><div class="ms-sub">${(() => { const sw = document.getElementById("companySwitcher"); return sw && sw.selectedOptions[0] ? orgEsc(sw.selectedOptions[0].textContent) : ""; })()}</div></div>
+    ${addonOnly ? devAddonSubHTML(ad, true) : `<div class="ms-hero ${tone}"><div><div class="ms-badge">${badge}</div><div class="ms-sub">${(() => { const sw = document.getElementById("companySwitcher"); return sw && sw.selectedOptions[0] ? orgEsc(sw.selectedOptions[0].textContent) : ""; })()}</div></div>
       <div class="ms-big"><b>${big}</b><span>${bigl}</span></div></div>
     <div class="ms-grid">${cells}</div>
-    ${note ? `<div class="ms-note">${note}</div>` : ""}
+    ${note ? `<div class="ms-note">${note}</div>` : ""}`}
+    ${(ad && !addonOnly) ? devAddonSubHTML(ad, false) : ""}
     <div id="tfCard"></div>
-    ${(!s || !(s.paid || s.ends) || (s.expiredTrial && currentCompanyLocked)) ? renderPlanCards() : ""}
+    ${(!addonOnly && (!s || !(s.paid || s.ends) || (s.expiredTrial && currentCompanyLocked))) ? renderPlanCards() : ""}
     <div class="pd-sec">تواصل معنا</div>
     <div class="ms-contact">
       <a class="ms-btn wa" href="https://wa.me/966509015864" target="_blank" rel="noopener"><span>💬</span><div><b>واتساب</b><small dir="ltr">+966 50 901 5864</small></div></a>
@@ -502,6 +516,7 @@ async function applyCompanyTypeVisibility(){
   };
   currentCompanyHasCr = !!(c && String(c.cr_number||"").trim());
   currentCompanySub = c ? { pkg:c.subscription_package, price:c.subscription_price, cycle:c.billing_cycle, starts:c.subscription_starts_at, ends:c.subscription_ends_at, paid:c.converted_to_paid_at, trial:inTrial ? c.trial_ends_at : null, audit:!!c.module_internal_audit, risk:!!c.module_risk_management } : null;
+  try{ const da = await sb.from("dev_unlocks").select("*").eq("company_id", currentCompanyId).maybeSingle(); currentDevAddon = (da && da.data) ? da.data : null; }catch(e){ currentDevAddon = null; }
   const trialExpired = computeTrialExpired(c);
   if(currentCompanySub) currentCompanySub.expiredTrial = trialExpired ? c.trial_ends_at : null;
   applySubscriptionLock(trialExpired);

@@ -1854,6 +1854,24 @@ function ok(name, cond, extra) {
   });
   for (const [k, v] of Object.entries(f47)) ok("وحدة التطوير: " + k, v === true, f47);
 
+  /* ───────── مسار 48: باقة ارتقاء في «اشتراكي» ───────── */
+  console.log("مسار 48) باقة ارتقاء في اشتراكي");
+  const f48 = await pg.evaluate(async () => {
+    document.getElementById("appWrapper").style.display = "block";
+    const r = {};
+    currentCompanySub = null; currentCompanyLocked = false;
+    currentDevAddon = { company_id: 1, price: 8000, billing_cycle: "مشروع (دفعة واحدة)", starts_at: "2026-12-01", ends_at: "2027-03-01" };
+    renderMySubscription(); const only = document.getElementById("mySubBody").innerHTML;
+    r.addonOnly = /ارتقاء/.test(only) && /8,000/.test(only) && !/لا يوجد اشتراك/.test(only) && !/pk-note/.test(only);
+    currentCompanySub = { pkg: "مدار", price: 3000, cycle: "annual", starts: "2026-06-01", ends: "2027-06-01", paid: "2026-06-01", trial: null };
+    renderMySubscription(); const both = document.getElementById("mySubBody").innerHTML;
+    r.both = /مدار/.test(both) && /ارتقاء/.test(both) && /3,000/.test(both) && /8,000/.test(both);
+    currentDevAddon = null; renderMySubscription(); const main = document.getElementById("mySubBody").innerHTML;
+    r.mainOnly = /مدار/.test(main) && !/ارتقاء/.test(main);
+    return r;
+  });
+  for (const [k, v] of Object.entries(f48)) ok("اشتراكي وباقة ارتقاء: " + k, v === true, f48);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
