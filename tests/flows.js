@@ -1805,6 +1805,42 @@ function ok(name, cond, extra) {
   ok("المساهم: صفحة «توزيعاتي» مسموحة وسجل المساهمين ممنوع", f46.allowed, f46);
   ok("المساهم يرى توزيعاته مع المصروف والمستحق", f46.rows && f46.sums && f46.rpcArgs, f46);
 
+  /* ───────── مسار 47: وحدة التطوير وإعادة الهيكلة ───────── */
+  console.log("مسار 47) التطوير وإعادة الهيكلة");
+  const f47 = await pg.evaluate(async () => {
+    window.alert = () => {}; window.uiConfirm = async () => true;
+    __db.companies = [{ id: 1, name: "شركة تجريبية", total_shares: 1000, company_type: "مساهمة غير مدرجة" }];
+    for (const k of ["shareholders","board_members","committees","meetings","board_decisions","policies","org_structure","job_descriptions","permissions_matrix","procedures","company_risks","compliance_items","governance_assessments","dev_engagements","dev_gaps","dev_initiatives","dev_steps","dev_unlocks"]) __db[k] = [];
+    __db.shareholders = [{ id: 1, company_id: 1, name: "م" }];
+    currentCompanyId = 1; currentUserProfile = { email: "a@test.sa", is_platform_admin: true };
+    const r = {};
+    document.getElementById("appWrapper").style.display = "block";
+    await loadDevSelf();
+    const s1 = document.getElementById("devselfBody").innerHTML;
+    r.selfLocked = /اطلب التطوير/.test(s1) && /8%/.test(s1) && !/معالجة/.test(s1);
+    await devNew();
+    document.getElementById("dn-name").value = "عميل تجريبي"; document.getElementById("dn-co").value = "1"; document.getElementById("dn-conv").checked = true;
+    document.getElementById("dn-from").value = "ذات مسؤولية محدودة"; document.getElementById("dn-to").value = "مساهمة";
+    await devSubmit();
+    r.engCreated = __db.dev_engagements.length === 1 && __db.dev_steps.length === 16;
+    r.legalFlag = __db.dev_steps.filter(s => s.track === "تحويل الكيان").every(s => s.needs_lawyer === true) && __db.dev_steps.filter(s => s.track === "إعادة الهيكلة").every(s => s.needs_lawyer === false);
+    await devSync();
+    r.gapsAdded = __db.dev_gaps.length === 12 && __db.dev_gaps.every(g => g.source === "آلي" && g.status === "مفتوحة");
+    __db.policies = [{ id: 1, company_id: 1 }];
+    await devSync();
+    r.autoClosed = __db.dev_gaps.find(g => g.component === "السياسات").status === "مغلقة" && __db.dev_gaps.filter(g => g.status === "مفتوحة").length === 11;
+    await devSnapshot("baseline"); await devSnapshot("final_snapshot");
+    r.snaps = !!__db.dev_engagements[0].baseline && __db.dev_engagements[0].final_snapshot.done === 2;
+    devTab = "report"; await renderDevDetail(); r.report = /نسبة المكوّنات المكتملة/.test(document.getElementById("devhubBody").innerHTML);
+    await devToggleUnlock(1, false);
+    r.unlocked = __db.dev_unlocks.length === 1;
+    await loadDevSelf();
+    const s2 = document.getElementById("devselfBody").innerHTML;
+    r.selfOpen = /معالجة/.test(s2) && /ملف التطوير/.test(s2) && !/اطلب التطوير/.test(s2);
+    return r;
+  });
+  for (const [k, v] of Object.entries(f47)) ok("وحدة التطوير: " + k, v === true, f47);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

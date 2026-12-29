@@ -56,7 +56,7 @@ async function switchCompany(id){
   await refreshCompanyTypeVisibility();
   logPlatformStaffAccess();
   checkPendingApprovalBadges();
-  const platformOnlyPages = ['adminrequests','platformdashboard','platformcompanies','platformusers','platformactivity','explorers','companyprogress'];
+  const platformOnlyPages = ['devhub','adminrequests','platformdashboard','platformcompanies','platformusers','platformactivity','explorers','companyprogress'];
   if(platformOnlyPages.includes(currentPageId)){
     go('dashboard');
   } else {
@@ -99,6 +99,8 @@ function reloadCurrentPageData(){
   if(id==='activitylog') loadActivityLog();
   if(id==='shareholders') loadShareholders();
   if(id==='myprofit') loadMyProfit();
+  if(id==='devhub') loadDevHub();
+  if(id==='devself') loadDevSelf();
   if(id==='indicators') loadIndicatorsReport();
   if(id==='adminrequests'){ switchAdminRequestsTab('companyrequests'); loadCompanyRequestsReview(); loadManageCompanies(); loadAuditAdmin(); loadRiskAdmin(); }
   if(id==='platformdashboard' || id==='platformcompanies') loadPlatformDashboard();

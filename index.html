@@ -393,6 +393,7 @@ window.hwkmLoadHeavyLibs = function(){
     <div class="nav-group-label">إدارة حوكم — نظرة عامة</div>
     <div class="nav-item" onclick="go('platformdashboard',this)"><span class="ni-icon ico ico-dashboard"></span><span class="ni-text">لوحة التحكم</span></div>
     <div class="nav-item" onclick="go('platformcompanies',this)"><span class="ni-icon ico ico-building"></span><span class="ni-text">الشركات</span></div>
+    <div class="nav-item" onclick="go('devhub',this)"><span class="ni-icon ico ico-target"></span><span class="ni-text">التطوير وإعادة الهيكلة</span></div>
     <div class="nav-item" onclick="go('platformusers',this)"><span class="ni-icon ico ico-shield"></span><span class="ni-text">إدارة الصلاحيات</span></div>
     <div class="nav-item" onclick="go('platformactivity',this)"><span class="ni-icon ico ico-scroll"></span><span class="ni-text">سجل النشاط</span></div>
     <div class="nav-item" onclick="go('companyprogress',this)"><span class="ni-icon ico ico-barchart"></span><span class="ni-text">تقدم الشركات</span></div>
@@ -451,6 +452,7 @@ window.hwkmLoadHeavyLibs = function(){
       <div class="nav-item" onclick="go('perf',this)"><span class="ni-icon ico ico-gauge"></span><span class="ni-text">تقييم الأداء</span></div>
       <div class="nav-item" onclick="go('reports',this)"><span class="ni-icon ico ico-barchart"></span><span class="ni-text">التقارير</span></div>
       <div class="nav-item" onclick="go('govassess',this)"><span class="ni-icon ico ico-target"></span><span class="ni-text">فعالية الحوكمة</span></div>
+      <div class="nav-item" onclick="go('devself',this)"><span class="ni-icon ico ico-gauge"></span><span class="ni-text">التطوير والتحسين</span></div>
     </div>
   </div>
   <div class="nav-group" id="navg-riskcontrol">
@@ -961,6 +963,16 @@ window.hwkmLoadHeavyLibs = function(){
     <table class="tbl"><thead><tr><th>السنة المالية</th><th>أسهمك</th><th>نصيب السهم</th><th>المبلغ</th><th>الاستقطاع</th><th>الصافي</th><th>تاريخ الاستحقاق</th><th>الصرف</th></tr></thead>
     <tbody id="myProfitTbody"><tr><td colspan="8" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">جارِ التحميل...</td></tr></tbody></table>
   </div></div>
+</div>
+
+<div id="p-devhub" class="page content">
+  <div class="sec-title" style="display:flex;align-items:center;justify-content:space-between"><span><span class="ico-i ico-target"></span>التطوير وإعادة الهيكلة</span><button class="btn btn-gold" style="font-size:11px;padding:6px 14px" onclick="devNew()">+ ملف تطوير جديد</button></div>
+  <div id="devhubBody"></div>
+</div>
+
+<div id="p-devself" class="page content">
+  <div class="sec-title"><span class="ico-i ico-gauge"></span>التطوير والتحسين</div>
+  <div id="devselfBody"></div>
 </div>
 
 <div id="p-shareholders" class="page content">
@@ -3969,6 +3981,14 @@ window.hwkmLoadHeavyLibs = function(){
   </div>
 </div>
 
+<div class="modal-bg" id="m-dev">
+  <div class="modal" style="width:min(640px,94vw);max-width:none">
+    <div class="modal-title" id="m-dev-title"></div>
+    <div id="m-dev-body"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeM('m-dev')">إلغاء</button><button class="btn btn-gold" id="m-dev-save" onclick="devSubmit()">حفظ</button></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="m-pf-new">
   <div class="modal" style="width:min(640px,94vw);max-width:none">
     <div class="modal-title">توزيع أرباح جديد</div>
@@ -4454,6 +4474,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/34-governance-approvals.js?v=1"></script>
 <script src="js/35-global-search-shareholders.js?v=6"></script>
 <script src="js/93-capital-profit.js?v=5"></script>
+<script src="js/94-dev-module.js?v=1"></script>
 <script src="js/36-company-onboarding.js?v=2"></script>
 <script src="js/37-platform-owner.js?v=5"></script>
 <script src="js/38-platform-owner-companies.js?v=9"></script>

@@ -29,7 +29,7 @@ async function loadMyPermissionOverrides(){
   myPermissionOverrides = await fetchMyPermissionOverrides(currentCompanyId);
 }
 
-const PLATFORM_LEVEL_PAGE_IDS = ['platformdashboard','platformcompanies','platformusers','platformactivity','explorers','companyprogress','adminrequests','companyrequests','managecompanies','auditadmin','riskadmin'];
+const PLATFORM_LEVEL_PAGE_IDS = ['devhub','platformdashboard','platformcompanies','platformusers','platformactivity','explorers','companyprogress','adminrequests','companyrequests','managecompanies','auditadmin','riskadmin'];
 
 /* ══════════ ADMIN UI: grant/revoke a specific person's access, page by page ══════════ */
 let permOverrideDraftEmail = null;

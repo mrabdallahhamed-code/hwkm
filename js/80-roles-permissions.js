@@ -165,11 +165,11 @@ async function applyRolePermissions(){
     document.getElementById('companyNavGroups').style.display = 'none';
     document.querySelectorAll('#platformOverviewNavGroup .nav-item').forEach(item=>{
       const pageId = item.getAttribute('onclick')?.match(/go\('([a-z]+)'/)?.[1];
-      const ownerOnly = ['platformdashboard','platformcompanies','platformusers','platformactivity','explorers'];
+      const ownerOnly = ['devhub','platformdashboard','platformcompanies','platformusers','platformactivity','explorers'];
       item.style.display = (isPlatformTeamMember && ownerOnly.includes(pageId)) ? 'none' : '';
     });
     const landingPage = isPlatformTeamMember ? 'adminrequests' : 'platformdashboard';
-    const validPages = isPlatformTeamMember ? ['adminrequests'] : ['platformdashboard','platformcompanies','platformusers','platformactivity','explorers','adminrequests'];
+    const validPages = isPlatformTeamMember ? ['adminrequests'] : ['devhub','platformdashboard','platformcompanies','platformusers','platformactivity','explorers','adminrequests'];
     if(!validPages.includes(currentPageId)){
       go(landingPage);
     }
@@ -254,6 +254,7 @@ function isPageAllowed(pageId, role){
   if(pageId === 'adminrequests') return isPlatformAdmin || !!teamModule;
   if(pageId === 'platformdashboard' || pageId === 'platformcompanies') return isPlatformAdmin;
   if(pageId === 'platformusers') return isPlatformAdmin;
+  if(pageId === 'devhub') return isPlatformAdmin;
   if(pageId === 'platformactivity') return isPlatformAdmin;
   if(pageId === 'explorers') return isPlatformAdmin;
   if(pageId === 'explorerwait') return hwkmIsExplorer() && hasNoCompany;

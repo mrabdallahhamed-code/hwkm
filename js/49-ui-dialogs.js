@@ -166,6 +166,8 @@ async function go(id, el){
   if(id==='activitylog') loadActivityLog();
   if(id==='shareholders') loadShareholders();
   if(id==='myprofit') loadMyProfit();
+  if(id==='devhub') loadDevHub();
+  if(id==='devself') loadDevSelf();
   if(id==='indicators') loadIndicatorsReport();
   if(id==='adminrequests'){ switchAdminRequestsTab('companyrequests'); loadCompanyRequestsReview(); loadManageCompanies(); loadAuditAdmin(); loadRiskAdmin(); }
   if(id==='platformdashboard' || id==='platformcompanies') loadPlatformDashboard();
