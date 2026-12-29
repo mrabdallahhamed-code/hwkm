@@ -5,7 +5,83 @@ let pfCache = [], caCache = [], pfItemsOpen = [], pfOpenId = null, caCompany = n
 const pfFmt = n => (Number(n) || 0).toLocaleString("ar-SA-u-ca-gregory", { maximumFractionDigits: 2 });
 async function pfWho(){ try{ const { data } = await sb.auth.getUser(); return data && data.user ? data.user.email : null; }catch(_){ return null; } }
 const pfRound = n => Math.round((Number(n) || 0) * 100) / 100;
-const PF_STATUS_COLOR = { "مقترح": "var(--gray3)", "معتمد": "var(--primary)", "مصروف جزئيًا": "var(--orange)", "مصروف": "var(--green)", "ملغي": "var(--red)", "مسودة": "var(--gray3)", "منفّذ": "var(--green)" };
+const PF_STATUS_COLOR = { "مقترح": "var(--gray3)", "معتمد": "var(--primary)", "مصروف جزئيًا": "var(--orange)", "مصروف": "var(--green)", "ملغي": "var(--red)", "مسودة": "var(--gray3)", "منفّذ": "var(--green)", "مرفوع للمجلس": "var(--orange)", "أوصى به المجلس": "var(--green)", "لم يوصِ به المجلس": "var(--red)", "مرفوع للجمعية": "var(--orange)" };
+const PF_PRE = ["مقترح","مسودة","مرفوع للمجلس","أوصى به المجلس","لم يوصِ به المجلس","مرفوع للجمعية"];
+const PF_BOARD_TYPES = ["اجتماع مجلس الإدارة الدوري","اجتماع طارئ"];
+const pfIsJSC = () => /مساهمة/.test(currentCompanyType || "");
+
+/* ══ مسار المجلس ← الجمعية: يُرفع المقترح كبند لأقرب اجتماع مجلس للتوصية، ثم لأقرب جمعية (عادية للأرباح، غير عادية لرأس المال) ══ */
+const PF_KIND = { pf: { table: "profit_distributions", agm: "عادية", cache: () => pfCache, reload: () => openPfDetail }, ca: { table: "capital_actions", agm: "غير عادية", cache: () => caCache, reload: () => openCaDetail } };
+function pfDaysTo(dateStr){ return Math.ceil((new Date(String(dateStr).slice(0,10) + "T00:00:00") - new Date(new Date().toDateString())) / 86400000); }
+async function pfNearest(types, minDays, agmType){
+  const today = new Date().toISOString().slice(0,10);
+  const { data, error } = await sb.from("meetings").select("id,title,meeting_date,meeting_type,agm_type").eq("company_id", currentCompanyId).gte("meeting_date", today).order("meeting_date",{ascending:true});
+  if(error) return null;
+  return (data || []).find(m => types.includes(m.meeting_type) && (!agmType || (m.agm_type || "عادية") === agmType) && pfDaysTo(m.meeting_date) >= minDays) || null;
+}
+function pfAgendaText(kind, r){
+  if(kind === "pf") return `توزيع أرباح عن السنة المالية ${r.fiscal_year} بإجمالي ${pfFmt(r.total_amount)} ريال (${pfFmt(r.per_share)} ريال للسهم)`;
+  return `${r.action_type} رأس المال من ${pfFmt(r.capital_before)} إلى ${pfFmt(r.capital_after)} ريال${r.method ? " (" + r.method + ")" : ""}`;
+}
+async function flowToBoard(kind, id){
+  const K = PF_KIND[kind], r = K.cache().find(x => x.id === id); if(!r) return;
+  const m = await pfNearest(PF_BOARD_TYPES, 0);
+  if(!m){ alert("لا يوجد اجتماع مجلس قادم. أنشئ اجتماع مجلس من صفحة الاجتماعات ثم أعد المحاولة."); return; }
+  if(typeof minutesIsLocked === "function" && await minutesIsLocked(m.id)){ alert("بدأ التوقيع على محضر أقرب اجتماع فلا يمكن إضافة بند إليه."); return; }
+  const text = "التوصية للجمعية العامة بـ" + pfAgendaText(kind, r);
+  if(!await uiConfirm(`سيُضاف بند التوصية إلى «${m.title || m.meeting_type}» بتاريخ ${m.meeting_date}، ليصوّت عليه المجلس. متابعة؟`)) return;
+  const { data: ex } = await sb.from("vote_topics").select("id").eq("meeting_id", m.id);
+  const t = await sb.from("vote_topics").insert([{ meeting_id: m.id, topic_text: text, sort_order: (ex || []).length, company_id: currentCompanyId }]);
+  if(t.error){ alert("تعذّر إضافة البند: " + t.error.message); return; }
+  const dec = await sb.from("board_decisions").insert([{ meeting_id: m.id, decision_text: text, company_id: currentCompanyId }]).select().single();
+  if(dec.error || !dec.data){ alert("أُضيف البند لكن تعذّر إنشاء القرار القابل للتصويت: " + (dec.error ? dec.error.message : "")); return; }
+  const u = await sb.from(K.table).update({ status: "مرفوع للمجلس", board_meeting_id: m.id, board_decision_id: dec.data.id }).eq("id", id);
+  if(u.error){ alert(u.error.message); return; }
+  logActivity("رفع للمجلس", kind === "pf" ? "توزيع أرباح" : "إجراء رأس المال", text.slice(0, 80), `اجتماع ${m.meeting_date}`);
+  await loadCapitalSection(); K.reload()(id);
+}
+async function flowReadBoard(kind, id){
+  const K = PF_KIND[kind], r = K.cache().find(x => x.id === id); if(!r || !r.board_decision_id) return;
+  const { data: votes } = await sb.from("board_decision_votes").select("vote").eq("decision_id", r.board_decision_id);
+  if(!votes || !votes.length){ alert("لم يصوّت المجلس على البند بعد. بعد التصويت اضغط هذا الزر لتسجيل التوصية."); return; }
+  const yes = votes.filter(v => v.vote === "موافق").length, no = votes.filter(v => v.vote === "معارض").length, abs = votes.filter(v => v.vote === "ممتنع").length, conf = votes.filter(v => v.vote === "تعارض مصالح").length;
+  const cast = votes.length - conf; let rec;
+  if(yes * 2 > cast) rec = true; else if(yes * 2 === cast) rec = await uiConfirm("تساوت الأصوات. هل رجّح رئيس الاجتماع الموافقة؟ (نعم = توصية بالموافقة)"); else rec = false;
+  const { error } = await sb.from(K.table).update({ status: rec ? "أوصى به المجلس" : "لم يوصِ به المجلس", board_recommendation: `موافق ${yes} • معارض ${no} • ممتنع ${abs}${conf ? " • تعارض مصالح " + conf : ""}` }).eq("id", id);
+  if(error){ alert(error.message); return; }
+  await loadCapitalSection(); K.reload()(id);
+}
+async function flowToAgm(kind, id){
+  const K = PF_KIND[kind], r = K.cache().find(x => x.id === id); if(!r) return;
+  const m = await pfNearest(["الجمعية العامة"], 10, K.agm);
+  if(!m){ alert(`لا توجد جمعية عامة ${K.agm} قادمة يتبقى على موعدها ١٠ أيام أو أكثر. أنشئ الجمعية من صفحة الجمعيات العامة ثم أعد المحاولة.`); return; }
+  if(!await uiConfirm(`سيُضاف بند «${pfAgendaText(kind, r)}» إلى جمعية ${K.agm} بتاريخ ${m.meeting_date}. متابعة؟`)) return;
+  const { data: ex } = await sb.from("vote_topics").select("id").eq("meeting_id", m.id);
+  const t = await sb.from("vote_topics").insert([{ meeting_id: m.id, topic_text: "الموافقة على " + pfAgendaText(kind, r), sort_order: (ex || []).length, company_id: currentCompanyId }]).select().single();
+  if(t.error){ alert("تعذّر إضافة البند: " + t.error.message); return; }
+  const u = await sb.from(K.table).update({ status: "مرفوع للجمعية", agm_meeting_id: m.id, agm_topic_id: t.data ? t.data.id : null }).eq("id", id);
+  if(u.error){ alert(u.error.message); return; }
+  logActivity("رفع للجمعية", kind === "pf" ? "توزيع أرباح" : "إجراء رأس المال", pfAgendaText(kind, r).slice(0, 80), `جمعية ${m.meeting_date}`);
+  await loadCapitalSection(); K.reload()(id);
+}
+async function flowMeetingsInfo(r){
+  const ids = [r.board_meeting_id, r.agm_meeting_id].filter(Boolean); if(!ids.length) return "";
+  const { data } = await sb.from("meetings").select("id,title,meeting_date").in("id", ids);
+  const f = id => { const m = (data || []).find(x => x.id === id); return m ? `${orgEsc(m.title || "")} (${orgEsc(m.meeting_date || "")})` : ""; };
+  return (r.board_meeting_id ? `<div>اجتماع المجلس: ${f(r.board_meeting_id)}${r.board_recommendation ? " — توصية: " + orgEsc(r.board_recommendation) : ""}</div>` : "") + (r.agm_meeting_id ? `<div>الجمعية العامة: ${f(r.agm_meeting_id)}</div>` : "");
+}
+function flowButtons(kind, r){
+  const first = r.status === "مقترح" || r.status === "مسودة", jsc = pfIsJSC(), id = r.id;
+  const b = (fn, label, gold) => `<button class="btn ${gold ? "btn-gold" : "btn-ghost"}" style="font-size:11px" onclick="${fn}">${label}</button> `;
+  let h = "";
+  if(first) h += b(`flowToBoard('${kind}',${id})`, "رفع لأقرب اجتماع مجلس للتوصية", true);
+  if(r.status === "مرفوع للمجلس") h += b(`flowReadBoard('${kind}',${id})`, "تسجيل نتيجة تصويت المجلس", true);
+  if(r.status === "أوصى به المجلس") h += b(`flowToAgm('${kind}',${id})`, "رفع لأقرب جمعية عامة", true);
+  if(r.status === "لم يوصِ به المجلس") h += b(`flowToAgm('${kind}',${id})`, "رفع للجمعية رغم عدم التوصية");
+  if(r.status === "مرفوع للجمعية") h += b(kind === "pf" ? "pfApprove()" : "caApprove()", "اعتماد بعد قرار الجمعية", true);
+  if(!jsc && PF_PRE.includes(r.status) && r.status !== "مرفوع للجمعية") h += b(kind === "pf" ? "pfApprove()" : "caApprove()", "اعتماد مباشر بقرار الشركاء/المالك");
+  return h;
+}
 const pfBadge = s => `<span style="font-weight:800;font-size:11px;color:${PF_STATUS_COLOR[s] || "var(--gray3)"}">${orgEsc(s)}</span>`;
 
 async function loadCapitalSection(){
@@ -87,10 +163,11 @@ async function openPfDetail(id){
   const paidN = pfItemsOpen.filter(x => x.paid).length;
   document.getElementById("pfd-title").textContent = `توزيع أرباح سنة ${d.fiscal_year}`;
   document.getElementById("pfd-info").innerHTML = `الحالة: ${pfBadge(d.status)} • الإجمالي: <b>${pfFmt(d.total_amount)}</b> ريال • للسهم: <b>${pfFmt(d.per_share)}</b> • تاريخ الاستحقاق: ${orgEsc(d.record_date || "—")} • مرجع القرار: ${orgEsc(d.decision_ref || "—")} • المصروف لهم: ${paidN} من ${pfItemsOpen.length}`;
-  document.getElementById("pfd-actions").innerHTML =
-    (d.status === "مقترح" ? `<button class="btn btn-gold" style="font-size:11px" onclick="pfApprove()">اعتماد التوزيع (بقرار الجمعية/الشركاء)</button> <button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="pfDelete()">حذف</button>` : "") +
-    (d.status !== "ملغي" && d.status !== "مصروف" && d.status !== "مقترح" ? ` <button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="pfCancel()">إلغاء التوزيع</button>` : "") +
-    ` <button class="btn btn-ghost" style="font-size:11px" onclick="pfExport()">تصدير Excel</button>`;
+  document.getElementById("pfd-actions").innerHTML = flowButtons("pf", d) +
+    (d.status === "مقترح" ? `<button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="pfDelete()">حذف</button> ` : "") +
+    (d.status !== "ملغي" && d.status !== "مصروف" && d.status !== "مقترح" ? `<button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="pfCancel()">إلغاء التوزيع</button> ` : "") +
+    `<button class="btn btn-ghost" style="font-size:11px" onclick="pfExport()">تصدير Excel</button>`;
+  document.getElementById("pfd-flow").innerHTML = await flowMeetingsInfo(d);
   const canPay = d.status === "معتمد" || d.status === "مصروف جزئيًا" || d.status === "مصروف";
   document.getElementById("pfd-tbody").innerHTML = pfItemsOpen.map(x => `<tr><td>${orgEsc(x.shareholder_name || "—")}</td><td>${pfFmt(x.shares_snapshot)}</td><td>${pfFmt(x.gross_amount)}</td><td>${pfFmt(x.withholding)}</td><td>${pfFmt(x.net_amount)}</td>
     <td>${x.paid ? `<span style="color:var(--green);font-weight:700">صُرف ${orgEsc(x.paid_date || "")}</span>${canPay && d.status !== "مصروف" ? ` <button class="btn-xs" onclick="pfPay(${x.id},false)">تراجع</button>` : ""}` : (canPay ? `<button class="btn-xs primary" onclick="pfPay(${x.id},true)">تعليم كمصروف</button>` : "—")}</td></tr>`).join("");
@@ -105,6 +182,8 @@ async function pfApprove(){
   const d = pfCache.find(x => x.id === pfOpenId);
   if(!d.decision_ref){ const ref = await uiPrompt("أدخل مرجع قرار الجمعية العامة أو الشركاء باعتماد التوزيع (رقم/تاريخ):"); if(!ref) return;
     const { error } = await sb.from("profit_distributions").update({ decision_ref: ref }).eq("id", pfOpenId); if(error){ alert(error.message); return; } }
+  if(!d.declared_date){ const dd = await uiPrompt("تاريخ قرار التوزيع (YYYY-MM-DD):", new Date().toISOString().slice(0,10)); if(!dd || !/^\d{4}-\d{2}-\d{2}$/.test(dd)){ alert("تاريخ غير صحيح."); return; }
+    const { error } = await sb.from("profit_distributions").update({ declared_date: dd }).eq("id", pfOpenId); if(error){ alert(error.message); return; } }
   if(!await uiConfirm("اعتماد التوزيع؟ بعد الاعتماد لا يمكن تعديل المبالغ، ويبدأ تعليم الصرف.")) return;
   if(await pfSetStatus("معتمد")){ logActivity("اعتماد", "توزيع أرباح", `سنة ${d.fiscal_year}`, d.decision_ref || ""); openPfDetail(pfOpenId); }
 }
@@ -133,65 +212,113 @@ function pfExport(){
   ], `توزيع أرباح ${d ? d.fiscal_year : ""}`);
 }
 
-/* ───── زيادة رأس المال ───── */
-let caDraft = [];
-function openCaNew(){
+/* ───── زيادة / تخفيض رأس المال ───── */
+let caDraft = [], caOpenId = null;
+const caType = () => (document.getElementById("ca-type").value || "زيادة");
+function openCaNew(type){
+  type = type === "تخفيض" ? "تخفيض" : "زيادة";
   if(!pfBaseRows().length){ alert("سجّل المساهمين وأسهمهم أولًا."); return; }
   const nv = Number(caCompany && caCompany.share_nominal_value) || 0;
-  document.getElementById("ca-method").value = "نقدية";
+  document.getElementById("ca-type").value = type;
+  document.getElementById("ca-new-title").textContent = type === "زيادة" ? "زيادة رأس المال" : "تخفيض رأس المال";
+  document.getElementById("ca-method").innerHTML = (type === "زيادة" ? ["نقدية","أسهم مجانية من الأرباح المبقاة","تحويل دين إلى أسهم","أخرى"] : ["إلغاء أسهم","تخفيض القيمة الاسمية للسهم"]).map(x => `<option>${x}</option>`).join("");
+  document.getElementById("ca-reason-wrap").style.display = type === "تخفيض" ? "" : "none";
+  document.getElementById("ca-reason").value = "";
   document.getElementById("ca-newcap").value = ""; document.getElementById("ca-nominal").value = nv || "";
   ["ca-decision","ca-date","ca-notes"].forEach(i => document.getElementById(i).value = "");
   caDraft = []; caRecalc(); openM("m-ca-new");
 }
+function caMethodNominal(){ return caType() === "تخفيض" && document.getElementById("ca-method").value === "تخفيض القيمة الاسمية للسهم"; }
+function caState(){
+  const oldShares = pfBaseRows().reduce((s,x) => s + Number(x.shares_count), 0), oldCap = Number(caCompany && caCompany.total_capital) || 0;
+  const nominal = Number(document.getElementById("ca-nominal").value) || 0, newCap = Number(document.getElementById("ca-newcap").value) || 0, type = caType();
+  return { oldShares, oldCap, nominal, newCap, type };
+}
 function caRecalc(){
-  const oldShares = pfBaseRows().reduce((s,x) => s + Number(x.shares_count), 0);
-  const oldCap = Number(caCompany && caCompany.total_capital) || 0;
-  const nominal = Number(document.getElementById("ca-nominal").value) || 0;
-  const newCap = Number(document.getElementById("ca-newcap").value) || 0;
+  const { oldShares, oldCap, nominal, newCap, type } = caState();
   const info = document.getElementById("ca-info"), box = document.getElementById("ca-preview");
-  if(!nominal || newCap <= oldCap){ info.textContent = "أدخل قيمة السهم ورأس المال الجديد (أكبر من الحالي).";  box.innerHTML = ""; caDraft = []; return; }
-  const newShares = Math.round(newCap / nominal);
-  if(Math.abs(newShares * nominal - newCap) > 0.001){ info.textContent = "رأس المال الجديد لا يقبل القسمة على قيمة السهم."; box.innerHTML = ""; caDraft = []; return; }
-  const add = newShares - oldShares;
-  if(add <= 0){ info.textContent = "عدد الأسهم الجديد يجب أن يزيد عن الحالي."; box.innerHTML = ""; caDraft = []; return; }
-  info.innerHTML = `الأسهم الحالية (في السجل): <b>${pfFmt(oldShares)}</b> ← الجديدة: <b>${pfFmt(newShares)}</b> (إضافة <b>${pfFmt(add)}</b> سهم). التوزيع الافتراضي بنسبة الملكية، ويمكن تعديله (مثلًا من لم يكتتب).`;
-  let alloc = pfBaseRows().map(s => ({ id: s.id, name: s.name, before: Number(s.shares_count), add: Math.floor(Number(s.shares_count) * add / oldShares) }));
-  const rest = add - alloc.reduce((s,x) => s + x.add, 0);
+  caDraft = []; box.innerHTML = "";
+  const bad = m => { info.textContent = m; };
+  if(!nominal || !newCap) return bad("أدخل قيمة السهم الحالية ورأس المال الجديد.");
+  if(type === "زيادة" && newCap <= oldCap) return bad("رأس المال الجديد يجب أن يكون أكبر من الحالي.");
+  if(type === "تخفيض" && newCap >= oldCap) return bad("رأس المال الجديد يجب أن يكون أصغر من الحالي.");
+  let newShares, delta;
+  if(caMethodNominal()){
+    const nn = newCap / oldShares;
+    info.innerHTML = `الأسهم ثابتة (<b>${pfFmt(oldShares)}</b>) وتصبح قيمة السهم الاسمية <b>${pfFmt(nn)}</b> ريال بدل ${pfFmt(nominal)}. لا يتغير عدد أسهم أي مساهم.`;
+    caDraft = pfBaseRows().map(s => ({ id: s.id, name: s.name, before: Number(s.shares_count), add: 0 }));
+    return;
+  }
+  newShares = Math.round(newCap / nominal);
+  if(Math.abs(newShares * nominal - newCap) > 0.001) return bad("رأس المال الجديد لا يقبل القسمة على قيمة السهم.");
+  delta = Math.abs(newShares - oldShares);
+  if(delta <= 0) return bad("عدد الأسهم الجديد يجب أن يختلف عن الحالي.");
+  if(type === "تخفيض" && newShares < 1) return bad("لا يمكن إلغاء جميع الأسهم.");
+  const sign = type === "زيادة" ? 1 : -1;
+  info.innerHTML = `الأسهم الحالية (في السجل): <b>${pfFmt(oldShares)}</b> ← الجديدة: <b>${pfFmt(newShares)}</b> (${type === "زيادة" ? "إضافة" : "إلغاء"} <b>${pfFmt(delta)}</b> سهم). التوزيع الافتراضي بنسبة الملكية، ويمكن تعديله.`;
+  let alloc = pfBaseRows().map(s => ({ id: s.id, name: s.name, before: Number(s.shares_count), add: Math.floor(Number(s.shares_count) * delta / oldShares) }));
+  const rest = delta - alloc.reduce((s,x) => s + x.add, 0);
   if(rest) alloc.reduce((a,b) => b.before > a.before ? b : a).add += rest;
+  if(type === "تخفيض") alloc.forEach(x => { if(x.add > x.before) x.add = x.before; });
   caDraft = alloc;
-  box.innerHTML = `<div style="max-height:230px;overflow:auto"><table class="tbl"><thead><tr><th>المساهم</th><th>قبل</th><th>أسهم مضافة</th><th>بعد</th></tr></thead><tbody>${alloc.map((x,i) => `<tr><td>${orgEsc(x.name)}</td><td>${pfFmt(x.before)}</td><td><input type="number" min="0" class="fi" style="width:110px;padding:4px" value="${x.add}" oninput="caEdit(${i},this.value)"></td><td id="ca-after-${i}">${pfFmt(x.before + x.add)}</td></tr>`).join("")}</tbody></table></div><div id="ca-sum" style="font-size:11.5px;margin-top:6px"></div>`;
+  box.innerHTML = `<div style="max-height:230px;overflow:auto"><table class="tbl"><thead><tr><th>المساهم</th><th>قبل</th><th>${type === "زيادة" ? "أسهم مضافة" : "أسهم ملغاة"}</th><th>بعد</th></tr></thead><tbody>${alloc.map((x,i) => `<tr><td>${orgEsc(x.name)}</td><td>${pfFmt(x.before)}</td><td><input type="number" min="0" class="fi" style="width:110px;padding:4px" value="${x.add}" oninput="caEdit(${i},this.value)"></td><td id="ca-after-${i}">${pfFmt(x.before + sign * x.add)}</td></tr>`).join("")}</tbody></table></div><div id="ca-sum" style="font-size:11.5px;margin-top:6px"></div>`;
   caSum();
 }
-function caEdit(i, v){ caDraft[i].add = Math.max(0, Math.floor(Number(v) || 0)); document.getElementById("ca-after-" + i).textContent = pfFmt(caDraft[i].before + caDraft[i].add); caSum(); }
-function caTargetAdd(){ const nominal = Number(document.getElementById("ca-nominal").value) || 0, nc = Number(document.getElementById("ca-newcap").value) || 0; return Math.round(nc / nominal) - pfBaseRows().reduce((s,x) => s + Number(x.shares_count), 0); }
+function caEdit(i, v){
+  const sign = caType() === "زيادة" ? 1 : -1;
+  caDraft[i].add = Math.max(0, Math.floor(Number(v) || 0));
+  document.getElementById("ca-after-" + i).textContent = pfFmt(caDraft[i].before + sign * caDraft[i].add); caSum();
+}
+function caTargetAdd(){ const { oldShares, nominal, newCap } = caState(); return caMethodNominal() ? 0 : Math.abs(Math.round(newCap / nominal) - oldShares); }
 function caSum(){
   const got = caDraft.reduce((s,x) => s + x.add, 0), need = caTargetAdd(), el = document.getElementById("ca-sum");
-  if(el) el.innerHTML = got === need ? '<span style="color:var(--green);font-weight:700">✔ المجموع مطابق</span>' : `<span style="color:var(--red);font-weight:700">المجموع ${pfFmt(got)} ويجب أن يساوي ${pfFmt(need)}</span>`;
+  const neg = caType() === "تخفيض" && caDraft.some(x => x.add > x.before);
+  if(el) el.innerHTML = neg ? '<span style="color:var(--red);font-weight:700">لا يمكن إلغاء أسهم أكثر مما يملكه المساهم</span>' : (got === need ? '<span style="color:var(--green);font-weight:700">✔ المجموع مطابق</span>' : `<span style="color:var(--red);font-weight:700">المجموع ${pfFmt(got)} ويجب أن يساوي ${pfFmt(need)}</span>`);
 }
 async function saveCaNew(){
-  if(!caDraft.length || caDraft.reduce((s,x) => s + x.add, 0) !== caTargetAdd()){ alert("راجع توزيع الأسهم الجديدة: يجب أن يطابق المجموع."); return; }
-  const nominal = Number(document.getElementById("ca-nominal").value), newCap = Number(document.getElementById("ca-newcap").value);
-  const oldShares = caDraft.reduce((s,x) => s + x.before, 0), newShares = oldShares + caTargetAdd();
+  const { oldShares, oldCap, nominal, newCap, type } = caState();
+  if(!caDraft.length || caDraft.reduce((s,x) => s + x.add, 0) !== caTargetAdd() || (type === "تخفيض" && caDraft.some(x => x.add > x.before))){ alert("راجع توزيع الأسهم: يجب أن يطابق المجموع."); return; }
+  const sign = type === "زيادة" ? 1 : -1, nomMode = caMethodNominal();
+  const newShares = oldShares + sign * caTargetAdd(), newNominal = nomMode ? newCap / oldShares : nominal;
   const g = id => document.getElementById(id).value || null;
-  const { data: a, error } = await sb.from("capital_actions").insert([{ company_id: currentCompanyId, action_type: "زيادة", method: g("ca-method"), capital_before: Number(caCompany.total_capital) || oldShares * nominal, capital_after: newCap, shares_before: oldShares, shares_after: newShares, nominal_value: nominal, decision_ref: g("ca-decision"), decision_date: g("ca-date"), notes: g("ca-notes"), status: "مسودة", created_by: await pfWho() }]).select().single();
+  const { data: a, error } = await sb.from("capital_actions").insert([{ company_id: currentCompanyId, action_type: type, method: g("ca-method"), reason: type === "تخفيض" ? g("ca-reason") : null, capital_before: oldCap || oldShares * nominal, capital_after: newCap, shares_before: oldShares, shares_after: newShares, nominal_value: newNominal, decision_ref: g("ca-decision"), decision_date: g("ca-date"), notes: g("ca-notes"), status: "مسودة", created_by: await pfWho() }]).select().single();
   if(error){ alert("تعذّر الحفظ: " + error.message); return; }
-  const { error: e2 } = await sb.from("capital_action_items").insert(caDraft.map(x => ({ action_id: a.id, company_id: currentCompanyId, shareholder_id: x.id, shareholder_name: x.name, shares_before: x.before, shares_change: x.add, shares_after: x.before + x.add })));
+  const { error: e2 } = await sb.from("capital_action_items").insert(caDraft.map(x => ({ action_id: a.id, company_id: currentCompanyId, shareholder_id: x.id, shareholder_name: x.name, shares_before: x.before, shares_change: sign * x.add, shares_after: x.before + sign * x.add })));
   if(e2){ await sb.from("capital_actions").delete().eq("id", a.id); alert("تعذّر حفظ التفاصيل: " + e2.message); return; }
-  logActivity("إنشاء", "زيادة رأس المال", `إلى ${pfFmt(newCap)}`, g("ca-method") || "");
+  logActivity("إنشاء", type + " رأس المال", `إلى ${pfFmt(newCap)}`, g("ca-method") || "");
   closeM("m-ca-new"); await loadCapitalSection(); openCaDetail(a.id);
 }
-let caOpenId = null;
 async function openCaDetail(id){
   caOpenId = id; const a = caCache.find(x => x.id === id); if(!a) return;
   const { data, error } = await sb.from("capital_action_items").select("*").eq("action_id", id).order("shares_after",{ascending:false});
   if(error){ alert(error.message); return; }
+  const red = a.action_type === "تخفيض", live = !["منفّذ","ملغي"].includes(a.status);
   document.getElementById("cad-title").textContent = `${a.action_type} رأس المال${a.method ? " — " + a.method : ""}`;
-  document.getElementById("cad-info").innerHTML = `الحالة: ${pfBadge(a.status)} • رأس المال: <b>${pfFmt(a.capital_before)}</b> ← <b>${pfFmt(a.capital_after)}</b> • الأسهم: ${pfFmt(a.shares_before)} ← ${pfFmt(a.shares_after)} • القرار: ${orgEsc(a.decision_ref || "—")} ${orgEsc(a.decision_date || "")}`;
-  document.getElementById("cad-actions").innerHTML =
-    (a.status === "مسودة" ? `<button class="btn btn-gold" style="font-size:11px" onclick="caApprove()">اعتماد بقرار الجمعية غير العادية / الشركاء</button> <button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="caDelete()">حذف المسودة</button>` : "") +
-    (a.status === "معتمد" ? `<button class="btn btn-gold" style="font-size:11px" onclick="caExecute()">تنفيذ الزيادة وتحديث السجل</button> <button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="caCancel()">إلغاء</button>` : "");
-  document.getElementById("cad-tbody").innerHTML = (data || []).map(x => `<tr><td>${orgEsc(x.shareholder_name || "—")}</td><td>${pfFmt(x.shares_before)}</td><td>${pfFmt(x.shares_change)}</td><td>${pfFmt(x.shares_after)}</td></tr>`).join("");
+  document.getElementById("cad-info").innerHTML = `الحالة: ${pfBadge(a.status)} • رأس المال: <b>${pfFmt(a.capital_before)}</b> ← <b>${pfFmt(a.capital_after)}</b> • الأسهم: ${pfFmt(a.shares_before)} ← ${pfFmt(a.shares_after)}${a.nominal_value ? ` • قيمة السهم: ${pfFmt(a.nominal_value)}` : ""} • القرار: ${orgEsc(a.decision_ref || "—")} ${orgEsc(a.decision_date || "")}${a.reason ? ` • السبب: ${orgEsc(a.reason)}` : ""}`;
+  document.getElementById("cad-flow").innerHTML = await flowMeetingsInfo(a);
+  let chk = "";
+  if(red && live){
+    chk = `<div style="background:#FBF4E3;border:1px solid #F0E3C4;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:12px;line-height:2">
+      <b>متطلبات التخفيض قبل التنفيذ</b> (نموذجا «بيان الأسباب الموجبة» و«دعوة الدائنين» منشوران في دليل تخفيض رأس المال على موقع وزارة التجارة):<br>
+      <label><input type="checkbox" ${a.reasons_statement_done ? "checked" : ""} onchange="caSaveChecklist()" id="cad-reasons"> أُعدّ بيان الأسباب الموجبة للتخفيض</label><br>
+      دعوة الدائنين بتاريخ: <input type="date" class="fi" style="width:150px;padding:3px" id="cad-notice" value="${orgEsc(a.creditors_notice_date || "")}" onchange="caSaveChecklist()">
+      ونهاية مهلة الاعتراض: <input type="date" class="fi" style="width:150px;padding:3px" id="cad-objend" value="${orgEsc(a.objection_end_date || "")}" onchange="caSaveChecklist()">
+      <div style="font-size:11px;color:var(--gray3)">المدة يحددها النظام والإجراء المعتمد؛ أدخل التاريخ الذي تنتهي فيه المهلة، ولا يُنفَّذ التخفيض قبله.</div></div>`;
+  }
+  document.getElementById("cad-check").innerHTML = chk;
+  document.getElementById("cad-actions").innerHTML = flowButtons("ca", a) +
+    (a.status === "مسودة" ? `<button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="caDelete()">حذف المسودة</button> ` : "") +
+    (a.status === "معتمد" ? `<button class="btn btn-gold" style="font-size:11px" onclick="caExecute()">تنفيذ ${a.action_type === "زيادة" ? "الزيادة" : "التخفيض"} وتحديث السجل</button> ` : "") +
+    (live && a.status !== "مسودة" ? `<button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="caCancel()">إلغاء</button>` : "");
+  document.getElementById("cad-tbody").innerHTML = (data || []).map(x => `<tr><td>${orgEsc(x.shareholder_name || "—")}</td><td>${pfFmt(x.shares_before)}</td><td><span dir="ltr">${Number(x.shares_change) > 0 ? "+" : ""}${pfFmt(x.shares_change)}</span></td><td>${pfFmt(x.shares_after)}</td></tr>`).join("");
   openM("m-ca-detail");
+}
+async function caSaveChecklist(){
+  const patch = { reasons_statement_done: document.getElementById("cad-reasons").checked, creditors_notice_date: document.getElementById("cad-notice").value || null, objection_end_date: document.getElementById("cad-objend").value || null };
+  if(patch.creditors_notice_date && patch.objection_end_date && patch.objection_end_date < patch.creditors_notice_date){ alert("نهاية المهلة قبل تاريخ الدعوة."); return; }
+  const { error } = await sb.from("capital_actions").update(patch).eq("id", caOpenId);
+  if(error){ alert(error.message); return; }
+  const a = caCache.find(x => x.id === caOpenId); if(a) Object.assign(a, patch);
 }
 async function caApprove(){
   const a = caCache.find(x => x.id === caOpenId), patch = {};
@@ -203,10 +330,10 @@ async function caApprove(){
   await loadCapitalSection(); openCaDetail(caOpenId);
 }
 async function caExecute(){
-  if(!await uiConfirm("تنفيذ زيادة رأس المال؟ ستتحدّث أسهم المساهمين وإجمالي أسهم الشركة ورأس المال، ولا يمكن التراجع من الواجهة.")) return;
+  if(!await uiConfirm("تنفيذ الإجراء؟ ستتحدّث أسهم المساهمين وإجمالي أسهم الشركة ورأس المال، ولا يمكن التراجع من الواجهة.")) return;
   const { error } = await sb.rpc("apply_capital_action", { p_action_id: caOpenId });
   if(error){ alert("تعذّر التنفيذ: " + error.message); return; }
-  logActivity("تنفيذ", "زيادة رأس المال", "", `إجراء ${caOpenId}`);
+  logActivity("تنفيذ", "إجراء على رأس المال", "", `إجراء ${caOpenId}`);
   await loadShareholders(); await loadCapitalSection(); openCaDetail(caOpenId);
 }
 async function caCancel(){ if(!await uiConfirm("إلغاء الإجراء؟")) return; await sb.from("capital_actions").update({ status: "ملغي" }).eq("id", caOpenId); await loadCapitalSection(); openCaDetail(caOpenId); }

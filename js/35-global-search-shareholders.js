@@ -65,8 +65,22 @@ async function loadShareholders(){
     sb.from("shareholders").select("*").eq("company_id", currentCompanyId).order("shares_count",{ascending:false}),
     sb.from("companies").select("total_shares,name").eq("id", currentCompanyId).single()
   ]);
-  if(error){ tbody.innerHTML = errorRowHTML(10, error.message); return; }
+  if(error){ tbody.innerHTML = errorRowHTML(11, error.message); return; }
   shareholdersCache = data || [];
+  /* أرباح موزّعة لكل مساهم: المصروف فعلًا، والمستحق غير المصروف من توزيعات معتمدة */
+  const pfPaid = {}, pfDue = {};
+  try{
+    const [{ data: ds }, { data: its }] = await Promise.all([
+      sb.from("profit_distributions").select("id,status").eq("company_id", currentCompanyId),
+      sb.from("profit_distribution_items").select("distribution_id,shareholder_id,net_amount,paid").eq("company_id", currentCompanyId)
+    ]);
+    const st = {}; (ds || []).forEach(d => { st[d.id] = d.status; });
+    (its || []).forEach(i => {
+      const s = st[i.distribution_id]; if(!s || ["ملغي","مقترح","مرفوع للمجلس","أوصى به المجلس","لم يوصِ به المجلس","مرفوع للجمعية"].includes(s)) return;
+      const k = i.shareholder_id, v = Number(i.net_amount) || 0;
+      if(i.paid) pfPaid[k] = (pfPaid[k] || 0) + v; else pfDue[k] = (pfDue[k] || 0) + v;
+    });
+  }catch(e){}
   const totalRegistered = shareholdersCache.reduce((s,x)=>s+(Number(x.shares_count)||0),0);
   const companyTotal = company ? Number(company.total_shares)||0 : 0;
 
@@ -81,14 +95,15 @@ async function loadShareholders(){
   }
 
   if(shareholdersCache.length===0){
-    tbody.innerHTML = emptyRowHTML(10, 'لا يوجد مساهمون مسجّلون بعد.', '+ إضافة أول مساهم', 'openNewShareholderModal()');
+    tbody.innerHTML = emptyRowHTML(11, 'لا يوجد مساهمون مسجّلون بعد.', '+ إضافة أول مساهم', 'openNewShareholderModal()');
   } else {
     tbody.innerHTML = shareholdersCache.map(s => {
       const pct = companyTotal ? ((Number(s.shares_count)||0)/companyTotal*100).toFixed(2) : "—";
       return `<tr>
         <td>${orgEsc(s.name||"")}${s.shareholder_type==='كيان اعتباري'?' <span style="background:#EAF0F8;color:var(--primary);font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:5px"><span class="ico-i ico-building"></span>كيان اعتباري</span>':''}</td><td>${orgEsc(s.nationality||"—")}</td><td>${orgEsc(s.place_of_residence||"—")}</td><td>${orgEsc(s.profession||"—")}</td><td>${orgEsc(s.certificate_number||"—")}</td>
         <td>${(Number(s.shares_count)||0).toLocaleString('ar-SA-u-ca-gregory')}</td><td>${pct!=="—"?pct+"%":"—"}</td>
-        <td>${s.paid_value!=null?Number(s.paid_value).toLocaleString('ar-SA-u-ca-gregory'):"—"}</td><td>${orgEsc(s.ownership_transfer_date||"—")}</td>
+        <td>${s.paid_value!=null?Number(s.paid_value).toLocaleString('ar-SA-u-ca-gregory'):"—"}</td>
+        <td>${(pfPaid[s.id]||pfDue[s.id]) ? `${(pfPaid[s.id]||0).toLocaleString('ar-SA-u-ca-gregory')}${pfDue[s.id] ? `<div style="font-size:10px;color:var(--orange)">مستحق ${pfDue[s.id].toLocaleString('ar-SA-u-ca-gregory')}</div>` : ""}` : "—"}</td><td>${orgEsc(s.ownership_transfer_date||"—")}</td>
         <td>
           <button class="btn-xs primary" onclick="editShareholder(${s.id})"><span class="ico-i ico-edit"></span>تعديل</button>
           <button class="btn-xs" style="background:#FDE8E8;color:var(--red);border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:4px" onclick="deleteShareholder(${s.id})"><span class="ico-i ico-trash"></span>حذف</button>

@@ -1723,6 +1723,67 @@ function ok(name, cond, extra) {
   ok("زيادة رأس المال: توزيع تلقائي ويرفض المجموع غير المطابق", f44.alloc && f44.sumBad && f44.rejectedBad, f44);
   ok("زيادة رأس المال: مسودة ← اعتماد ← تنفيذ يحدّث الأسهم والإجمالي", f44.draft && f44.capApproved && f44.executed && f44.rpcCalled && f44.refreshed, f44);
 
+  /* ───────── مسار 45: مسار المجلس ثم الجمعية + تخفيض رأس المال + عمود الأرباح ───────── */
+  console.log("مسار 45) رفع المقترح للمجلس ثم للجمعية، وتخفيض رأس المال");
+  const f45 = await pg.evaluate(async () => {
+    window.alert = (m) => (window.__al = (window.__al || []).concat(String(m)));
+    window.uiConfirm = async () => true; window.uiPrompt = async (m, d) => (d || "قرار 2/1447");
+    const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    __db.companies = [{ id: 1, name: "ش", total_shares: 1000, total_capital: 10000, share_nominal_value: 10, company_type: "مساهمة غير مدرجة" }];
+    __db.shareholders = [{ id: 1, company_id: 1, name: "أحمد", shares_count: 600 }, { id: 2, company_id: 1, name: "بسمة", shares_count: 400 }];
+    ["profit_distributions","profit_distribution_items","capital_actions","capital_action_items","vote_topics","board_decisions","board_decision_votes"].forEach((t) => (__db[t] = []));
+    __db.meetings = [
+      { id: 10, company_id: 1, title: "اجتماع المجلس القادم", meeting_type: "اجتماع مجلس الإدارة الدوري", meeting_date: day(7) },
+      { id: 11, company_id: 1, title: "جمعية قريبة جدًا", meeting_type: "الجمعية العامة", agm_type: "عادية", meeting_date: day(4) },
+      { id: 12, company_id: 1, title: "جمعية عادية", meeting_type: "الجمعية العامة", agm_type: "عادية", meeting_date: day(30) },
+      { id: 13, company_id: 1, title: "جمعية غير عادية", meeting_type: "الجمعية العامة", agm_type: "غير عادية", meeting_date: day(40) },
+    ];
+    currentCompanyId = 1; currentCompanyType = "مساهمة غير مدرجة"; userMemberships = [{ company_id: 1, role: "مدير النظام" }];
+    currentUserProfile = { email: "admin@test.sa", full_name: "المدير", is_platform_admin: false }; __fakeUser = { email: "admin@test.sa" };
+    const q = (id) => document.getElementById(id), r = {}, settle = () => new Promise((x) => setTimeout(x, 300));
+    await loadShareholders(); await settle();
+    openPfNew(); q("pf-year").value = 2026; q("pf-amount").value = 2000; pfPreview(); await savePfNew(); await settle();
+    const id = __db.profit_distributions[0].id; pfOpenId = id;
+    r.btnBoard = /رفع لأقرب اجتماع مجلس/.test(q("pfd-actions").innerHTML) && !/اعتماد مباشر/.test(q("pfd-actions").innerHTML);
+    await flowToBoard("pf", id); await settle();
+    let d = __db.profit_distributions[0];
+    r.toBoard = d.status === "مرفوع للمجلس" && d.board_meeting_id === 10 && __db.vote_topics.some((x) => x.meeting_id === 10 && /التوصية/.test(x.topic_text)) && __db.board_decisions.some((x) => x.id === d.board_decision_id);
+    await flowReadBoard("pf", id); r.noVotes = __db.profit_distributions[0].status === "مرفوع للمجلس";
+    ["a","b","c"].forEach((x, i) => __db.board_decision_votes.push({ id: i + 1, decision_id: d.board_decision_id, voter_email: x + "@t", vote: i === 2 ? "معارض" : "موافق" }));
+    await flowReadBoard("pf", id); await settle(); d = __db.profit_distributions[0];
+    r.recommended = d.status === "أوصى به المجلس" && /موافق 2/.test(d.board_recommendation);
+    await flowToAgm("pf", id); await settle(); d = __db.profit_distributions[0];
+    r.toAgm = d.status === "مرفوع للجمعية" && d.agm_meeting_id === 12 && __db.vote_topics.some((x) => x.meeting_id === 12);
+    r.skippedNear = !__db.vote_topics.some((x) => x.meeting_id === 11);
+    await pfApprove(); await settle(); r.approved = __db.profit_distributions[0].status === "معتمد" && !!__db.profit_distributions[0].declared_date;
+    // عمود الأرباح في السجل
+    await pfPay(__db.profit_distribution_items[0].id, true); await settle(); await loadShareholders(); await settle();
+    r.column = /مستحق/.test(q("shareholdersRegistryTbody").innerHTML) && /<th>أرباح موزّعة<\/th>/.test(document.documentElement.innerHTML);
+    // تخفيض بإلغاء أسهم: 10000 -> 5000
+    openCaNew("تخفيض"); q("ca-nominal").value = 10; q("ca-newcap").value = 5000; caRecalc();
+    r.redAlloc = JSON.stringify(caDraft.map((x) => x.add)) === "[300,200]";
+    await saveCaNew(); await settle();
+    let a = __db.capital_actions[0];
+    r.redSaved = a.action_type === "تخفيض" && a.shares_after === 500 && __db.capital_action_items.map((x) => x.shares_after).join() === "300,200" && __db.capital_action_items[0].shares_change === -300;
+    // تخفيض بالقيمة الاسمية: 10000 -> 8000 (الأسهم ثابتة)
+    openCaNew("تخفيض"); q("ca-method").value = "تخفيض القيمة الاسمية للسهم"; caRecalc(); q("ca-nominal").value = 10; q("ca-newcap").value = 8000; caRecalc();
+    await saveCaNew(); await settle(); const b = __db.capital_actions[1];
+    r.nominalMode = b && b.shares_after === 1000 && b.nominal_value === 8 && __db.capital_action_items.filter((x) => x.action_id === b.id).every((x) => x.shares_change === 0);
+    // قائمة المتطلبات
+    await openCaDetail(a.id); q("cad-reasons").checked = true; q("cad-notice").value = day(-40); q("cad-objend").value = day(-10); await caSaveChecklist(); await settle();
+    a = __db.capital_actions[0]; r.checklist = a.reasons_statement_done === true && !!a.creditors_notice_date && !!a.objection_end_date;
+    // شركة ذات مسؤولية محدودة: اعتماد مباشر متاح
+    currentCompanyType = "ذات مسؤولية محدودة"; await openCaDetail(b.id);
+    r.llcDirect = /اعتماد مباشر/.test(q("cad-actions").innerHTML);
+    return r;
+  });
+  ok("رفع التوزيع لأقرب اجتماع مجلس كبند وقرار قابل للتصويت", f45.btnBoard && f45.toBoard, f45);
+  ok("تسجيل توصية المجلس من الأصوات، ولا تُسجَّل قبل التصويت", f45.noVotes && f45.recommended, f45);
+  ok("الرفع للجمعية يتجاوز الجمعية القريبة (أقل من ١٠ أيام) ويختار المناسبة ثم الاعتماد", f45.toAgm && f45.skippedNear && f45.approved, f45);
+  ok("عمود الأرباح الموزّعة في سجل المساهمين", f45.column, f45);
+  ok("تخفيض رأس المال بإلغاء أسهم وبتخفيض القيمة الاسمية", f45.redAlloc && f45.redSaved && f45.nominalMode, f45);
+  ok("متطلبات التخفيض تُحفظ، والاعتماد المباشر لغير المساهمة", f45.checklist && f45.llcDirect, f45);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
