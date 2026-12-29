@@ -2,6 +2,12 @@
    الجداول: profit_distributions / profit_distribution_items / capital_actions / capital_action_items
    تنفيذ زيادة رأس المال يتم عبر الدالة المحمية apply_capital_action فقط. */
 let pfCache = [], caCache = [], pfItemsOpen = [], pfOpenId = null, caCompany = null;
+const pfPer = n => (Number(n) || 0).toLocaleString("ar-SA-u-ca-gregory", { maximumFractionDigits: 4 });
+/* نصيب السهم: مبلغ + نسبة من القيمة الاسمية (إن وُجدت) */
+function pfPerTxt(per, nominal){
+  const nv = Number(nominal) || 0;
+  return `${pfPer(per)} ريال` + (nv > 0 ? ` (${pfPer(Number(per) / nv * 100)}% من قيمة السهم الاسمية ${pfPer(nv)} ريال)` : "");
+}
 const pfFmt = n => (Number(n) || 0).toLocaleString("ar-SA-u-ca-gregory", { maximumFractionDigits: 2 });
 async function pfWho(){ try{ const { data } = await sb.auth.getUser(); return data && data.user ? data.user.email : null; }catch(_){ return null; } }
 const pfRound = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -98,7 +104,7 @@ async function loadCapitalSection(){
   if(d.error){ pfBody.innerHTML = errorRowHTML(7, orgEsc(d.error.message)); } else {
     pfCache = d.data || [];
     pfBody.innerHTML = pfCache.length ? pfCache.map(x => `<tr>
-      <td>${x.fiscal_year}</td><td>${orgEsc(x.kind)}</td><td>${pfFmt(x.total_amount)}</td><td>${x.per_share != null ? pfFmt(x.per_share) : "—"}</td>
+      <td>${x.fiscal_year}</td><td>${orgEsc(x.kind)}</td><td>${pfFmt(x.total_amount)}</td><td>${x.per_share != null ? pfPer(x.per_share) : "—"}${Number(caCompany.share_nominal_value) > 0 && x.per_share != null ? `<div style="font-size:10.5px;color:var(--gray3)">${pfPer(Number(x.per_share) / Number(caCompany.share_nominal_value) * 100)}% من القيمة الاسمية</div>` : ""}</td>
       <td>${orgEsc(x.record_date || "—")}</td><td>${pfBadge(x.status)}</td>
       <td><button class="btn-xs primary" onclick="openPfDetail(${x.id})">عرض وإدارة</button></td></tr>`).join("")
       : emptyRowHTML(7, "لا توجد توزيعات أرباح مسجّلة بعد.", "+ توزيع أرباح جديد", "openPfNew()");
@@ -141,7 +147,7 @@ function pfPreview(){
   const box = document.getElementById("pf-preview"); if(!box) return;
   const r = pfCompute();
   if(!r.total){ box.innerHTML = '<div style="color:var(--gray3);font-size:12px;padding:8px">أدخل المبلغ لتظهر حصة كل مساهم.</div>'; return; }
-  box.innerHTML = `<div style="font-size:11.5px;margin-bottom:6px">إجمالي الأسهم: <b>${pfFmt(r.totalShares)}</b> • الإجمالي: <b>${pfFmt(r.total)}</b> ريال • للسهم: <b>${pfFmt(r.per)}</b> ريال</div>
+  box.innerHTML = `<div style="font-size:11.5px;margin-bottom:6px">إجمالي الأسهم: <b>${pfFmt(r.totalShares)}</b> • الإجمالي: <b>${pfFmt(r.total)}</b> ريال • نصيب السهم: <b>${pfPerTxt(r.per, caCompany && caCompany.share_nominal_value)}</b></div>
   <div style="max-height:220px;overflow:auto"><table class="tbl"><thead><tr><th>المساهم</th><th>الأسهم</th><th>المبلغ</th>${r.wh ? "<th>الاستقطاع</th><th>الصافي</th>" : ""}</tr></thead><tbody>${r.items.map(x => `<tr><td>${orgEsc(x.shareholder_name)}</td><td>${pfFmt(x.shares_snapshot)}</td><td>${pfFmt(x.gross_amount)}</td>${r.wh ? `<td>${pfFmt(x.withholding)}</td><td>${pfFmt(x.net_amount)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
 }
 async function savePfNew(){
@@ -162,7 +168,7 @@ async function openPfDetail(id){
   pfItemsOpen = data || [];
   const paidN = pfItemsOpen.filter(x => x.paid).length;
   document.getElementById("pfd-title").textContent = `توزيع أرباح سنة ${d.fiscal_year}`;
-  document.getElementById("pfd-info").innerHTML = `الحالة: ${pfBadge(d.status)} • الإجمالي: <b>${pfFmt(d.total_amount)}</b> ريال • للسهم: <b>${pfFmt(d.per_share)}</b> • تاريخ الاستحقاق: ${orgEsc(d.record_date || "—")} • مرجع القرار: ${orgEsc(d.decision_ref || "—")} • المصروف لهم: ${paidN} من ${pfItemsOpen.length}`;
+  document.getElementById("pfd-info").innerHTML = `الحالة: ${pfBadge(d.status)} • الإجمالي: <b>${pfFmt(d.total_amount)}</b> ريال • نصيب السهم: <b>${pfPerTxt(d.per_share, caCompany && caCompany.share_nominal_value)}</b> • تاريخ الاستحقاق: ${orgEsc(d.record_date || "—")} • مرجع القرار: ${orgEsc(d.decision_ref || "—")} • المصروف لهم: ${paidN} من ${pfItemsOpen.length}`;
   document.getElementById("pfd-actions").innerHTML = flowButtons("pf", d) +
     (d.status === "مقترح" ? `<button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="pfDelete()">حذف</button> ` : "") +
     (d.status !== "ملغي" && d.status !== "مصروف" && d.status !== "مقترح" ? `<button class="btn btn-ghost" style="font-size:11px;color:var(--red)" onclick="pfCancel()">إلغاء التوزيع</button> ` : "") +
@@ -344,9 +350,11 @@ async function loadMyProfit(){
   const tb = document.getElementById("myProfitTbody"), sm = document.getElementById("myProfitSummary");
   if(!tb) return;
   const { data, error } = await sb.rpc("my_profit_distributions", { p_company_id: currentCompanyId });
-  if(error){ tb.innerHTML = errorRowHTML(7, orgEsc(error.message)); return; }
+  if(error){ tb.innerHTML = errorRowHTML(8, orgEsc(error.message)); return; }
   const rows = data || [];
   const paid = rows.filter(x => x.paid).reduce((s,x) => s + Number(x.net_amount || 0), 0), due = rows.filter(x => !x.paid).reduce((s,x) => s + Number(x.net_amount || 0), 0);
   sm.innerHTML = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px"><div style="text-align:center"><div style="font-size:22px;font-weight:900;color:var(--green)">${pfFmt(paid)}</div><div style="font-size:11px;color:var(--gray3)">المصروف لك (ريال)</div></div><div style="text-align:center"><div style="font-size:22px;font-weight:900;color:var(--orange)">${pfFmt(due)}</div><div style="font-size:11px;color:var(--gray3)">مستحق غير مصروف بعد (ريال)</div></div></div>`;
-  tb.innerHTML = rows.length ? rows.map(x => `<tr><td>${x.fiscal_year}</td><td>${pfFmt(x.shares_snapshot)}</td><td>${pfFmt(x.gross_amount)}</td><td>${pfFmt(x.withholding)}</td><td>${pfFmt(x.net_amount)}</td><td>${orgEsc(x.record_date || "—")}</td><td>${x.paid ? `<span style="color:var(--green);font-weight:700">صُرف ${orgEsc(x.paid_date || "")}</span>` : '<span style="color:var(--orange);font-weight:700">قيد الصرف</span>'}</td></tr>`).join("") : emptyRowHTML(7, "لا توجد توزيعات أرباح معتمدة لك حتى الآن.");
+  const { data: co } = await sb.from("companies").select("share_nominal_value").eq("id", currentCompanyId).single();
+  const nv = Number(co && co.share_nominal_value) || 0;
+  tb.innerHTML = rows.length ? rows.map(x => { const per = Number(x.shares_snapshot) ? Number(x.gross_amount) / Number(x.shares_snapshot) : 0; return `<tr><td>${x.fiscal_year}</td><td>${pfFmt(x.shares_snapshot)}</td><td><b>${pfPer(per)}</b> ريال${nv > 0 ? `<div style="font-size:10.5px;color:var(--gray3)">${pfPer(per / nv * 100)}% من القيمة الاسمية</div>` : ""}</td><td>${pfFmt(x.gross_amount)}</td><td>${pfFmt(x.withholding)}</td><td>${pfFmt(x.net_amount)}</td><td>${orgEsc(x.record_date || "—")}</td><td>${x.paid ? `<span style="color:var(--green);font-weight:700">صُرف ${orgEsc(x.paid_date || "")}</span>` : '<span style="color:var(--orange);font-weight:700">قيد الصرف</span>'}</td></tr>`; }).join("") : emptyRowHTML(8, "لا توجد توزيعات أرباح معتمدة لك حتى الآن.");
 }
