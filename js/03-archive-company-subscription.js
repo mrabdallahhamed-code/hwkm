@@ -281,6 +281,9 @@ function computeTrialExpired(c){
   if(!c || !c.trial_ends_at || new Date(c.trial_ends_at) > new Date()) return false;
   if(c.converted_to_paid_at) return false;
   if(c.subscription_ends_at && new Date(c.subscription_ends_at) > new Date()) return false;
+  /* التعاقد الساري على باقة «ارتقاء» يفتح الحساب كذلك (يطابق company_is_locked في القاعدة) */
+  const ad = (typeof currentDevAddon !== 'undefined') ? currentDevAddon : null, today = new Date().toISOString().slice(0,10);
+  if(ad && (!ad.starts_at || ad.starts_at <= today) && (!ad.ends_at || ad.ends_at >= today)) return false;
   return true;
 }
 function applySubscriptionLock(expired){

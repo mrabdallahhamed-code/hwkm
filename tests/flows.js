@@ -1872,6 +1872,21 @@ function ok(name, cond, extra) {
   });
   for (const [k, v] of Object.entries(f48)) ok("اشتراكي وباقة ارتقاء: " + k, v === true, f48);
 
+  /* ───────── مسار 49: التعاقد على ارتقاء يفتح الحساب بعد التجربة ───────── */
+  console.log("مسار 49) ارتقاء يفتح القفل");
+  const f49 = await pg.evaluate(() => {
+    const old = new Date(Date.now() - 5*864e5).toISOString(), d = n => new Date(Date.now() + n*864e5).toISOString().slice(0,10);
+    const c = { trial_ends_at: old, converted_to_paid_at: null, subscription_ends_at: null };
+    const r = {};
+    currentDevAddon = null; r.noAddonLocked = computeTrialExpired(c) === true;
+    currentDevAddon = { starts_at: d(-1), ends_at: d(30) }; r.activeAddonOpen = computeTrialExpired(c) === false;
+    currentDevAddon = { starts_at: d(-60), ends_at: d(-1) }; r.expiredAddonLocked = computeTrialExpired(c) === true;
+    currentDevAddon = { starts_at: d(-1), ends_at: null }; r.openEndedOpen = computeTrialExpired(c) === false;
+    currentDevAddon = null; return r;
+  });
+  for (const [k, v] of Object.entries(f49)) ok("ارتقاء والقفل: " + k, v === true, f49);
+
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
