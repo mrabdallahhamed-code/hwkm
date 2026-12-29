@@ -8,6 +8,8 @@ function pfPerTxt(per, nominal){
   const nv = Number(nominal) || 0;
   return `${pfPer(per)} ريال` + (nv > 0 ? ` (${pfPer(Number(per) / nv * 100)}% من قيمة السهم الاسمية ${pfPer(nv)} ريال)` : "");
 }
+const PF_DONE = ["معتمد","مصروف جزئيًا","مصروف"];
+const pfStat = (v, l, c) => `<div style="flex:1;min-width:140px;text-align:center;padding:10px 6px"><div style="font-size:19px;font-weight:900;color:${c || "var(--navy)"}">${v}</div><div style="font-size:11px;color:var(--gray3);margin-top:2px">${l}</div></div>`;
 const pfFmt = n => (Number(n) || 0).toLocaleString("ar-SA-u-ca-gregory", { maximumFractionDigits: 2 });
 async function pfWho(){ try{ const { data } = await sb.auth.getUser(); return data && data.user ? data.user.email : null; }catch(_){ return null; } }
 const pfRound = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -103,6 +105,9 @@ async function loadCapitalSection(){
   if(note) note.innerHTML = `رأس المال الحالي: <b>${pfFmt(caCompany.total_capital)}</b> ريال • إجمالي الأسهم: <b>${pfFmt(caCompany.total_shares)}</b>${caCompany.share_nominal_value ? ` • قيمة السهم: <b>${pfFmt(caCompany.share_nominal_value)}</b>` : ""}`;
   if(d.error){ pfBody.innerHTML = errorRowHTML(7, orgEsc(d.error.message)); } else {
     pfCache = d.data || [];
+    const done = pfCache.filter(x => PF_DONE.includes(x.status)), tot = done.reduce((a, x) => a + Number(x.total_amount || 0), 0), cap = Number(caCompany.total_capital) || 0;
+    const sm = document.getElementById("pfSummary");
+    if(sm) sm.innerHTML = done.length ? `<div class="card"><div class="card-body" style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px">${pfStat(pfFmt(tot), "إجمالي ما وُزّع (ريال)", "var(--green)")}${pfStat(done.length, "عدد التوزيعات المعتمدة")}${pfStat([...new Set(done.map(x => x.fiscal_year))].length, "عدد السنوات")}${cap > 0 ? pfStat(pfPer(tot / cap * 100) + "%", "نسبة المُوزَّع من رأس المال") : ""}${cap > 0 ? pfStat(pfPer(tot / cap * 100 / Math.max(1, new Set(done.map(x => x.fiscal_year)).size)) + "%", "متوسط العائد السنوي على رأس المال") : ""}</div></div>` : "";
     pfBody.innerHTML = pfCache.length ? pfCache.map(x => `<tr>
       <td>${x.fiscal_year}</td><td>${orgEsc(x.kind)}</td><td>${pfFmt(x.total_amount)}</td><td>${x.per_share != null ? pfPer(x.per_share) : "—"}${Number(caCompany.share_nominal_value) > 0 && x.per_share != null ? `<div style="font-size:10.5px;color:var(--gray3)">${pfPer(Number(x.per_share) / Number(caCompany.share_nominal_value) * 100)}% من القيمة الاسمية</div>` : ""}</td>
       <td>${orgEsc(x.record_date || "—")}</td><td>${pfBadge(x.status)}</td>
@@ -352,8 +357,14 @@ async function loadMyProfit(){
   const { data, error } = await sb.rpc("my_profit_distributions", { p_company_id: currentCompanyId });
   if(error){ tb.innerHTML = errorRowHTML(8, orgEsc(error.message)); return; }
   const rows = data || [];
-  const paid = rows.filter(x => x.paid).reduce((s,x) => s + Number(x.net_amount || 0), 0), due = rows.filter(x => !x.paid).reduce((s,x) => s + Number(x.net_amount || 0), 0);
-  sm.innerHTML = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px"><div style="text-align:center"><div style="font-size:22px;font-weight:900;color:var(--green)">${pfFmt(paid)}</div><div style="font-size:11px;color:var(--gray3)">المصروف لك (ريال)</div></div><div style="text-align:center"><div style="font-size:22px;font-weight:900;color:var(--orange)">${pfFmt(due)}</div><div style="font-size:11px;color:var(--gray3)">مستحق غير مصروف بعد (ريال)</div></div></div>`;
+  const inv = ((await sb.rpc("my_investment", { p_company_id: currentCompanyId })).data || [])[0] || {};
+  const sh = Number(inv.shares_count) || 0, nominal = Number(inv.share_nominal_value) || 0;
+  const invested = Number(inv.paid_value) || (nominal * sh), cap = Number(inv.total_capital) || 0;
+  const gross = rows.reduce((a, x) => a + Number(x.gross_amount || 0), 0), net = rows.reduce((a, x) => a + Number(x.net_amount || 0), 0);
+  const paid = rows.filter(x => x.paid).reduce((a, x) => a + Number(x.net_amount || 0), 0), due = net - paid;
+  const yrs = new Set(rows.map(x => x.fiscal_year)).size;
+  sm.innerHTML = rows.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${invested > 0 ? pfStat(pfFmt(invested), "قيمة استثمارك المدفوعة (ريال)") : ""}${pfStat(pfFmt(sh), "عدد أسهمك")}${pfStat(pfFmt(gross), "إجمالي ما وُزّع لك (ريال)", "var(--green)")}${invested > 0 ? pfStat(pfPer(gross / invested * 100) + "%", "نسبة ما وُزّع إلى استثمارك") : ""}${invested > 0 && yrs ? pfStat(pfPer(gross / invested * 100 / yrs) + "%", `متوسط العائد السنوي (${yrs} ${yrs > 2 && yrs < 11 ? "سنوات" : "سنة"})`) : ""}${pfStat(pfFmt(paid), "المصروف لك (ريال)")}${pfStat(pfFmt(due), "مستحق غير مصروف (ريال)", "var(--orange)")}</div>
+  <div style="font-size:10.5px;color:var(--gray3);margin-top:6px">الإجمالي قبل الاستقطاع إن وُجد. النسب محسوبة على ما وُزّع فعليًا ومعتمدًا فقط.</div>` : '<div style="font-size:12px;color:var(--gray3)">لا توزيعات معتمدة بعد.</div>';
   const { data: co } = await sb.from("companies").select("share_nominal_value").eq("id", currentCompanyId).single();
   const nv = Number(co && co.share_nominal_value) || 0;
   tb.innerHTML = rows.length ? rows.map(x => { const per = Number(x.shares_snapshot) ? Number(x.gross_amount) / Number(x.shares_snapshot) : 0; return `<tr><td>${x.fiscal_year}</td><td>${pfFmt(x.shares_snapshot)}</td><td><b>${pfPer(per)}</b> ريال${nv > 0 ? `<div style="font-size:10.5px;color:var(--gray3)">${pfPer(per / nv * 100)}% من القيمة الاسمية</div>` : ""}</td><td>${pfFmt(x.gross_amount)}</td><td>${pfFmt(x.withholding)}</td><td>${pfFmt(x.net_amount)}</td><td>${orgEsc(x.record_date || "—")}</td><td>${x.paid ? `<span style="color:var(--green);font-weight:700">صُرف ${orgEsc(x.paid_date || "")}</span>` : '<span style="color:var(--orange);font-weight:700">قيد الصرف</span>'}</td></tr>`; }).join("") : emptyRowHTML(8, "لا توجد توزيعات أرباح معتمدة لك حتى الآن.");
