@@ -1810,14 +1810,14 @@ function ok(name, cond, extra) {
   const f47 = await pg.evaluate(async () => {
     window.alert = () => {}; window.uiConfirm = async () => true;
     __db.companies = [{ id: 1, name: "شركة تجريبية", total_shares: 1000, company_type: "مساهمة غير مدرجة" }];
-    for (const k of ["shareholders","board_members","committees","meetings","board_decisions","policies","org_structure","job_descriptions","permissions_matrix","procedures","company_risks","compliance_items","governance_assessments","dev_engagements","dev_gaps","dev_initiatives","dev_steps","dev_unlocks"]) __db[k] = [];
+    for (const k of ["shareholders","board_members","committees","meetings","board_decisions","policies","org_structure","job_descriptions","permissions_matrix","procedures","company_risks","compliance_items","governance_assessments","audit_requests","dev_intake","dev_engagements","dev_gaps","dev_initiatives","dev_steps","dev_unlocks"]) __db[k] = [];
     __db.shareholders = [{ id: 1, company_id: 1, name: "م" }];
     currentCompanyId = 1; currentUserProfile = { email: "a@test.sa", is_platform_admin: true };
     const r = {};
     document.getElementById("appWrapper").style.display = "block";
     await loadDevSelf();
     const s1 = document.getElementById("devselfBody").innerHTML;
-    r.selfLocked = /اطلب التطوير/.test(s1) && /8%/.test(s1) && !/معالجة/.test(s1);
+    r.selfLocked = /اطلب التطوير/.test(s1) && /7%/.test(s1) && !/معالجة/.test(s1);
     await devNew();
     document.getElementById("dn-name").value = "عميل تجريبي"; document.getElementById("dn-co").value = "1"; document.getElementById("dn-conv").checked = true;
     document.getElementById("dn-from").value = "ذات مسؤولية محدودة"; document.getElementById("dn-to").value = "مساهمة";
@@ -1825,13 +1825,18 @@ function ok(name, cond, extra) {
     r.engCreated = __db.dev_engagements.length === 1 && __db.dev_steps.length === 16;
     r.legalFlag = __db.dev_steps.filter(s => s.track === "تحويل الكيان").every(s => s.needs_lawyer === true) && __db.dev_steps.filter(s => s.track === "إعادة الهيكلة").every(s => s.needs_lawyer === false);
     await devSync();
-    r.gapsAdded = __db.dev_gaps.length === 12 && __db.dev_gaps.every(g => g.source === "آلي" && g.status === "مفتوحة");
+    r.gapsAdded = __db.dev_gaps.length === 13 && __db.dev_gaps.every(g => g.source === "آلي" && g.status === "مفتوحة");
     __db.policies = [{ id: 1, company_id: 1 }];
     await devSync();
-    r.autoClosed = __db.dev_gaps.find(g => g.component === "السياسات").status === "مغلقة" && __db.dev_gaps.filter(g => g.status === "مفتوحة").length === 11;
+    r.autoClosed = __db.dev_gaps.find(g => g.component === "السياسات").status === "مغلقة" && __db.dev_gaps.filter(g => g.status === "مفتوحة").length === 12;
     await devSnapshot("baseline"); await devSnapshot("final_snapshot");
     r.snaps = !!__db.dev_engagements[0].baseline && __db.dev_engagements[0].final_snapshot.done === 2;
     devTab = "report"; await renderDevDetail(); r.report = /نسبة المكوّنات المكتملة/.test(document.getElementById("devhubBody").innerHTML);
+    devTab = "intake"; await renderDevDetail();
+    await devIntakeSet("سجل المخاطر", "state", "موجود جزئيًا"); await devIntakeSet("السياسات", "state", "موجود ومكتمل"); await devIntakeSet("اللجان", "state", "لا ينطبق");
+    r.intakeSaved = __db.dev_intake.length === 3 && devIntakeScore(__db.dev_intake) > 0;
+    const before = __db.dev_gaps.length; await devIntakeGaps();
+    r.intakeGaps = __db.dev_gaps.length > before && __db.dev_gaps.some(g => (g.evidence || "").startsWith("التقرير المبدئي"));
     const e0 = __db.dev_engagements[0];
     r.rulesUnmet = devRules("استراتيجية", e0, devData).some(x => !x.ok) && !devRules("تشخيص", e0, devData).some(x => !x.ok);
     let asked = 0; window.uiConfirm = async () => { asked++; return false; };
@@ -1840,8 +1845,8 @@ function ok(name, cond, extra) {
     window.uiConfirm = async () => true; await devSetPhase("أدوات الحوكمة"); r.forced = __db.dev_engagements[0].phase === "أدوات الحوكمة";
     devTab = "overview"; await renderDevDetail(); const ov = document.getElementById("devhubBody").innerHTML;
     r.checklistShown = /شروط الخروج/.test(ov) && /التقدّم العام/.test(ov) && /الأدوات المطلوبة للشركة/.test(ov);
-    await devToggleUnlock(1, false);
-    r.unlocked = __db.dev_unlocks.length === 1;
+    await devToggleUnlock(1, false); document.getElementById("du-price").value = "5000"; await devSubmit();
+    r.unlocked = __db.dev_unlocks.length === 1 && __db.dev_unlocks[0].price === 5000;
     await loadDevSelf();
     const s2 = document.getElementById("devselfBody").innerHTML;
     r.selfOpen = /معالجة/.test(s2) && /ملف التطوير/.test(s2) && !/اطلب التطوير/.test(s2);

@@ -4,6 +4,8 @@
    • الباب الثاني (devself — لأي شركة): تشخيص آلي من بيانات المنصة نفسها؛ تفاصيل التطوير تُفتح بعد التفعيل
    ═══════════════════════════════════════════════════════════════ */
 let devEngs = [], devCur = null, devData = { gaps: [], inits: [], steps: [] }, devTab = "overview", devSave = null;
+/* اسم باقة الإضافة (قابل للتغيير من هنا) */
+const DEV_ADDON_NAME = "ارتقاء — التطوير وإعادة الهيكلة";
 const DEV_PHASES = ["تشخيص", "استراتيجية", "أدوات الحوكمة", "إعادة الهيكلة", "تحويل الكيان", "تسليم", "مغلق"];
 
 /* ما تقيسه المنصة فعلًا: وجود بيانات في كل مكوّن (لا تقدير ولا مقارنة) */
@@ -18,8 +20,9 @@ const DEV_CHECKS = [
   { key: "jobs", comp: "الأوصاف الوظيفية", table: "job_descriptions", page: "structure", sev: "منخفضة", gap: "لا توجد أوصاف وظيفية" },
   { key: "permissions", comp: "مصفوفة الصلاحيات", table: "permissions_matrix", page: "permissions", sev: "متوسطة", gap: "لا توجد مصفوفة صلاحيات" },
   { key: "procedures", comp: "الإجراءات", table: "procedures", page: "procedures", sev: "منخفضة", gap: "لا توجد إجراءات موثّقة" },
-  { key: "risks", comp: "سجل المخاطر", table: "company_risks", page: "risks", sev: "عالية", gap: "لا يوجد سجل مخاطر" },
+  { key: "risks", comp: "سجل المخاطر", table: "company_risks", page: "risks", sev: "عالية", gap: "لا يوجد سجل مخاطر", addon: "وحدة إدارة المخاطر" },
   { key: "compliance", comp: "الالتزام التنظيمي", table: "compliance_items", page: "compliance", sev: "عالية", gap: "لا توجد بنود التزام تنظيمي" },
+  { key: "audit", comp: "التدقيق الداخلي", table: "audit_requests", page: "audit", sev: "متوسطة", gap: "لا توجد أعمال تدقيق داخلي مسجّلة", addon: "وحدة التدقيق الداخلي" },
   { key: "assess", comp: "تقييم فعالية الحوكمة", table: "governance_assessments", page: "govassess", sev: "متوسطة", gap: "لم يُجرَ تقييم لفعالية الحوكمة" }
 ];
 
@@ -144,7 +147,7 @@ async function devNew(){
     if(error){ alert(error.message); return false; }
     if(conv) await devSeedSteps(data.id, "تحويل الكيان");
     await devSeedSteps(data.id, "إعادة الهيكلة");
-    devCur = data.id; devTab = "overview"; await loadDevHub(); return true;
+    devCur = data.id; devTab = "intake"; await loadDevHub(); return true;
   }, "إنشاء الملف");
 }
 async function devSeedSteps(engId, track){
@@ -162,7 +165,7 @@ async function devLoadChildren(){
   devData = { gaps: g.data || [], inits: i.data || [], steps: s.data || [] };
 }
 function devTabs(){
-  return [["overview", "نظرة عامة"], ["gaps", "الفجوات"], ["inits", "المبادرات"], ["steps", "الهيكلة والتحويل"], ["report", "التقرير"]]
+  return [["overview", "نظرة عامة"], ["intake", "التقرير المبدئي"], ["gaps", "الفجوات"], ["inits", "المبادرات"], ["steps", "الهيكلة والتحويل"], ["report", "التقرير"]]
     .map(([k, l]) => `<button class="btn ${devTab === k ? "btn-gold" : "btn-ghost"}" style="font-size:12px;padding:6px 14px" onclick="devSetTab('${k}')">${l}</button>`).join(" ");
 }
 async function devSetTab(t){ devTab = t; await devLoadChildren(); renderDevDetail(); }
@@ -185,8 +188,16 @@ async function renderDevDetail(){
       <button class="btn btn-gold" style="font-size:11.5px" onclick="devSync()">تشغيل/تحديث التشخيص الآلي</button>
       <button class="btn btn-ghost" style="font-size:11.5px" onclick="devSnapshot('baseline')">تثبيت لقطة «قبل»</button>
       <button class="btn btn-ghost" style="font-size:11.5px" onclick="devSnapshot('final_snapshot')">تثبيت لقطة «بعد»</button>
-      <button class="btn ${unlocked ? "btn-ghost" : "btn-gold"}" style="font-size:11.5px" onclick="devToggleUnlock(${e.company_id}, ${unlocked})">${unlocked ? "إيقاف فتح التطوير للشركة" : "فتح التطوير للشركة"}</button></div></div>`
+      <button class="btn ${unlocked ? "btn-ghost" : "btn-gold"}" style="font-size:11.5px" onclick="devToggleUnlock(${e.company_id}, ${unlocked})">${unlocked ? "إيقاف باقة التطوير" : "تفعيل باقة التطوير"}</button></div></div>`
       : `<div class="card"><div class="card-body" style="font-size:12px;color:var(--gray3)">الشركة غير مرتبطة بالمنصة بعد، فالتشخيص هنا يدوي. بعد تسجيلها على المنصة يمكن ربط الملف بها لتفعيل التشخيص الآلي.</div></div>`}`;
+  } else if(devTab === "intake"){
+    const { data: it } = await sb.from("dev_intake").select("*").eq("engagement_id", devCur);
+    const map = {}; (it || []).forEach(x => map[x.component] = x);
+    const STATES = ["موجود ومكتمل", "موجود جزئيًا", "غير موجود", "لا ينطبق"];
+    const sc = devIntakeScore(it || []);
+    body = `<div class="sec-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><span>التقرير المبدئي (تعبئة يدوية)</span><span><button class="btn btn-gold" style="font-size:11px" onclick="devIntakeGaps()">إنشاء الفجوات من التقرير</button> <button class="btn btn-ghost" style="font-size:11px" onclick="devIntakeReport()">إصدار التقرير وطباعته</button></span></div>
+    <div style="font-size:11.5px;color:var(--gray3);line-height:1.9;margin-bottom:8px">عبّئ حالة كل مكوّن كما تراها في الشركة. ${e.company_id ? "الشركة مرتبطة بالمنصة، فيمكنك أيضًا الاعتماد على التشخيص الآلي." : "الشركة غير مسجّلة على المنصة، فهذا التقرير هو أساس التشخيص."} نسبة الجاهزية الحالية: <b>${sc}%</b> (الموجود المكتمل = 1، الجزئي = نصف، ولا ينطبق يُستثنى).</div>
+    <div class="card"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المكوّن</th><th>الحالة</th><th>ملاحظات</th></tr></thead><tbody>${DEV_CHECKS.map(c => { const x = map[c.comp] || {}; return `<tr><td><b>${c.comp}</b>${c.addon ? `<div style="font-size:10.5px;color:var(--gray3)">${c.addon}</div>` : ""}</td><td><select class="fs" style="font-size:11.5px" onchange="devIntakeSet('${c.comp}','state',this.value)">${devOptions(STATES, x.state || "غير موجود")}</select></td><td><input class="fi" style="font-size:11.5px" value="${orgEsc(x.note || "")}" onchange="devIntakeSet('${c.comp}','note',this.value)"/></td></tr>`; }).join("")}</tbody></table></div></div>`;
   } else if(devTab === "gaps"){
     body = `<div class="sec-title" style="display:flex;justify-content:space-between;align-items:center"><span>سجل الفجوات</span><span><button class="btn btn-ghost" style="font-size:11px" onclick="devGapNew()">+ فجوة</button> ${e.company_id ? `<button class="btn btn-gold" style="font-size:11px" onclick="devSync()">استيراد من التشخيص الآلي</button>` : ""}</span></div>
     <div class="card"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المكوّن</th><th>الفجوة</th><th>الأولوية</th><th>المصدر</th><th>الحالة</th><th>المبادرة</th><th></th></tr></thead><tbody>${
@@ -258,9 +269,53 @@ async function devSync(){
   await devLoadChildren(); renderDevDetail();
 }
 async function devToggleUnlock(companyId, isOn){
-  if(isOn){ if(!await uiConfirm("إيقاف فتح التطوير؟ ستعود الشركة لرؤية الأرقام العامة فقط.")) return; const { error } = await sb.from("dev_unlocks").delete().eq("company_id", companyId); if(error){ alert(error.message); return; } }
-  else { const { error } = await sb.from("dev_unlocks").upsert([{ company_id: companyId, unlocked_by: await devWho() }]); if(error){ alert(error.message); return; } }
-  renderDevDetail();
+  if(isOn){ if(!await uiConfirm("إيقاف الباقة؟ ستعود الشركة لرؤية الأرقام العامة فقط.")) return; const { error } = await sb.from("dev_unlocks").delete().eq("company_id", companyId); if(error){ alert(error.message); return; } renderDevDetail(); return; }
+  devForm("تفعيل باقة «" + DEV_ADDON_NAME + "»", `<div style="font-size:11.5px;color:var(--gray3);line-height:1.9;margin-bottom:8px">باقة مستقلة تُضاف إلى باقة الشركة الأساسية (ذاتي أو مدار أو شريك). تفاصيل السعر من تحديدك، وتُحفظ هنا للمرجع.</div>
+    <div class="row2"><div class="fg"><label>السعر (ريال)</label><input type="number" min="0" step="0.01" class="fi" id="du-price"/></div><div class="fg"><label>نوع الفوترة</label><select class="fs" id="du-cycle">${devOptions(["مشروع (دفعة واحدة)", "شهري", "سنوي"], "مشروع (دفعة واحدة)")}</select></div></div>
+    <div class="row2"><div class="fg"><label>تاريخ البدء</label><input type="date" class="fi" id="du-start" value="${new Date().toISOString().slice(0, 10)}"/></div><div class="fg"><label>تاريخ الانتهاء (اختياري)</label><input type="date" class="fi" id="du-end"/></div></div>`,
+  async () => {
+    const { error } = await sb.from("dev_unlocks").upsert([{ company_id: companyId, unlocked_by: await devWho(), price: devv("du-price") ? Number(devv("du-price")) : null, billing_cycle: devv("du-cycle"), starts_at: devv("du-start") || null, ends_at: devv("du-end") || null }]);
+    if(error){ alert(error.message); return false; } renderDevDetail(); return true;
+  }, "تفعيل الباقة");
+}
+const devIntakeScore = rows => { const r = rows.filter(x => x.state !== "لا ينطبق"); const known = DEV_CHECKS.filter(c => { const x = rows.find(y => y.component === c.comp); return !x || x.state !== "لا ينطبق"; }); if(!known.length) return 0; const pts = known.reduce((a, c) => { const x = rows.find(y => y.component === c.comp); return a + (x ? (x.state === "موجود ومكتمل" ? 1 : x.state === "موجود جزئيًا" ? 0.5 : 0) : 0); }, 0); return Math.round(pts / known.length * 100); };
+async function devIntakeSet(comp, field, val){
+  const { data: ex } = await sb.from("dev_intake").select("*").eq("engagement_id", devCur).eq("component", comp);
+  const row = (ex && ex[0]) ? { ...ex[0] } : { engagement_id: devCur, component: comp, state: "غير موجود", note: null };
+  row[field] = val || null; if(field === "state") row.state = val; row.updated_at = new Date().toISOString();
+  const r = (ex && ex[0]) ? await sb.from("dev_intake").update({ state: row.state, note: row.note, updated_at: row.updated_at }).eq("id", ex[0].id) : await sb.from("dev_intake").insert([{ engagement_id: devCur, component: comp, state: row.state, note: row.note }]);
+  if(r.error){ alert(r.error.message); return; }
+  if(field === "state") renderDevDetail();
+}
+/* الفجوات من التقرير: «غير موجود» عالية الأولوية بحسب المكوّن، و«جزئي» تُخفَّض درجة */
+async function devIntakeGaps(){
+  const { data: it } = await sb.from("dev_intake").select("*").eq("engagement_id", devCur);
+  const { data: cur } = await sb.from("dev_gaps").select("*").eq("engagement_id", devCur);
+  let added = 0;
+  for(const c of DEV_CHECKS){
+    const x = (it || []).find(y => y.component === c.comp); if(!x || (x.state !== "غير موجود" && x.state !== "موجود جزئيًا")) continue;
+    if((cur || []).some(g => g.component === c.comp && g.evidence && g.evidence.startsWith("التقرير المبدئي"))) continue;
+    const partial = x.state === "موجود جزئيًا", sev = partial ? (c.sev === "عالية" ? "متوسطة" : "منخفضة") : c.sev;
+    const r = await sb.from("dev_gaps").insert([{ engagement_id: devCur, source: "يدوي", status: "مفتوحة", component: c.comp, title: partial ? c.comp + ": موجود جزئيًا ويحتاج استكمالًا" : c.gap, severity: sev, evidence: "التقرير المبدئي" + (x.note ? ": " + x.note : ""), target_page: c.page }]);
+    if(!r.error) added++;
+  }
+  alert(added ? `أُضيفت ${added} فجوة من التقرير.` : "لا فجوات جديدة: إما مضافة سابقًا أو أن كل المكوّنات مكتملة.");
+  await devLoadChildren(); renderDevDetail();
+}
+async function devIntakeReport(){
+  const e = devEngs.find(x => x.id === devCur); if(!e) return;
+  const { data: it } = await sb.from("dev_intake").select("*").eq("engagement_id", devCur);
+  const rows = DEV_CHECKS.map(c => { const x = (it || []).find(y => y.component === c.comp); return { c, state: x ? x.state : "غير موجود", note: x ? x.note : "" }; });
+  const need = rows.filter(r => r.state === "غير موجود" || r.state === "موجود جزئيًا");
+  const sc = devIntakeScore(it || []), today = new Date().toISOString().slice(0, 10);
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير التشخيص المبدئي — ${orgEsc(e.client_name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:28px;color:#14213d;line-height:1.9}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;border-bottom:2px solid #c9a24b;padding-bottom:4px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #d8d2c4;padding:6px 8px;text-align:right}th{background:#f4efe2}.s{font-size:30px;font-weight:900}small{color:#666}</style></head><body>
+    <h1>تقرير التشخيص المبدئي</h1><small>${orgEsc(e.client_name)} • ${today}</small>
+    <h2>الجاهزية العامة</h2><div class="s">${sc}%</div><small>الموجود المكتمل = 1، والجزئي = نصف، ولا ينطبق مستثنى. التقرير مبني على تعبئة يدوية من الفريق.</small>
+    <h2>حالة المكوّنات</h2><table><thead><tr><th>المكوّن</th><th>الحالة</th><th>ملاحظات</th></tr></thead><tbody>${rows.map(r => `<tr><td>${orgEsc(r.c.comp)}</td><td>${orgEsc(r.state)}</td><td>${orgEsc(r.note || "")}</td></tr>`).join("")}</tbody></table>
+    <h2>الأدوات والأعمال المطلوبة</h2>${need.length ? `<table><thead><tr><th>المطلوب</th><th>الأولوية</th><th>الأداة في المنصة</th></tr></thead><tbody>${need.map(r => `<tr><td>${orgEsc(r.state === "موجود جزئيًا" ? "استكمال " + r.c.comp : "إنشاء " + r.c.comp)}</td><td>${orgEsc(r.state === "موجود جزئيًا" ? (r.c.sev === "عالية" ? "متوسطة" : "منخفضة") : r.c.sev)}</td><td>قسم «${orgEsc(r.c.comp)}»${r.c.addon ? " — يتطلب " + orgEsc(r.c.addon) : ""}</td></tr>`).join("")}</tbody></table>` : "<p>لا توجد أعمال مطلوبة بحسب التقرير.</p>"}
+    <h2>خطوة تالية مقترحة</h2><p>اعتماد الفجوات وتحويلها إلى مبادرات بمسؤول وموعد ومؤشر نجاح، ثم البدء بالفجوات عالية الأولوية.</p></body></html>`;
+  const w = window.open("", "_blank"); if(!w){ alert("اسمح بالنوافذ المنبثقة لعرض التقرير."); return; }
+  w.document.write(html); w.document.close(); setTimeout(() => { try { w.print(); } catch (x) {} }, 400);
 }
 function devGapNew(){
   devForm("فجوة جديدة", `<div class="row2"><div class="fg"><label>المكوّن</label><input class="fi" id="dg-comp"/></div><div class="fg"><label>الأولوية</label><select class="fs" id="dg-sev">${devOptions(["عالية", "متوسطة", "منخفضة"], "متوسطة")}</select></div></div><div class="fg"><label>وصف الفجوة</label><input class="fi" id="dg-title"/></div><div class="fg"><label>الدليل أو المصدر</label><input class="fi" id="dg-ev"/></div>`,
@@ -314,16 +369,17 @@ async function loadDevSelf(){
   const box = document.getElementById("devselfBody"); if(!box) return;
   box.innerHTML = '<div class="card"><div class="card-body" style="font-size:12px;color:var(--gray3)">جارِ التشخيص...</div></div>';
   const d = await devCompute(currentCompanyId);
-  const u = await sb.from("dev_unlocks").select("company_id").eq("company_id", currentCompanyId);
-  const unlocked = !!(u.data && u.data.length), missing = d.total - d.done;
+  const u = await sb.from("dev_unlocks").select("*").eq("company_id", currentCompanyId);
+  const ul = (u.data && u.data[0]) || null, unlocked = !!ul, missing = d.total - d.done;
   const ring = `<div style="text-align:center"><div style="font-size:38px;font-weight:900;color:${d.score >= 80 ? "var(--green)" : d.score >= 50 ? "var(--orange)" : "var(--red)"}">${d.score}%</div><div style="font-size:11px;color:var(--gray3)">المكوّنات المكتملة في المنصة</div></div>`;
   let html = `<div class="card" style="margin-bottom:14px"><div class="card-body" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${ring}${devStat(d.done + " / " + d.total, "مكوّنات فيها بيانات")}${devStat(missing, "فجوات ظاهرة", missing ? "var(--orange)" : "var(--green)")}</div>
     <div style="font-size:10.5px;color:var(--gray3);padding:0 16px 12px">يقيس هذا التشخيص وجود بيانات في أقسام المنصة فقط، ولا يقيّم جودتها.</div></div>`;
   if(!unlocked){
     html += `<div class="card"><div class="card-body" style="text-align:center;padding:26px 16px"><div style="font-size:14px;font-weight:800;margin-bottom:8px">${missing ? `هناك ${missing} ${missing > 2 && missing < 11 ? "فجوات" : "فجوة"} يمكن معالجتها` : "بياناتك مكتملة في كل المكوّنات المقاسة"}</div>
-      <div style="font-size:12px;color:var(--gray3);line-height:1.9;margin-bottom:14px">تفاصيل الفجوات وخارطة الطريق وأدوات التطوير وإعادة الهيكلة تُفتح لشركتك عند طلب خدمة التطوير أو ترقية الباقة.</div>
+      <div style="font-size:12px;color:var(--gray3);line-height:1.9;margin-bottom:14px">تفاصيل الفجوات وخارطة الطريق وأدوات التطوير وإعادة الهيكلة تُفتح لشركتك بتفعيل باقة «${DEV_ADDON_NAME}» كإضافة إلى باقتك الحالية.</div>
       <a class="btn btn-gold" style="text-decoration:none;display:inline-block" href="mailto:info@hwkm.net?subject=${encodeURIComponent("طلب خدمة التطوير وإعادة الهيكلة")}&body=${encodeURIComponent("أرغب في فتح خدمة التطوير وإعادة الهيكلة لشركتي. نسبة المكوّنات المكتملة الحالية: " + d.score + "%")}">اطلب التطوير</a></div></div>`;
   } else {
+    html += `<div style="font-size:12px;margin-bottom:10px;padding:8px 12px;border:1px solid var(--border);border-radius:8px">باقتك الإضافية: <b>${DEV_ADDON_NAME}</b>${ul.starts_at ? " • بدأت " + orgEsc(ul.starts_at) : ""}${ul.ends_at ? " • تنتهي " + orgEsc(ul.ends_at) : ""}</div>`;
     html += `<div class="sec-title">المكوّنات والفجوات</div><div class="card" style="margin-bottom:14px"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المكوّن</th><th>الحالة</th><th>السجلات</th><th>الأولوية</th><th></th></tr></thead><tbody>${
       d.items.map(c => `<tr><td>${c.comp}</td><td>${c.present ? devBadge("مكتمل").replace("مكتمل", "موجود") : '<span style="color:var(--red);font-weight:700">غير موجود</span>'}</td><td>${c.count}</td><td>${c.present ? "—" : devBadge(c.sev)}</td><td><button class="btn-xs primary" onclick="go('${c.page}')">${c.present ? "فتح" : "معالجة"}</button></td></tr>`).join("")}</tbody></table></div></div>`;
     const { data: engs } = await sb.from("dev_engagements").select("*").eq("company_id", currentCompanyId).order("created_at", { ascending: false });
