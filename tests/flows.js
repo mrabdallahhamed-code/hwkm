@@ -1832,6 +1832,14 @@ function ok(name, cond, extra) {
     await devSnapshot("baseline"); await devSnapshot("final_snapshot");
     r.snaps = !!__db.dev_engagements[0].baseline && __db.dev_engagements[0].final_snapshot.done === 2;
     devTab = "report"; await renderDevDetail(); r.report = /نسبة المكوّنات المكتملة/.test(document.getElementById("devhubBody").innerHTML);
+    const e0 = __db.dev_engagements[0];
+    r.rulesUnmet = devRules("استراتيجية", e0, devData).some(x => !x.ok) && !devRules("تشخيص", e0, devData).some(x => !x.ok);
+    let asked = 0; window.uiConfirm = async () => { asked++; return false; };
+    await devSetPhase("استراتيجية"); r.warnBlocked = asked === 0 && __db.dev_engagements[0].phase === "استراتيجية";
+    await devSetPhase("أدوات الحوكمة"); r.warnAsked = asked === 1 && __db.dev_engagements[0].phase === "استراتيجية";
+    window.uiConfirm = async () => true; await devSetPhase("أدوات الحوكمة"); r.forced = __db.dev_engagements[0].phase === "أدوات الحوكمة";
+    devTab = "overview"; await renderDevDetail(); const ov = document.getElementById("devhubBody").innerHTML;
+    r.checklistShown = /شروط الخروج/.test(ov) && /التقدّم العام/.test(ov) && /الأدوات المطلوبة للشركة/.test(ov);
     await devToggleUnlock(1, false);
     r.unlocked = __db.dev_unlocks.length === 1;
     await loadDevSelf();

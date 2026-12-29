@@ -47,6 +47,44 @@ const DEV_TEMPLATES = {
   ]
 };
 
+/* شروط الخروج من كل مرحلة (تحذير لا منع: القرار النهائي لمدير الملف) */
+function devRules(phase, e, d){
+  const hi = d.gaps.filter(g => g.severity === "عالية" && g.status !== "مغلقة");
+  const stepsOf = t => d.steps.filter(x => x.track === t);
+  const R = {
+    "تشخيص": [
+      [e.company_id ? "تثبيت لقطة «قبل»" : "تسجيل الوضع الحالي بفجوة واحدة على الأقل", e.company_id ? !!e.baseline : d.gaps.length > 0],
+      ["تسجيل الفجوات (فجوة واحدة على الأقل)", d.gaps.length > 0]
+    ],
+    "استراتيجية": [
+      ["ربط كل فجوة عالية مفتوحة بمبادرة", hi.every(g => g.initiative_id)],
+      ["وجود مبادرة واحدة على الأقل لها مسؤول وموعد", d.inits.some(i => i.owner && i.due_date)]
+    ],
+    "أدوات الحوكمة": [
+      ["لا فجوة عالية مفتوحة بلا معالجة (يكفي أن تكون «قيد المعالجة»)", hi.every(g => g.status === "قيد المعالجة")],
+      ["بدء مبادرة واحدة على الأقل", d.inits.some(i => i.status === "جارٍ" || i.status === "مكتمل")]
+    ],
+    "إعادة الهيكلة": [
+      ["إنجاز كل خطوات مسار إعادة الهيكلة", stepsOf("إعادة الهيكلة").length > 0 && stepsOf("إعادة الهيكلة").every(x => x.status === "منجزة")]
+    ],
+    "تحويل الكيان": [
+      ["إنجاز كل خطوات مسار تحويل الكيان", stepsOf("تحويل الكيان").length > 0 && stepsOf("تحويل الكيان").every(x => x.status === "منجزة")]
+    ],
+    "تسليم": [
+      [e.company_id ? "تثبيت لقطة «بعد»" : "إغلاق الفجوات المعالَجة", e.company_id ? !!e.final_snapshot : d.gaps.every(g => g.status === "مغلقة")],
+      ["كل المبادرات مكتملة أو موقوفة", d.inits.every(i => i.status === "مكتمل" || i.status === "موقوف")]
+    ],
+    "مغلق": []
+  };
+  return (R[phase] || []).map(([label, ok]) => ({ label, ok: !!ok }));
+}
+function devPhaseList(e){ return DEV_PHASES.filter(p => e.entity_conversion || p !== "تحويل الكيان"); }
+function devProgress(e, d){
+  const list = devPhaseList(e), cur = list.indexOf(e.phase);
+  let done = 0, total = 0;
+  list.forEach((p, i) => { const r = devRules(p, e, d); total += r.length; done += i < cur ? r.length : r.filter(x => x.ok).length; });
+  return total ? Math.round(done / total * 100) : 0;
+}
 const devFmt = n => (Number(n) || 0).toLocaleString("ar-SA-u-ca-gregory", { maximumFractionDigits: 1 });
 const devv = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
 const devColor = s => ({ "عالية": "var(--red)", "متوسطة": "var(--orange)", "منخفضة": "var(--gray3)", "مغلقة": "var(--green)", "مكتمل": "var(--green)", "منجزة": "var(--green)", "جارٍ": "var(--navy)", "جارية": "var(--navy)", "قيد المعالجة": "var(--navy)" }[s] || "var(--gray3)");
@@ -139,7 +177,9 @@ async function renderDevDetail(){
   let body = "";
   if(devTab === "overview"){
     body = `<div class="card" style="margin-bottom:12px"><div class="card-body" style="display:flex;flex-wrap:wrap;gap:4px">${devStat(openG, "فجوات مفتوحة", openG ? "var(--orange)" : "var(--green)")}${devStat(devData.inits.length ? doneI + " / " + devData.inits.length : "—", "مبادرات مكتملة")}${devStat(devData.steps.length ? doneS + " / " + devData.steps.length : "—", "خطوات هيكلة منجزة")}</div></div>
-    <div class="card" style="margin-bottom:12px"><div class="card-body"><div style="font-size:12px;font-weight:800;margin-bottom:8px">مراحل العمل</div><div style="display:flex;gap:6px;flex-wrap:wrap">${DEV_PHASES.filter(p => e.entity_conversion || p !== "تحويل الكيان").map(p => `<button class="btn ${e.phase === p ? "btn-gold" : "btn-ghost"}" style="font-size:11.5px;padding:5px 12px" onclick="devSetPhase('${p}')">${p}</button>`).join("")}</div>
+    <div class="card" style="margin-bottom:12px"><div class="card-body"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:12px;font-weight:800">مراحل العمل</span><span style="font-size:12px;font-weight:800;color:var(--navy)">التقدّم العام ${devProgress(e, devData)}%</span></div><div style="height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${devProgress(e, devData)}%;background:var(--gold)"></div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${devPhaseList(e).map(p => `<button class="btn ${e.phase === p ? "btn-gold" : "btn-ghost"}" style="font-size:11.5px;padding:5px 12px" onclick="devSetPhase('${p}')">${p}</button>`).join("")}</div>
+      ${(() => { const r = devRules(e.phase, e, devData); return r.length ? `<div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px"><div style="font-size:12px;font-weight:800;margin-bottom:6px">شروط الخروج من مرحلة «${orgEsc(e.phase)}»</div>${r.map(x => `<div style="font-size:12px;line-height:2;color:${x.ok ? "var(--green)" : "var(--red)"}">${x.ok ? "✓" : "✗"} ${orgEsc(x.label)}</div>`).join("")}<div style="font-size:10.5px;color:var(--gray3);margin-top:4px">الشروط تحذيرية: يمكنك الانتقال بقرارك عند عدم استيفائها.</div></div>` : ""; })()}
+      ${e.phase === "أدوات الحوكمة" ? (() => { const need = devData.gaps.filter(g => g.status !== "مغلقة"); return `<div style="margin-top:12px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px"><div style="font-size:12px;font-weight:800;margin-bottom:6px">الأدوات المطلوبة للشركة (من الفجوات المفتوحة)</div>${need.length ? need.map(g => `<div style="font-size:12px;line-height:2">• ${orgEsc(g.component)} ${devBadge(g.severity)}</div>`).join("") : '<div style="font-size:12px;color:var(--gray3)">لا توجد فجوات مفتوحة.</div>'}<div style="font-size:10.5px;color:var(--gray3);margin-top:4px">تفعيل الأقسام للشركة يتم من اشتراكها وباقتها، وهذه القائمة مرجع لك.</div></div>`; })() : ""}
       <div style="font-size:12px;color:var(--gray3);line-height:2;margin-top:12px">النطاق: ${orgEsc(e.scope || "—")} • مرجع التعاقد: ${orgEsc(e.contract_ref || "—")} • البدء: ${orgEsc(e.start_date || "—")}${e.entity_conversion ? ` • التحويل من «${orgEsc(e.from_entity || "—")}» إلى «${orgEsc(e.to_entity || "—")}»` : ""}</div></div></div>
     ${e.company_id ? `<div class="card"><div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:12px">الشركة مرتبطة بالمنصة:</span>
       <button class="btn btn-gold" style="font-size:11.5px" onclick="devSync()">تشغيل/تحديث التشخيص الآلي</button>
@@ -183,7 +223,17 @@ async function renderDevDetail(){
   }
   box.innerHTML = head + body;
 }
-async function devSetPhase(p){ const { error } = await sb.from("dev_engagements").update({ phase: p }).eq("id", devCur); if(error){ alert(error.message); return; } await loadDevHub(); }
+async function devSetPhase(p){
+  const e = devEngs.find(x => x.id === devCur); if(!e) return;
+  const list = devPhaseList(e), from = list.indexOf(e.phase), to = list.indexOf(p);
+  if(to > from){
+    const unmet = [];
+    for(let i = from; i < to; i++) devRules(list[i], e, devData).filter(r => !r.ok).forEach(r => unmet.push(`• ${list[i]}: ${r.label}`));
+    if(unmet.length && !await uiConfirm("لم تُستوفَ شروط الخروج التالية:\n" + unmet.join("\n") + "\n\nهل تنتقل إلى «" + p + "» رغم ذلك؟")) return;
+  }
+  const { error } = await sb.from("dev_engagements").update({ phase: p }).eq("id", devCur);
+  if(error){ alert(error.message); return; } await loadDevHub();
+}
 async function devSnapshot(field){
   const e = devEngs.find(x => x.id === devCur); if(!e || !e.company_id) return;
   const d = await devCompute(e.company_id);
