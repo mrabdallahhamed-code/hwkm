@@ -338,3 +338,15 @@ async function caExecute(){
 }
 async function caCancel(){ if(!await uiConfirm("إلغاء الإجراء؟")) return; await sb.from("capital_actions").update({ status: "ملغي" }).eq("id", caOpenId); await loadCapitalSection(); openCaDetail(caOpenId); }
 async function caDelete(){ if(!await uiConfirm("حذف المسودة نهائيًا؟")) return; const { error } = await sb.from("capital_actions").delete().eq("id", caOpenId).eq("status","مسودة"); if(error){ alert(error.message); return; } closeM("m-ca-detail"); loadCapitalSection(); }
+
+/* ───── توزيعاتي: المساهم يرى توزيعاته المعتمدة هو فقط (دالة محمية في قاعدة البيانات) ───── */
+async function loadMyProfit(){
+  const tb = document.getElementById("myProfitTbody"), sm = document.getElementById("myProfitSummary");
+  if(!tb) return;
+  const { data, error } = await sb.rpc("my_profit_distributions", { p_company_id: currentCompanyId });
+  if(error){ tb.innerHTML = errorRowHTML(7, orgEsc(error.message)); return; }
+  const rows = data || [];
+  const paid = rows.filter(x => x.paid).reduce((s,x) => s + Number(x.net_amount || 0), 0), due = rows.filter(x => !x.paid).reduce((s,x) => s + Number(x.net_amount || 0), 0);
+  sm.innerHTML = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px"><div style="text-align:center"><div style="font-size:22px;font-weight:900;color:var(--green)">${pfFmt(paid)}</div><div style="font-size:11px;color:var(--gray3)">المصروف لك (ريال)</div></div><div style="text-align:center"><div style="font-size:22px;font-weight:900;color:var(--orange)">${pfFmt(due)}</div><div style="font-size:11px;color:var(--gray3)">مستحق غير مصروف بعد (ريال)</div></div></div>`;
+  tb.innerHTML = rows.length ? rows.map(x => `<tr><td>${x.fiscal_year}</td><td>${pfFmt(x.shares_snapshot)}</td><td>${pfFmt(x.gross_amount)}</td><td>${pfFmt(x.withholding)}</td><td>${pfFmt(x.net_amount)}</td><td>${orgEsc(x.record_date || "—")}</td><td>${x.paid ? `<span style="color:var(--green);font-weight:700">صُرف ${orgEsc(x.paid_date || "")}</span>` : '<span style="color:var(--orange);font-weight:700">قيد الصرف</span>'}</td></tr>`).join("") : emptyRowHTML(7, "لا توجد توزيعات أرباح معتمدة لك حتى الآن.");
+}

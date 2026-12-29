@@ -7,7 +7,7 @@ const OWNER_ROLES = ['مالك','ممثل المالك'];
 const FULL_ACCESS_ROLES = ['مدير النظام'];
 function isFullAccessRole(r){ return FULL_ACCESS_ROLES.includes(r) || (r === getCurrentRole() && myPermissionOverrides && myPermissionOverrides['*'] === 'edit'); }
 
-const SHAREHOLDER_PAGES = ['agm','voting','signing','circulation'];
+const SHAREHOLDER_PAGES = ['agm','voting','signing','circulation','myprofit'];
 let currentShareholdersSeeReports = false;   // يحدده مدير النظام/إدارة حوكم لكل شركة
 // An employee starts with the least a staff member needs; the approver adds anything more per person
 // from the permissions page (a per-user override is checked before this list and always wins).

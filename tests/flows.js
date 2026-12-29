@@ -1784,6 +1784,27 @@ function ok(name, cond, extra) {
   ok("تخفيض رأس المال بإلغاء أسهم وبتخفيض القيمة الاسمية", f45.redAlloc && f45.redSaved && f45.nominalMode, f45);
   ok("متطلبات التخفيض تُحفظ، والاعتماد المباشر لغير المساهمة", f45.checklist && f45.llcDirect, f45);
 
+  /* ───────── مسار 46: المساهم يرى توزيعاته هو فقط ───────── */
+  console.log("مسار 46) توزيعاتي للمساهم");
+  const f46 = await pg.evaluate(async () => {
+    window.alert = () => {};
+    __db.companies = [{ id: 1, name: "ش", total_shares: 1000, company_type: "مساهمة غير مدرجة" }];
+    currentCompanyId = 1; currentCompanyType = "مساهمة غير مدرجة"; userMemberships = [{ company_id: 1, role: "مساهم" }];
+    currentUserProfile = { email: "sh@test.sa", full_name: "مساهم", is_platform_admin: false }; __fakeUser = { email: "sh@test.sa" };
+    window.__rpc = { my_profit_distributions: ({ p_company_id }) => ({ data: [
+      { fiscal_year: 2025, shares_snapshot: 500, gross_amount: 25000, withholding: 0, net_amount: 25000, record_date: "2025-12-31", paid: true, paid_date: "2026-01-05" },
+      { fiscal_year: 2024, shares_snapshot: 500, gross_amount: 10000, withholding: 500, net_amount: 9500, record_date: "2024-12-31", paid: false }], error: null }) };
+    const r = {};
+    r.allowed = isPageAllowed("myprofit", "مساهم") === true && isPageAllowed("shareholders", "مساهم") === false;
+    await loadMyProfit(); const t = document.getElementById("myProfitTbody").innerHTML, s = document.getElementById("myProfitSummary").innerHTML;
+    r.rows = (t.match(/<tr>/g) || []).length === 2 && /قيد الصرف/.test(t) && /صُرف/.test(t);
+    r.sums = /٢٥٬٠٠٠|25,000/.test(s) && /٩٬٥٠٠|9,500/.test(s);
+    r.rpcArgs = (window.__rpcLog || []).some((l) => l.n === "my_profit_distributions" && l.a.p_company_id === 1);
+    return r;
+  });
+  ok("المساهم: صفحة «توزيعاتي» مسموحة وسجل المساهمين ممنوع", f46.allowed, f46);
+  ok("المساهم يرى توزيعاته مع المصروف والمستحق", f46.rows && f46.sums && f46.rpcArgs, f46);
+
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();
   console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);

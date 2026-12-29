@@ -435,6 +435,7 @@ window.hwkmLoadHeavyLibs = function(){
       <div class="nav-item" id="navAnnouncements" style="display:none" onclick="go('announcements',this)"><span class="ni-icon ico ico-megaphone"></span><span class="ni-text">الإعلانات (تداول)</span></div>
       <div class="nav-item" onclick="go('shareholders',this)"><span class="ni-icon ico ico-idcard"></span><span class="ni-text" id="shareholdersNavLabel">سجل المساهمين</span></div>
       <div class="nav-item" onclick="go('voting',this)"><span class="ni-icon ico ico-ballot"></span><span class="ni-text">التصويت الإلكتروني</span><div class="pulse"></div></div>
+      <div class="nav-item" id="navMyProfit" style="display:none" onclick="go('myprofit',this)"><span class="ni-icon ico ico-coin"></span><span class="ni-text">توزيعاتي من الأرباح</span></div>
     </div>
   </div>
   <div class="nav-group" id="navg-governance">
@@ -952,6 +953,16 @@ window.hwkmLoadHeavyLibs = function(){
 </div>
 
 <!-- ══ SHAREHOLDERS REGISTRY ═══════════════ -->
+<div id="p-myprofit" class="page content">
+  <div class="sec-title"><span class="ico-i ico-coin"></span>توزيعاتي من الأرباح</div>
+  <p style="font-size:12px;color:var(--gray3);margin-bottom:12px">تظهر هنا توزيعات الأرباح المعتمدة المستحقة لك فقط، وحالة صرفها.</p>
+  <div class="card" style="margin-bottom:14px"><div class="card-body" id="myProfitSummary"></div></div>
+  <div class="card"><div class="card-body" style="padding:0;overflow-x:auto">
+    <table class="tbl"><thead><tr><th>السنة المالية</th><th>أسهمك</th><th>المبلغ</th><th>الاستقطاع</th><th>الصافي</th><th>تاريخ الاستحقاق</th><th>الصرف</th></tr></thead>
+    <tbody id="myProfitTbody"><tr><td colspan="7" style="text-align:center;color:var(--gray3);font-size:12px;padding:14px">جارِ التحميل...</td></tr></tbody></table>
+  </div></div>
+</div>
+
 <div id="p-shareholders" class="page content">
   <div class="sec-title" style="display:flex;align-items:center;justify-content:space-between">
     <span id="shareholdersPageTitle"><span class="ico-i ico-idcard"></span>سجل المساهمين</span>
@@ -4441,7 +4452,7 @@ window.hwkmLoadHeavyLibs = function(){
 <script src="js/33-calendar-whatsapp.js?v=1"></script>
 <script src="js/34-governance-approvals.js?v=1"></script>
 <script src="js/35-global-search-shareholders.js?v=6"></script>
-<script src="js/93-capital-profit.js?v=2"></script>
+<script src="js/93-capital-profit.js?v=3"></script>
 <script src="js/36-company-onboarding.js?v=2"></script>
 <script src="js/37-platform-owner.js?v=5"></script>
 <script src="js/38-platform-owner-companies.js?v=9"></script>
