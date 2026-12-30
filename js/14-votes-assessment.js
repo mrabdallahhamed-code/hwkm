@@ -220,7 +220,7 @@ async function loadVoteResults(){
   const tbody = document.getElementById("voteResultsTbody");
   if(!tbody) return;
   if(!currentVotingMeetingId){ tbody.innerHTML = emptyRowHTML(7, "لا توجد جمعية محددة."); return; }
-  const { data, error } = await sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", currentVotingMeetingId).not("shareholder_name","is",null);
+  const { data, error } = await sbAll(() => sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", currentVotingMeetingId).not("shareholder_name","is",null));
   if(error){ tbody.innerHTML = errorRowHTML(6, error.message); return; }
   const rows = data || [];
   if(rows.length===0){ tbody.innerHTML = emptyRowHTML(6, "لا توجد أصوات مسجّلة من المساهمين بعد."); return; }
@@ -228,7 +228,7 @@ async function loadVoteResults(){
   let agmTypeForRule = "";
   try { const { data: mm } = await sb.from("meetings").select("agm_type").eq("id", currentVotingMeetingId).maybeSingle(); agmTypeForRule = (mm && mm.agm_type) || ""; } catch(e){}
   let attendedShares = 0;
-  try { const { data: at } = await sb.from("agm_attendance").select("shares_asalah,shares_wakala").eq("meeting_id", currentVotingMeetingId); attendedShares = (at||[]).reduce((x,a) => x + (Number(a.shares_asalah)||0) + (Number(a.shares_wakala)||0), 0); } catch(e){}
+  try { const { data: at } = await sbAll(() => sb.from("agm_attendance").select("shares_asalah,shares_wakala").eq("meeting_id", currentVotingMeetingId)); attendedShares = (at||[]).reduce((x,a) => x + (Number(a.shares_asalah)||0) + (Number(a.shares_wakala)||0), 0); } catch(e){}
   const byTopic = {};
   rows.forEach(v => {
     const t = v.topic || "—";
@@ -263,7 +263,7 @@ async function loadShareholdersSummary(){
   const summaryBox = document.getElementById("votingCapitalSummary");
   if(!tbody) return;
   if(!currentVotingMeetingId){ tbody.innerHTML = emptyRowHTML(6, "لا توجد جمعية محددة."); return; }
-  const { data, error } = await sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", currentVotingMeetingId).not("shareholder_name","is",null);
+  const { data, error } = await sbAll(() => sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", currentVotingMeetingId).not("shareholder_name","is",null));
   if(error){ tbody.innerHTML = errorRowHTML(6, error.message); return; }
   const rows = data || [];
   if(rows.length===0){

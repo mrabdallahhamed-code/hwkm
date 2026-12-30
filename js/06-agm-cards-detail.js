@@ -292,7 +292,7 @@ async function renderPastAGMTable(past){
     return;
   }
   const ids = past.map(m=>m.id);
-  const { data: votes } = await sb.from("votes").select("*").in("meeting_id", ids);
+  const { data: votes } = await sbAll(() => sb.from("votes").select("*").in("meeting_id", ids));
   const votesByMeeting = {};
   (votes||[]).forEach(v => { if(!votesByMeeting[v.meeting_id]) votesByMeeting[v.meeting_id]=[]; votesByMeeting[v.meeting_id].push(v); });
   const totalShares = Number(companySettings.total_shares) || 0;

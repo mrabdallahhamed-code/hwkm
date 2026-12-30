@@ -43,3 +43,17 @@ function tsReset(boxId){
   try{ if(window.turnstile && _tsIds[boxId] !== undefined) window.turnstile.reset(_tsIds[boxId]); }catch(e){}
 }
 window.hwkmTsReady = function(){ tsRender("tsLoginBox"); };
+
+/* قراءة كل الصفوف على دفعات: قاعدة البيانات تُرجع 1000 صف كحد أقصى في الطلب الواحد، فالجمعيات الكبيرة (أصوات وحضور ومساهمون) كانت تُقطع بصمت.
+   الاستعمال: await sbAll(() => sb.from("votes").select("*").eq(...))  — يرجع { data, error } كالمعتاد. يُضاف ترتيب ثانوي بـ id لثبات الصفحات. */
+async function sbAll(build, page){
+  page = page || 1000; let all = [], from = 0;
+  for(;;){
+    const r = await build().order("id",{ascending:true}).range(from, from + page - 1);
+    if(r.error) return { data: null, error: r.error };
+    const d = r.data || []; all = all.concat(d);
+    if(d.length < page || from > 500000) break;
+    from += page;
+  }
+  return { data: all, error: null };
+}

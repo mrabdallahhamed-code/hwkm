@@ -113,7 +113,7 @@ async function handleShareholdersExcelUpload(input){
     // Existing shareholders (by national_id) get UPDATED in place — this is what makes a
     // periodic re-import safe (e.g. refreshing the list before each new AGM): whoever already
     // claimed their record via signup keeps that link, only their share count/name refreshes.
-    const { data: existing } = await sb.from("shareholders").select("id,national_id").eq("company_id", currentCompanyId).not("national_id","is",null);
+    const { data: existing } = await sbAll(() => sb.from("shareholders").select("id,national_id").eq("company_id", currentCompanyId).not("national_id","is",null));
     const existingByNationalId = {};
     (existing||[]).forEach(s => { if(s.national_id) existingByNationalId[s.national_id] = s.id; });
 

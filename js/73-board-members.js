@@ -499,7 +499,7 @@ async function toggleMemberSource(){
     nameField.disabled = true; nameField.style.background = "var(--gray1)";
     nationalIdField.disabled = true; nationalIdField.style.background = "var(--gray1)";
     const picker = document.getElementById("mm-shareholder-picker");
-    const { data, error } = await sb.from("shareholders").select("id,name,national_id").eq("company_id", currentCompanyId).order("name",{ascending:true});
+    const { data, error } = await sbAll(() => sb.from("shareholders").select("id,name,national_id").eq("company_id", currentCompanyId).order("name",{ascending:true}));
     if(error){ picker.innerHTML = '<option value="">تعذّر التحميل</option>'; return; }
     picker.innerHTML = '<option value="">— اختر —</option>' + (data||[]).map(s => `<option value="${s.id}" data-name="${orgEsc(s.name||'')}" data-national-id="${orgEsc(s.national_id||'')}">${orgEsc(s.name||'—')}</option>`).join("");
   } else {

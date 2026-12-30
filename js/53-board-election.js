@@ -220,14 +220,14 @@ async function renderAGMQuorumWidget(meetingId){
   if(!box) return;
   const [{ data: m }, { data: attendance }, { data: company }] = await Promise.all([
     sb.from("meetings").select("*").eq("id", meetingId).single(),
-    sb.from("agm_attendance").select("*").eq("meeting_id", meetingId).order("checked_in_at",{ascending:true}),
+    sbAll(() => sb.from("agm_attendance").select("*").eq("meeting_id", meetingId).order("checked_in_at",{ascending:true})),
     sb.from("companies").select("*").eq("id", currentCompanyId).single()
   ]);
   if(!m || !company){ box.innerHTML = ""; return; }
 
   const rows = attendance || [];
   const totalShares = Number(company.total_shares) || 0;
-  const { data: regRows } = await sb.from("shareholders").select("shares_count").eq("company_id", currentCompanyId);
+  const { data: regRows } = await sbAll(() => sb.from("shareholders").select("shares_count").eq("company_id", currentCompanyId));
   const regSum = (regRows || []).reduce((t, r) => t + (Number(r.shares_count) || 0), 0);
   const mismatch = !totalShares ? "⚠️ إجمالي أسهم الشركة غير مُدخل، فلن يُحسب النصاب بشكل صحيح. أدخله من بيانات الشركة."
     : (regSum && regSum !== totalShares ? "⚠️ مجموع أسهم سجل المساهمين (" + regSum.toLocaleString("ar-SA-u-ca-gregory") + ") لا يساوي إجمالي أسهم الشركة (" + totalShares.toLocaleString("ar-SA-u-ca-gregory") + "). راجع أحدهما قبل الاعتماد على النصاب." : "");
@@ -253,7 +253,7 @@ async function renderAGMVotingRateWidget(meetingId){
   const box = document.getElementById("agmView-votingRate");
   if(!box) return;
   const [{ data: votes }, { data: company }] = await Promise.all([
-    sb.from("votes").select("shareholder_name,shares_count,id").eq("meeting_id", meetingId).not("shareholder_name","is",null),
+    sbAll(() => sb.from("votes").select("shareholder_name,shares_count,id").eq("meeting_id", meetingId).not("shareholder_name","is",null)),
     sb.from("companies").select("total_shares").eq("id", currentCompanyId).single()
   ]);
   const totalShares = Number(company?.total_shares) || 0;

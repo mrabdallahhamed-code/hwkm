@@ -1886,6 +1886,38 @@ function ok(name, cond, extra) {
   });
   for (const [k, v] of Object.entries(f49)) ok("ارتقاء والقفل: " + k, v === true, f49);
 
+  /* ───────── مسار 50: جمعية كبيرة (600 مساهم × 3 بنود) مع حدّ 1000 صف كالقاعدة الحقيقية ───────── */
+  console.log("مسار 50) جمعية 600 مساهم");
+  const f50 = await pg.evaluate(async () => {
+    const saved = { sh: __db.shareholders, v: __db.votes, a: __db.agm_attendance };
+    globalThis.__FAKE_MAX_ROWS = 1000;
+    const N = 600, topics = ["بند أ", "بند ب", "بند ج"], r = {};
+    __db.shareholders = Array.from({ length: N }, (_, i) => ({ id: 5000 + i, company_id: 1, name: "مساهم " + String(i + 1).padStart(3, "0"), shares_count: 10 }));
+    __db.agm_attendance = __db.shareholders.map((s, i) => ({ id: 9000 + i, meeting_id: 777, shareholder_name: s.name, shares_asalah: 10, shares_wakala: 0, checked_in_at: new Date(2026, 0, 1, 10, 0, i % 60).toISOString() }));
+    __db.votes = []; let id = 20000;
+    __db.shareholders.forEach(s => topics.forEach((t, k) => __db.votes.push({ id: id++, company_id: 1, meeting_id: 777, topic: t, result: k === 2 ? "ضد" : "موافق", shareholder_name: s.name, shares_count: 10 })));
+    const t0 = performance.now();
+    const raw = await sb.from("votes").select("*").eq("meeting_id", 777);
+    r.rawCapped = raw.data.length === 1000;                        /* بدون الإصلاح: يُقطع عند 1000 */
+    const all = await sbAll(() => sb.from("votes").select("*").eq("company_id", 1).eq("meeting_id", 777).not("shareholder_name", "is", null));
+    r.allVotes = all.data.length === 1800;
+    r.noDup = new Set(all.data.map(v => v.id)).size === 1800;
+    const att = await getAttendeesList(777);
+    r.attendees = att.list.length === 600;
+    const regs = await sbAll(() => sb.from("shareholders").select("*").eq("company_id", 1).order("shares_count", { ascending: false }));
+    r.register = regs.data.length === 600 && new Set(regs.data.map(x => x.id)).size === 600;
+    r.ms = Math.round(performance.now() - t0);
+    /* سجل كبير 2300 مساهم */
+    __db.shareholders = Array.from({ length: 2300 }, (_, i) => ({ id: 70000 + i, company_id: 1, name: "م" + i, shares_count: 1 }));
+    const big = await sbAll(() => sb.from("shareholders").select("*").eq("company_id", 1).order("name"));
+    r.bigRegister = big.data.length === 2300 && new Set(big.data.map(x => x.id)).size === 2300;
+    __db.shareholders = saved.sh; __db.votes = saved.v || []; __db.agm_attendance = saved.a || []; globalThis.__FAKE_MAX_ROWS = 0;
+    return r;
+  });
+  for (const [k, v] of Object.entries(f50)) if (k !== "ms") ok("جمعية كبيرة: " + k, v === true, f50);
+  console.log("   زمن جلب 1800 صوت + 600 حضور + 600 مساهم (على الذاكرة): " + f50.ms + " مللي ثانية");
+
+
 
   ok("لا أخطاء برمجية أثناء المسارات", errs.length === 0, errs);
   await browser.close();

@@ -5,7 +5,7 @@
 let checkinShareholdersCache = [];
 
 async function loadCheckinShareholdersDropdown(){
-  const { data } = await sb.from("shareholders").select("*").eq("company_id", currentCompanyId).order("name");
+  const { data } = await sbAll(() => sb.from("shareholders").select("*").eq("company_id", currentCompanyId).order("name"));
   checkinShareholdersCache = data || [];
   const sel = document.getElementById("agmCheckin-shareholder");
   if(!sel) return;
@@ -48,7 +48,7 @@ async function checkInAttendee(){
 async function loadCheckinList(meetingId){
   const box = document.getElementById("agmCheckin-list");
   if(!box) return;
-  const { data } = await sb.from("agm_attendance").select("*").eq("meeting_id", meetingId).order("checked_in_at",{ascending:true});
+  const { data } = await sbAll(() => sb.from("agm_attendance").select("*").eq("meeting_id", meetingId).order("checked_in_at",{ascending:true}));
   const rows = data || [];
   if(rows.length === 0){ box.innerHTML = '<div style="text-align:center;color:var(--gray3);font-size:11px;padding:8px">لا يوجد حضور مسجّل بعد.</div>'; return; }
   box.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--gray3);margin-bottom:6px">قائمة الحاضرين (${rows.length})</div>` +
@@ -71,7 +71,7 @@ async function deleteCheckin(id, meetingId){
    and vote-count minutes; a merge with `votes` only fills in each person's card/shareholder
    numbers when a matching check-in record isn't found (older meetings before check-in existed). */
 async function getAttendeesList(meetingId){
-  const { data: checkins, error } = await sb.from("agm_attendance").select("*").eq("meeting_id", meetingId).order("checked_in_at",{ascending:true});
+  const { data: checkins, error } = await sbAll(() => sb.from("agm_attendance").select("*").eq("meeting_id", meetingId).order("checked_in_at",{ascending:true}));
   if(error) return { error, list: [] };
   const rows = checkins || [];
   if(rows.length > 0){
@@ -86,7 +86,7 @@ async function getAttendeesList(meetingId){
     return { error: null, list };
   }
   // Fallback for meetings recorded before the check-in feature existed: infer from votes.
-  const { data, error: vErr } = await sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", meetingId).not("shareholder_name","is",null);
+  const { data, error: vErr } = await sbAll(() => sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", meetingId).not("shareholder_name","is",null));
   if(vErr) return { error: vErr, list: [] };
   const byShareholder = {};
   (data||[]).forEach(v => {

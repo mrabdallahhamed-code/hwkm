@@ -15,7 +15,7 @@
     return re.test(String(v == null ? "" : v));
   };
   function builder(name) {
-    const st = { count: false, op: "select", filters: [], order: null, limit: null, rows: null, patch: null, single: null, upsertKey: null };
+    const st = { count: false, op: "select", filters: [], order: null, orders: [], range: null, limit: null, rows: null, patch: null, single: null, upsertKey: null };
     const run = () => {
       const t = tbl(name);
       const match = (r) => st.filters.every((f) => f(r));
@@ -47,7 +47,9 @@
       }
       let rows = t.filter(match).map(clone);
       const total = rows.length;
-      if (st.order) rows.sort((a, b) => (a[st.order.c] > b[st.order.c] ? 1 : a[st.order.c] < b[st.order.c] ? -1 : 0) * (st.order.asc ? 1 : -1));
+      if (st.orders.length) rows.sort((a, b) => { for (const o of st.orders) { const d = (a[o.c] > b[o.c] ? 1 : a[o.c] < b[o.c] ? -1 : 0) * (o.asc ? 1 : -1); if (d) return d; } return 0; });
+      if (st.range) rows = rows.slice(st.range[0], st.range[1] + 1); /* مثل قاعدة البيانات الحقيقية: حدّ أقصى 1000 صف إن لم يُحدَّد نطاق */
+      else if (st.limit == null && globalThis.__FAKE_MAX_ROWS) rows = rows.slice(0, globalThis.__FAKE_MAX_ROWS);
       if (st.limit != null) rows = rows.slice(0, st.limit);
       return st.count ? { data: rows, count: total, error: null } : { data: rows, error: null };
     };
@@ -76,7 +78,8 @@
       lt(c, v) { st.filters.push((r) => r[c] < v); return api; },
       not(c, op, v) { if (op === "is") st.filters.push((r) => (v === null ? r[c] != null : r[c] !== v)); else if (op === "eq") st.filters.push((r) => String(r[c]) !== String(v)); return api; },
       is(c, v) { st.filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return api; },
-      order(c, o) { st.order = { c, asc: !(o && o.ascending === false) }; return api; },
+      order(c, o) { st.order = { c, asc: !(o && o.ascending === false) }; st.orders.push(st.order); return api; },
+      range(a, b) { st.range = [a, b]; return api; },
       limit(n) { st.limit = n; return api; },
       single() { st.single = "single"; return Promise.resolve(finish()); },
       maybeSingle() { st.single = "maybe"; return Promise.resolve(finish()); },

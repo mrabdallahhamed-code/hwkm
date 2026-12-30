@@ -215,7 +215,7 @@ const OFFICIAL_DOC_TYPES = {
         sb.from("meetings").select("*").eq("id", meetingId).single(),
         sb.from("companies").select("name,total_shares").eq("id", currentCompanyId).single(),
         sb.from("vote_topics").select("*").eq("meeting_id", meetingId).order("id",{ascending:true}),
-        sb.from("votes").select("*").eq("meeting_id", meetingId).not("shareholder_name","is",null)
+        sbAll(() => sb.from("votes").select("*").eq("meeting_id", meetingId).not("shareholder_name","is",null))
       ]);
       const { list: attendees } = await getAttendeesList(meetingId);
       return { m, company, topics: topics||[], votes: votes||[], attendees: attendees||[] };
@@ -314,7 +314,7 @@ const OFFICIAL_DOC_TYPES = {
         sb.from("meetings").select("*").eq("id", meetingId).single(),
         sb.from("companies").select("name").eq("id", currentCompanyId).single(),
         sb.from("vote_topics").select("*").eq("meeting_id", meetingId).order("id",{ascending:true}),
-        sb.from("votes").select("*").eq("meeting_id", meetingId).not("shareholder_name","is",null)
+        sbAll(() => sb.from("votes").select("*").eq("meeting_id", meetingId).not("shareholder_name","is",null))
       ]);
       const { list: attendees } = await getAttendeesList(meetingId);
       return { m, companyName: companyRow?.name||"الشركة", topics: topics||[], votes: votes||[], attendees: attendees||[] };

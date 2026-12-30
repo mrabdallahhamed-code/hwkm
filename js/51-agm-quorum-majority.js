@@ -23,7 +23,7 @@ async function callRightBox(){
   try {
     const [{ data: co }, { data: sh }] = await Promise.all([
       sb.from("companies").select("total_shares").eq("id", currentCompanyId).single(),
-      sb.from("shareholders").select("name,shares_count").eq("company_id", currentCompanyId)
+      sbAll(() => sb.from("shareholders").select("name,shares_count").eq("company_id", currentCompanyId))
     ]);
     const total = Number(co && co.total_shares) || 0;
     const big = (sh || []).filter(x => total && (Number(x.shares_count) || 0) / total >= 0.10);

@@ -62,7 +62,7 @@ async function loadShareholders(){
   const tbody = document.getElementById("shareholdersRegistryTbody");
   if(!tbody) return;
   const [{ data, error }, { data: company }] = await Promise.all([
-    sb.from("shareholders").select("*").eq("company_id", currentCompanyId).order("shares_count",{ascending:false}),
+    sbAll(() => sb.from("shareholders").select("*").eq("company_id", currentCompanyId).order("shares_count",{ascending:false})),
     sb.from("companies").select("total_shares,name").eq("id", currentCompanyId).single()
   ]);
   if(error){ tbody.innerHTML = errorRowHTML(11, error.message); return; }

@@ -260,7 +260,7 @@ async function sendInvitationToShareholders(meetingId){
   if(!m){ alert("تعذّر تحديد الاجتماع"); return; }
 
   const [{ data: shareholders }, { data: invitationDoc }, { data: company }] = await Promise.all([
-    sb.from("shareholders").select("name,email").eq("company_id", currentCompanyId),
+    sbAll(() => sb.from("shareholders").select("name,email").eq("company_id", currentCompanyId)),
     sb.from("signing_documents").select("*").eq("related_meeting_id", meetingId).eq("doc_type","دعوة جمعية عامة").order("id",{ascending:false}).limit(1),
     sb.from("companies").select("name").eq("id", currentCompanyId).single()
   ]);
