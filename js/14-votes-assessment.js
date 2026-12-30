@@ -220,16 +220,24 @@ async function loadVoteResults(){
   const tbody = document.getElementById("voteResultsTbody");
   if(!tbody) return;
   if(!currentVotingMeetingId){ tbody.innerHTML = emptyRowHTML(7, "لا توجد جمعية محددة."); return; }
-  const { data, error } = await sbAll(() => sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", currentVotingMeetingId).not("shareholder_name","is",null));
-  if(error){ tbody.innerHTML = errorRowHTML(6, error.message); return; }
-  const rows = data || [];
-  if(rows.length===0){ tbody.innerHTML = emptyRowHTML(6, "لا توجد أصوات مسجّلة من المساهمين بعد."); return; }
+  /* التجميع على الخادم (أسرع لـ500 مساهم)؛ إن لم تتوفر الدالة نرجع للجلب الكامل */
+  const byTopic = {};
+  let rows = [], agg = null;
+  try { const r = await sb.rpc("vote_results_summary", { p_meeting: currentVotingMeetingId }); if(!r.error && Array.isArray(r.data)) agg = r.data; } catch(e){}
+  if(agg){
+    agg.forEach(x => { byTopic[x.topic || "—"] = { yes:Number(x.yes_shares)||0, no:Number(x.no_shares)||0, abs:Number(x.abs_shares)||0, voters:Number(x.voters)||0 }; });
+    if(!agg.length){ tbody.innerHTML = emptyRowHTML(6, "لا توجد أصوات مسجّلة من المساهمين بعد."); return; }
+  } else {
+    const { data, error } = await sbAll(() => sb.from("votes").select("*").eq("company_id", currentCompanyId).eq("meeting_id", currentVotingMeetingId).not("shareholder_name","is",null));
+    if(error){ tbody.innerHTML = errorRowHTML(6, error.message); return; }
+    rows = data || [];
+    if(rows.length===0){ tbody.innerHTML = emptyRowHTML(6, "لا توجد أصوات مسجّلة من المساهمين بعد."); return; }
+  }
   const totalShares = Number(companySettings.total_shares) || 0;
   let agmTypeForRule = "";
   try { const { data: mm } = await sb.from("meetings").select("agm_type").eq("id", currentVotingMeetingId).maybeSingle(); agmTypeForRule = (mm && mm.agm_type) || ""; } catch(e){}
   let attendedShares = 0;
   try { const { data: at } = await sbAll(() => sb.from("agm_attendance").select("shares_asalah,shares_wakala").eq("meeting_id", currentVotingMeetingId)); attendedShares = (at||[]).reduce((x,a) => x + (Number(a.shares_asalah)||0) + (Number(a.shares_wakala)||0), 0); } catch(e){}
-  const byTopic = {};
   rows.forEach(v => {
     const t = v.topic || "—";
     if(!byTopic[t]) byTopic[t] = { yes:0, no:0, abs:0, voters:0 };
