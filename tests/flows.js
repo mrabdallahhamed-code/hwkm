@@ -1810,7 +1810,7 @@ function ok(name, cond, extra) {
   const f47 = await pg.evaluate(async () => {
     window.alert = () => {}; window.uiConfirm = async () => true;
     __db.companies = [{ id: 1, name: "شركة تجريبية", total_shares: 1000, company_type: "مساهمة غير مدرجة" }];
-    for (const k of ["shareholders","board_members","committees","meetings","board_decisions","policies","org_structure","job_descriptions","permissions_matrix","procedures","company_risks","compliance_items","governance_assessments","audit_requests","dev_intake","dev_engagements","dev_gaps","dev_initiatives","dev_steps","dev_unlocks"]) __db[k] = [];
+    for (const k of ["shareholders","board_members","committees","meetings","board_decisions","policies","org_structure","job_descriptions","permissions_matrix","procedures","company_risks","compliance_items","governance_assessments","audit_requests","dev_intake","dev_engagements","dev_gaps","dev_initiatives","dev_steps","dev_unlocks","dev_requests"]) __db[k] = [];
     __db.shareholders = [{ id: 1, company_id: 1, name: "م" }];
     currentCompanyId = 1; currentUserProfile = { email: "a@test.sa", is_platform_admin: true };
     const r = {};
@@ -1850,6 +1850,11 @@ function ok(name, cond, extra) {
     await loadDevSelf();
     const s2 = document.getElementById("devselfBody").innerHTML;
     r.selfOpen = /معالجة/.test(s2) && /ملف التطوير/.test(s2) && !/اطلب التطوير/.test(s2);
+    r.mirrorShown = /رحلتك/.test(s2) && /مطلوب منك الآن/.test(s2) && /نحن نعمل الآن/.test(s2);
+    __db.dev_requests = []; devCur = __db.dev_engagements[0].id; devTab = "requests";
+    await devReqSeed(); r.seeded = __db.dev_requests.length === 3;
+    await devReqSeed(); const n1 = __db.dev_requests.length; r.noDup = n1 === __db.dev_requests.length;
+    __db.dev_requests.forEach(x => x.status = x.status || "مطلوب"); await loadDevSelf(); r.clientSeesReq = /ردّ/.test(document.getElementById("devselfBody").innerHTML);
     return r;
   });
   for (const [k, v] of Object.entries(f47)) ok("وحدة التطوير: " + k, v === true, f47);
