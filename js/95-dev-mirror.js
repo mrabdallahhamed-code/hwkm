@@ -182,3 +182,56 @@ function devClientRespond(id){
     loadDevSelf(); return true;
   }, "إرسال");
 }
+
+/* ───────── التدريب: دليل استخدام كل قسم + قياس الاستخدام ───────── */
+/* [أين تجده، الخطوات، علامة الاستخدام الجيد] */
+const DEV_USAGE_GUIDE = {
+  shareholders: ["سجل المساهمين", "اضغط «إضافة مساهم»، أدخل الاسم وعدد الأسهم، أو استورد الجدول دفعة واحدة.", "مجموع الأسهم المسجّلة يطابق رأس المال."],
+  members: ["مجلس الإدارة", "أضف كل عضو بصفته ومدة عضويته وتاريخ التعيين.", "كل أعضاء المجلس الحاليين مسجّلون بصفاتهم."],
+  committees: ["اللجان", "أنشئ اللجنة، ثم اختر رئيسها وأعضاءها.", "لكل لجنة رئيس وأعضاء."],
+  meetings: ["الاجتماعات", "أنشئ اجتماعًا بموعده وجدول أعماله، وأرسل الدعوات، ثم سجّل الحضور والمحضر.", "كل اجتماع له محضر معتمد."],
+  decisions: ["قرارات المجلس", "سجّل كل قرار بمسؤول التنفيذ وموعده، وحدّث حالته.", "لا قرار بلا مسؤول وموعد."],
+  policies: ["السياسات", "أنشئ السياسة أو حمّل ملفها، وحدّد نسختها وتاريخ اعتمادها.", "كل سياسة معتمدة لها تاريخ ونسخة."],
+  structure: ["الهيكل التنظيمي", "أضف الإدارات والوظائف وحدّد تبعية كل منها.", "كل وظيفة تتبع جهة واضحة."],
+  jobs: ["الأوصاف الوظيفية", "اختر الوظيفة واكتب مهامها ومؤهلاتها.", "لكل وظيفة وصف مكتوب."],
+  permissions: ["مصفوفة الصلاحيات", "حدّد لكل قرار من يقترح ومن يعتمد وحدود المبلغ.", "لا قرار مالي بلا جهة اعتماد."],
+  procedures: ["الإجراءات", "وثّق الإجراء بخطواته ومسؤول كل خطوة.", "الإجراءات الأساسية موثّقة."],
+  risks: ["سجل المخاطر", "سجّل الخطر بوصفه واحتماله وأثره وخطة المعالجة.", "لكل خطر مالك وخطة."],
+  compliance: ["الالتزام التنظيمي", "راجع البنود، وحدّد حالة كل بند وأرفق دليله.", "كل بند له حالة محدّثة."],
+  audit: ["التدقيق الداخلي", "أنشئ طلب تدقيق بنطاقه وموعده، وسجّل الملاحظات والإغلاق.", "كل ملاحظة لها إجراء تصحيحي."],
+  assess: ["تقييم فعالية الحوكمة", "افتح التقييم وأجب عن البنود ثم احفظ النتيجة.", "يُجرى التقييم دوريًا."]
+};
+
+/* العميل: كيف أغلق كل فجوة مفتوحة (من واقع فجوات شركته) */
+async function devTrainingHTML(e){
+  const r = await sb.from("dev_gaps").select("component,status").eq("engagement_id", e.id);
+  const open = (r.data || []).filter(g => g.status !== "مغلقة");
+  if(!open.length) return "";
+  const rows = open.map(g => {
+    const k = (DEV_CHECKS.find(c => c.comp === g.component) || {}).key, u = k && DEV_USAGE_GUIDE[k];
+    return u ? `<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div style="font-size:12.5px;font-weight:800">${orgEsc(g.component)}</div>
+      <div style="font-size:12px;line-height:1.9">أين: قسم «${orgEsc(u[0])}» في القائمة الجانبية.<br>الخطوات: ${orgEsc(u[1])}<br>متى تُعدّ مكتملة: ${orgEsc(u[2])}</div></div>` : "";
+  }).join("");
+  return rows ? `<div class="card" style="margin-bottom:12px"><div class="card-body"><div style="font-size:13px;font-weight:900;margin-bottom:4px">كيف تغلق الفجوات المفتوحة بنفسك</div>${rows}</div></div>` : "";
+}
+
+/* الخبير: قياس الاستخدام الفعلي لكل قسم (عدد السجلات وآخر إدخال) */
+async function devUsageHTML(e){
+  const out = await Promise.all(DEV_CHECKS.map(async c => {
+    let n = 0, last = null;
+    try {
+      const q = await sb.from(c.table).select("created_at", { count: "exact" }).eq("company_id", e.company_id).order("created_at", { ascending: false }).limit(1);
+      if(q.error){ const q2 = await sb.from(c.table).select("id", { count: "exact", head: true }).eq("company_id", e.company_id); n = q2.count || 0; }
+      else { n = q.count != null ? q.count : (q.data || []).length; last = q.data && q.data[0] && q.data[0].created_at; }
+    } catch(x){}
+    return { c, n, last };
+  }));
+  const now = Date.now();
+  const rows = out.map(({ c, n, last }) => {
+    const days = last ? Math.floor((now - new Date(last).getTime()) / 86400000) : null;
+    const st = n === 0 ? ["لم يُستخدم", "var(--red)"] : days != null && days > 30 ? ["متوقف منذ " + days + " يومًا", "var(--orange)"] : ["نشط", "var(--green)"];
+    return `<tr><td><b>${orgEsc(c.comp)}</b></td><td style="text-align:center">${n}</td><td>${last ? orgEsc(String(last).slice(0, 10)) : "—"}</td><td><span style="color:${st[1]};font-weight:800">${st[0]}</span></td></tr>`;
+  }).join("");
+  return `<div class="sec-title">استخدام العميل للمنصة</div><div style="font-size:11.5px;color:var(--gray3);line-height:1.9;margin-bottom:8px">يقيس عدد السجلات التي أدخلها العميل وتاريخ آخر إدخال لكل قسم، ليعرف المستشار أين يحتاج العميل تدريبًا. القياس لعدد الإدخالات فقط وليس لجودتها.</div>
+    <div class="card"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>القسم</th><th>عدد السجلات</th><th>آخر إدخال</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}

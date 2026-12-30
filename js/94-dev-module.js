@@ -165,7 +165,7 @@ async function devLoadChildren(){
   devData = { gaps: g.data || [], inits: i.data || [], steps: s.data || [] };
 }
 function devTabs(){
-  return [["overview", "نظرة عامة"], ["intake", "التقرير المبدئي"], ["gaps", "الفجوات"], ["inits", "المبادرات"], ["requests", "الطلبات"], ["steps", "الهيكلة والتحويل"], ["report", "التقرير"]]
+  return [["overview", "نظرة عامة"], ["intake", "التقرير المبدئي"], ["gaps", "الفجوات"], ["inits", "المبادرات"], ["requests", "الطلبات"], ["usage", "الاستخدام"], ["steps", "الهيكلة والتحويل"], ["report", "التقرير"]]
     .map(([k, l]) => `<button class="btn ${devTab === k ? "btn-gold" : "btn-ghost"}" style="font-size:12px;padding:6px 14px" onclick="devSetTab('${k}')">${l}</button>`).join(" ");
 }
 async function devSetTab(t){ devTab = t; await devLoadChildren(); renderDevDetail(); }
@@ -199,6 +199,8 @@ async function renderDevDetail(){
     body = `<div class="sec-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><span>التقرير المبدئي (تعبئة يدوية)</span><span><button class="btn btn-gold" style="font-size:11px" onclick="devIntakeGaps()">إنشاء الفجوات من التقرير</button> <button class="btn btn-ghost" style="font-size:11px" onclick="devIntakeReport()">إصدار التقرير وطباعته</button></span></div>
     <div style="font-size:11.5px;color:var(--gray3);line-height:1.9;margin-bottom:8px">عبّئ حالة كل مكوّن كما تراها في الشركة. ${e.company_id ? "الشركة مرتبطة بالمنصة، فيمكنك أيضًا الاعتماد على التشخيص الآلي." : "الشركة غير مسجّلة على المنصة، فهذا التقرير هو أساس التشخيص."} نسبة الجاهزية الحالية: <b>${sc}%</b> (الموجود المكتمل = 1، الجزئي = نصف، ولا ينطبق يُستثنى).</div>
     <div class="card"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المكوّن</th><th>الحالة</th><th>ملاحظات</th></tr></thead><tbody>${DEV_CHECKS.map(c => { const x = map[c.comp] || {}; return `<tr><td><b>${c.comp}</b>${c.addon ? `<div style="font-size:10.5px;color:var(--gray3)">${c.addon}</div>` : ""}</td><td><select class="fs" style="font-size:11.5px" onchange="devIntakeSet('${c.comp}','state',this.value)">${devOptions(STATES, x.state || "غير موجود")}</select></td><td><input class="fi" style="font-size:11.5px" value="${orgEsc(x.note || "")}" onchange="devIntakeSet('${c.comp}','note',this.value)"/></td></tr>`; }).join("")}</tbody></table></div></div>`;
+  } else if(devTab === "usage"){
+    body = await devUsageHTML(e);
   } else if(devTab === "requests"){
     body = await devRequestsHTML(e);
   } else if(devTab === "gaps"){
@@ -388,7 +390,7 @@ async function loadDevSelf(){
     const { data: engs } = await sb.from("dev_engagements").select("*").eq("company_id", currentCompanyId).order("created_at", { ascending: false });
     for(const e of (engs || [])){
       const [g, i, s] = await Promise.all([sb.from("dev_gaps").select("*").eq("engagement_id", e.id), sb.from("dev_initiatives").select("*").eq("engagement_id", e.id), sb.from("dev_steps").select("*").eq("engagement_id", e.id).order("track").order("seq")]);
-      html += `<div class="sec-title">ملف التطوير: ${orgEsc(e.client_name)} ${devBadge(e.phase)}</div>` + await devMirrorHTML(e, i.data, s.data);
+      html += `<div class="sec-title">ملف التطوير: ${orgEsc(e.client_name)} ${devBadge(e.phase)}</div>` + await devMirrorHTML(e, i.data, s.data) + await devTrainingHTML(e);
       html += `
       <div class="card" style="margin-bottom:12px"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المبادرة</th><th>المسؤول</th><th>الموعد</th><th>مؤشر النجاح</th><th>الحالة</th></tr></thead><tbody>${(i.data || []).map(x => `<tr><td>${orgEsc(x.title)}</td><td>${orgEsc(x.owner || "—")}</td><td>${orgEsc(x.due_date || "—")}</td><td>${orgEsc(x.kpi || "—")}</td><td>${devBadge(x.status)}</td></tr>`).join("") || emptyRowHTML(5, "لا توجد مبادرات بعد.")}</tbody></table></div></div>
       ${(s.data || []).length ? `<div class="card"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المسار</th><th>الخطوة</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>${(s.data || []).map(x => `<tr><td>${orgEsc(x.track)}</td><td>${orgEsc(x.title)}</td><td>${orgEsc(x.due_date || "—")}</td><td>${devBadge(x.status)}</td></tr>`).join("")}</tbody></table></div></div>` : ""}`;

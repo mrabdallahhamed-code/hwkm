@@ -1850,6 +1850,8 @@ function ok(name, cond, extra) {
     await loadDevSelf();
     const s2 = document.getElementById("devselfBody").innerHTML;
     r.selfOpen = /معالجة/.test(s2) && /ملف التطوير/.test(s2) && !/اطلب التطوير/.test(s2);
+    r.trainShown = /كيف تغلق الفجوات المفتوحة/.test(s2);
+    devTab = "usage"; await renderDevDetail(); r.usageShown = /استخدام العميل للمنصة/.test(document.getElementById("devhubBody").innerHTML) && /لم يُستخدم|نشط/.test(document.getElementById("devhubBody").innerHTML);
     r.mirrorShown = /رحلتك/.test(s2) && /مطلوب منك الآن/.test(s2) && /نحن نعمل الآن/.test(s2);
     __db.dev_requests = []; devCur = __db.dev_engagements[0].id; devTab = "requests";
     await devReqSeed(); r.seeded = __db.dev_requests.length === 3;
