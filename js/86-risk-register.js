@@ -60,7 +60,7 @@ async function rrFetchOwnRisks(){
   return (data||[]).map(r => ({
     src: "own", id: r.id, title: r.title, description: r.description || "", category: r.category || "", l: r.likelihood, i: r.impact,
     pl: r.prev_likelihood, pi: r.prev_impact, tl: r.target_likelihood, ti: r.target_impact,
-    owner: r.owner || "", status: r.status, plan: r.treatment_plan || "", targetClose: r.target_close_date,
+    owner: r.owner || "", status: r.status, plan: r.treatment_plan || "", resp: r.response_type || "", targetClose: r.target_close_date,
     freq: r.review_frequency, lastReview: r.last_reviewed_at, nextReview: r.next_review_date
   }));
 }
@@ -69,6 +69,7 @@ async function loadRiskRegister(){
   const host = document.getElementById("riskRegisterHost");
   if(!host) return;
   const [own, assess] = await Promise.all([rrFetchOwnRisks(), rrFetchAssessmentRisks()]);
+  await rrLoadSettings();
   rrRisks = [...own, ...assess];
   rrRisks.forEach((r, idx) => { r.n = idx + 1; });
   renderRiskRegister();
@@ -225,6 +226,7 @@ function renderRiskRegister(){
         </div>
         ${overdueReview ? `<div style="margin-top:10px;background:#FDE8E8;color:#B3122B;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700">⏰ ${overdueReview} ${overdueReview===1?'خطر فات':'مخاطر فاتت'} موعد مراجعتها</div>` : ""}
       </div>
+      ${rrAppetiteCardHTML(list, canEdit)}
       <div class="rr-card">
         <div style="font-weight:800;font-size:13.5px;color:var(--dark);margin-bottom:6px">أخطر خمس مخاطر</div>
         ${topHtml}
@@ -296,6 +298,7 @@ function openRiskDetail(src, id){
     <div class="row2" style="font-size:12.5px;margin-bottom:8px"><div><b>الاحتمال:</b> ${RR_LIK[r.l]||r.l}</div><div><b>الأثر:</b> ${RR_IMP[r.i]||r.i}</div></div>
     <div style="font-size:12.5px;margin-bottom:6px"><b>الوضع المستهدف بعد المعالجة:</b> ${tgt}</div>
     <div style="font-size:12.5px;margin-bottom:6px"><b>المسؤول:</b> ${orgEsc(r.owner||"—")} &nbsp;·&nbsp; <b>الحالة:</b> ${orgEsc(r.status)}</div>
+    <div style="font-size:12.5px;margin-bottom:6px"><b>نوع الاستجابة:</b> ${orgEsc(r.resp||"غير محدد")}</div>
     <div style="font-size:12.5px;margin-bottom:6px"><b>خطة المعالجة:</b> ${orgEsc(r.plan||"—")}</div>
     <div style="font-size:12.5px;margin-bottom:6px"><b>الإقفال المستهدف:</b> ${r.targetClose ? new Date(r.targetClose).toLocaleDateString('ar-SA-u-ca-gregory') : "—"}</div>
     ${r.src==='own' ? `<div style="font-size:12.5px"><b>دورية المراجعة:</b> ${orgEsc(r.freq||"—")} &nbsp;·&nbsp; <b>آخر مراجعة:</b> ${r.lastReview ? new Date(r.lastReview).toLocaleDateString('ar-SA-u-ca-gregory') : "لم تُراجع بعد"}</div>` : ""}
@@ -337,6 +340,7 @@ function openRiskEditor(id){
   document.getElementById("rr-owner").value = r ? (r.owner||"") : "";
   document.getElementById("rr-status").value = r ? r.status : "مفتوح";
   document.getElementById("rr-plan").value = r ? (r.plan||"") : "";
+  document.getElementById("rr-resp").value = r ? (r.resp||"") : "";
   document.getElementById("rr-close").value = r && r.targetClose ? String(r.targetClose).slice(0,10) : "";
   document.getElementById("rr-freq").value = r ? (r.freq||"ربع سنوي") : "ربع سنوي";
   document.getElementById("rr-del").style.display = r ? "" : "none";
@@ -353,13 +357,15 @@ async function saveRiskEditor(){
   const tlv = document.getElementById("rr-tl").value, tiv = document.getElementById("rr-ti").value;
   if((tlv && !tiv) || (!tlv && tiv)){ alert("حدّد احتمال وأثر الوضع المستهدف معًا، أو اتركهما فارغين."); return; }
   const freq = document.getElementById("rr-freq").value;
+  const respV = document.getElementById("rr-resp").value, stV = document.getElementById("rr-status").value;
+  if(rrScore(l, i) >= 15 && !respV && (stV === "قيد المعالجة" || stV === "مغلق")){ alert("الخطر الحرج يحتاج تحديد نوع الاستجابة (تجنب، خفض، مشاركة، قبول) قبل نقله إلى «قيد المعالجة» أو «مغلق»."); return; }
   const closeV = document.getElementById("rr-close").value || null;
   const payload = {
     title, description: document.getElementById("rr-desc").value.trim() || null,
     category: document.getElementById("rr-cat").value || null, likelihood: l, impact: i,
     target_likelihood: tlv ? Number(tlv) : null, target_impact: tiv ? Number(tiv) : null,
     owner: document.getElementById("rr-owner").value.trim() || null, status: document.getElementById("rr-status").value,
-    treatment_plan: document.getElementById("rr-plan").value.trim() || null, target_close_date: closeV, review_frequency: freq
+    treatment_plan: document.getElementById("rr-plan").value.trim() || null, response_type: respV || null, target_close_date: closeV, review_frequency: freq
   };
   let error;
   if(idv){

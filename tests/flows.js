@@ -1861,6 +1861,35 @@ function ok(name, cond, extra) {
   });
   for (const [k, v] of Object.entries(f47)) ok("وحدة التطوير: " + k, v === true, f47);
 
+  /* ───────── مسار 49: المخاطر — نوع الاستجابة وشهية المخاطر وإحاطة المجلس ───────── */
+  console.log("مسار 49) المخاطر: استجابة وشهية وإحاطة");
+  const f49risk = await pg.evaluate(async () => {
+    const r = {}; let alerts = []; window.alert = m => alerts.push(m);
+    document.getElementById("appWrapper").style.display = "block";
+    currentCompanyId = 1; currentUserProfile = { email: "a@test.sa", is_platform_admin: true };
+    __db.company_risks = [
+      { id: 1, company_id: 1, title: "خطر حرج", likelihood: 5, impact: 4, status: "مفتوح", review_frequency: "ربع سنوي" },
+      { id: 2, company_id: 1, title: "خطر منخفض", likelihood: 2, impact: 2, status: "مفتوح", review_frequency: "ربع سنوي", response_type: "قبول" }
+    ];
+    __db.risk_settings = [];
+    await loadRiskRegister();
+    let h = document.getElementById("riskRegisterHost").innerHTML;
+    r.cardNoLimit = /شهية المخاطر/.test(h) && /لم يُحدَّد حدّ/.test(h);
+    window.prompt = () => "9"; await rrSetAppetite();
+    r.appetiteSaved = __db.risk_settings.length === 1 && __db.risk_settings[0].appetite_score === 9;
+    h = document.getElementById("riskRegisterHost").innerHTML;
+    r.exceedShown = /1 خطر تجاوز/.test(h);
+    openRiskEditor(1); document.getElementById("rr-status").value = "قيد المعالجة"; document.getElementById("rr-resp").value = "";
+    await saveRiskEditor();
+    r.blockedNoResp = alerts.some(a => /نوع الاستجابة/.test(a)) && __db.company_risks[0].status === "مفتوح";
+    document.getElementById("rr-resp").value = "خفض"; await saveRiskEditor();
+    r.savedWithResp = __db.company_risks[0].response_type === "خفض" && __db.company_risks[0].status === "قيد المعالجة";
+    let cap = ""; window.open = () => ({ document: { write: x => { cap = x; }, close(){} } });
+    rrBoardBrief(); r.brief = /إحاطة مجلس الإدارة/.test(cap) && /أخطر خمس مخاطر/.test(cap) && /خطر حرج/.test(cap);
+    return r;
+  });
+  for (const [k, v] of Object.entries(f49risk)) ok("المخاطر: " + k, v === true, f49risk);
+
   /* ───────── مسار 48: باقة ارتقاء في «اشتراكي» ───────── */
   console.log("مسار 48) باقة ارتقاء في اشتراكي");
   const f48 = await pg.evaluate(async () => {
