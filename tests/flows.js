@@ -1884,8 +1884,17 @@ function ok(name, cond, extra) {
     r.blockedNoResp = alerts.some(a => /نوع الاستجابة/.test(a)) && __db.company_risks[0].status === "مفتوح";
     document.getElementById("rr-resp").value = "خفض"; await saveRiskEditor();
     r.savedWithResp = __db.company_risks[0].response_type === "خفض" && __db.company_risks[0].status === "قيد المعالجة";
+    __db.risk_kris = [];
+    let pr = ["نسبة الشكاوى", "5"]; window.prompt = () => pr.shift(); window.confirm = () => true;
+    await rrKriAdd(1);
+    r.kriAdded = __db.risk_kris.length === 1 && __db.risk_kris[0].threshold === 5 && __db.risk_kris[0].direction === "أعلى من";
+    pr = ["8"]; await rrKriUpdate(__db.risk_kris[0].id);
+    r.kriBreach = __db.risk_kris[0].current_value === 8 && /متجاوز: 8/.test(document.getElementById("rrDetailBody").innerHTML) && /مؤشر خطر تجاوز/.test(document.getElementById("riskRegisterHost").innerHTML);
+    pr = ["2"]; await rrKriUpdate(__db.risk_kris[0].id);
+    r.kriOk = /ضمن الحد: 2/.test(document.getElementById("rrDetailBody").innerHTML) && !/مؤشر خطر تجاوز/.test(document.getElementById("riskRegisterHost").innerHTML);
+    pr = ["9"]; await rrKriUpdate(__db.risk_kris[0].id);
     let cap = ""; window.open = () => ({ document: { write: x => { cap = x; }, close(){} } });
-    rrBoardBrief(); r.brief = /إحاطة مجلس الإدارة/.test(cap) && /أخطر خمس مخاطر/.test(cap) && /خطر حرج/.test(cap);
+    rrBoardBrief(); r.brief = /إحاطة مجلس الإدارة/.test(cap) && /أخطر خمس مخاطر/.test(cap) && /خطر حرج/.test(cap) && /نسبة الشكاوى/.test(cap);
     return r;
   });
   for (const [k, v] of Object.entries(f49risk)) ok("المخاطر: " + k, v === true, f49risk);

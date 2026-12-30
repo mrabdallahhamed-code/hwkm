@@ -302,6 +302,7 @@ function openRiskDetail(src, id){
     <div style="font-size:12.5px;margin-bottom:6px"><b>خطة المعالجة:</b> ${orgEsc(r.plan||"—")}</div>
     <div style="font-size:12.5px;margin-bottom:6px"><b>الإقفال المستهدف:</b> ${r.targetClose ? new Date(r.targetClose).toLocaleDateString('ar-SA-u-ca-gregory') : "—"}</div>
     ${r.src==='own' ? `<div style="font-size:12.5px"><b>دورية المراجعة:</b> ${orgEsc(r.freq||"—")} &nbsp;·&nbsp; <b>آخر مراجعة:</b> ${r.lastReview ? new Date(r.lastReview).toLocaleDateString('ar-SA-u-ca-gregory') : "لم تُراجع بعد"}</div>` : ""}
+    ${rrKriSectionHTML(r)}
     <div class="modal-foot" style="margin-top:14px">
       <button class="btn btn-ghost" onclick="closeM('m-risk-detail')">إغلاق</button>
       ${canEdit ? `<button class="btn btn-gold" onclick="closeM('m-risk-detail');openRiskEditor(${r.id})">تعديل</button>` : ""}
