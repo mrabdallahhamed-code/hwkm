@@ -1899,6 +1899,18 @@ function ok(name, cond, extra) {
   });
   for (const [k, v] of Object.entries(f49risk)) ok("المخاطر: " + k, v === true, f49risk);
 
+  /* ───────── مسار 50: لافتة التوثيق تُزال عند العودة لنظرة المنصة ───────── */
+  console.log("مسار 50) لافتة الشركة عند نظرة المنصة");
+  const f50banner = await pg.evaluate(async () => {
+    const r = {}; document.getElementById("appWrapper").style.display = "block";
+    currentUserProfile = { email: "a@test.sa", is_platform_admin: true }; currentCompanyId = 1; currentCompanyHasCr = false;
+    renderCrBanner(); r.shown = !!document.getElementById("crBanner");
+    await switchCompany("__platform__");
+    r.removed = !document.getElementById("crBanner") && currentCompanyId === null;
+    return r;
+  });
+  for (const [k, v] of Object.entries(f50banner)) ok("لافتة الشركة: " + k, v === true, f50banner);
+
   /* ───────── مسار 48: باقة ارتقاء في «اشتراكي» ───────── */
   console.log("مسار 48) باقة ارتقاء في اشتراكي");
   const f48 = await pg.evaluate(async () => {

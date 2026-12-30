@@ -16,7 +16,7 @@ async function loadCompanies(preferredCompanyId){
 
   if(error || !data || data.length===0){
     if(sel) sel.innerHTML = seesAllCompanies ? '<option value="__platform__"><span class="ico-i ico-home"></span>نظرة عامة على المنصة</option>' : '<option>لا توجد شركة مرتبطة بحسابك</option>';
-    currentCompanyId = null;
+    currentCompanyId = null; clearCompanyBanners();
     reloadCurrentPageData();
     return;
   }
@@ -26,7 +26,7 @@ async function loadCompanies(preferredCompanyId){
   }
   csBuild(data, seesAllCompanies);
   if(seesAllCompanies && viewingPlatformOverview){
-    currentCompanyId = null;
+    currentCompanyId = null; clearCompanyBanners();
     if(sel) sel.value = "__platform__";
     csSync();
     reloadCurrentPageData();
@@ -40,11 +40,15 @@ async function loadCompanies(preferredCompanyId){
   reloadCurrentPageData();
 }
 
+/* عند الانتقال إلى «نظرة عامة على المنصة» تُزال لافتات الشركة السابقة (التوثيق والتجربة) */
+function clearCompanyBanners(){
+  try{ ["crBanner","trialBanner"].forEach(id => { const b = document.getElementById(id); if(b) b.remove(); }); updateBannerOffset(); }catch(e){}
+}
 async function switchCompany(id){
   { const s0 = document.getElementById("companySwitcher"); if(s0 && String(s0.value) !== String(id)) s0.value = id; csSync(); csRecent(id); }
   if(id === "__platform__"){
     viewingPlatformOverview = true;
-    currentCompanyId = null;
+    currentCompanyId = null; clearCompanyBanners();
     await loadMyPermissionOverrides();
     await applyRolePermissions(); // already redirects to platformdashboard if needed
     return;
