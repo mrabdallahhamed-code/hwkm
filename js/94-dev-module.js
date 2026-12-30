@@ -379,13 +379,14 @@ async function loadDevSelf(){
   const ring = `<div style="text-align:center"><div style="font-size:38px;font-weight:900;color:${d.score >= 80 ? "var(--green)" : d.score >= 50 ? "var(--orange)" : "var(--red)"}">${d.score}%</div><div style="font-size:11px;color:var(--gray3)">المكوّنات المكتملة في المنصة</div></div>`;
   let html = `<div class="card" style="margin-bottom:14px"><div class="card-body" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${ring}${devStat(d.done + " / " + d.total, "مكوّنات فيها بيانات")}${devStat(missing, "فجوات ظاهرة", missing ? "var(--orange)" : "var(--green)")}</div>
     <div style="font-size:10.5px;color:var(--gray3);padding:0 16px 12px">يقيس هذا التشخيص وجود بيانات في أقسام المنصة فقط، ولا يقيّم جودتها.</div></div>`;
+  let compHtml = "";
   if(!unlocked){
     html += `<div class="card"><div class="card-body" style="text-align:center;padding:26px 16px"><div style="font-size:14px;font-weight:800;margin-bottom:8px">${missing ? `هناك ${missing} ${missing > 2 && missing < 11 ? "فجوات" : "فجوة"} يمكن معالجتها` : "بياناتك مكتملة في كل المكوّنات المقاسة"}</div>
       <div style="font-size:12px;color:var(--gray3);line-height:1.9;margin-bottom:14px">تفاصيل الفجوات وخارطة الطريق وأدوات التطوير وإعادة الهيكلة تُفتح لشركتك بتفعيل باقة «${DEV_ADDON_NAME}» كإضافة إلى باقتك الحالية.</div>
       <a class="btn btn-gold" style="text-decoration:none;display:inline-block" href="mailto:info@hwkm.net?subject=${encodeURIComponent("طلب خدمة التطوير وإعادة الهيكلة")}&body=${encodeURIComponent("أرغب في فتح خدمة التطوير وإعادة الهيكلة لشركتي. نسبة المكوّنات المكتملة الحالية: " + d.score + "%")}">اطلب التطوير</a></div></div>`;
   } else {
     html += `<div style="font-size:12px;margin-bottom:10px;padding:8px 12px;border:1px solid var(--border);border-radius:8px">باقتك الإضافية: <b>${DEV_ADDON_NAME}</b>${ul.starts_at ? " • بدأت " + orgEsc(ul.starts_at) : ""}${ul.ends_at ? " • تنتهي " + orgEsc(ul.ends_at) : ""}</div>`;
-    html += `<div class="sec-title">المكوّنات والفجوات</div><div class="card" style="margin-bottom:14px"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المكوّن</th><th>الحالة</th><th>السجلات</th><th>الأولوية</th><th></th></tr></thead><tbody>${
+    compHtml += `<div class="sec-title">المكوّنات والفجوات</div><div class="card" style="margin-bottom:14px"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المكوّن</th><th>الحالة</th><th>السجلات</th><th>الأولوية</th><th></th></tr></thead><tbody>${
       d.items.map(c => `<tr><td>${c.comp}</td><td>${c.present ? devBadge("مكتمل").replace("مكتمل", "موجود") : '<span style="color:var(--red);font-weight:700">غير موجود</span>'}</td><td>${c.count}</td><td>${c.present ? "—" : devBadge(c.sev)}</td><td><button class="btn-xs primary" onclick="go('${c.page}')">${c.present ? "فتح" : "معالجة"}</button></td></tr>`).join("")}</tbody></table></div></div>`;
     const { data: engs } = await sb.from("dev_engagements").select("*").eq("company_id", currentCompanyId).order("created_at", { ascending: false });
     for(const e of (engs || [])){
@@ -396,5 +397,6 @@ async function loadDevSelf(){
       ${(s.data || []).length ? `<div class="card"><div class="card-body" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>المسار</th><th>الخطوة</th><th>الموعد</th><th>الحالة</th></tr></thead><tbody>${(s.data || []).map(x => `<tr><td>${orgEsc(x.track)}</td><td>${orgEsc(x.title)}</td><td>${orgEsc(x.due_date || "—")}</td><td>${devBadge(x.status)}</td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
     }
   }
+  html += compHtml; /* ملف التطوير أولًا ثم جدول المكوّنات */
   box.innerHTML = html;
 }
